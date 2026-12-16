@@ -13,12 +13,16 @@
 
 <script>
 (function() {
-    const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23141210'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23f59e0b' stroke-width='2.5' opacity='0.45'/%3E%3Ctext x='50' y='66' font-family='sans-serif' font-size='44' font-weight='bold' text-anchor='middle' fill='%23f59e0b'%3E夢%3C/text%3E%3C/svg%3E";
-  const manifest = {
+  // Manifest dinamis: mengikuti lokasi file saat ini (host/folder mana pun)
+  if (!/^https?:$/.test(location.protocol)) return;
+  var iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23141210'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23f59e0b' stroke-width='2.5' opacity='0.45'/%3E%3Ctext x='50' y='66' font-family='sans-serif' font-size='44' font-weight='bold' text-anchor='middle' fill='%23f59e0b'%3E夢%3C/text%3E%3C/svg%3E";
+  var path = location.pathname;
+  var folder = path.slice(0, path.lastIndexOf('/') + 1) || '/';
+  var manifest = {
     name: "Kotoba Decks",
     short_name: "Kotoba",
-    start_url: "https://kiki-saputra.github.io/Kotoba/",
-    scope: "https://kiki-saputra.github.io/Kotoba/",
+    start_url: location.origin + path,
+    scope: location.origin + folder,
     display: "standalone",
     background_color: "#141210",
     theme_color: "#141210",
@@ -27,7 +31,7 @@
       { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
     ]
   };
-  const link = document.createElement('link');
+  var link = document.createElement('link');
   link.rel = 'manifest';
   link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
   document.head.appendChild(link);
@@ -770,7 +774,7 @@ html, body {
 .pilih-warna button.aktif{border-color:#fff}
 .jalur-target{height:6px;background:#332e29;border-radius:9px;margin-top:8px;overflow:hidden}
 .jalur-target i{display:block;height:100%;background:var(--a)}
-#toast{position:fixed;left:16px;right:16px;bottom:24px;background:var(--a);color:#141210;font-weight:800;text-align:center;padding:12px;border-radius:12px;z-index:99}
+#toast{position:fixed;left:16px;right:16px;bottom:24px;background:var(--a);color:#141210;font-weight:800;text-align:center;padding:12px;border-radius:12px;z-index:300}
 .kepala{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .beranda .tbl{font:700 15px system-ui,sans-serif;border:1px solid #57534e;background:#211e1b;color:var(--a2);border-radius:14px;padding:12px 16px;cursor:pointer}
 .beranda .utama{background:none;border:1.5px dashed var(--a);color:var(--a)}
@@ -1065,6 +1069,29 @@ html,body{touch-action:manipulation}
 
 <script>
 (function() {
+  // === PENYIMPANAN AMAN (fallback ke memori kalau diblokir browser) ===
+  var penyimpananDiblokir = false;
+  function amanStorage(nama) {
+    try {
+      var st = window[nama];
+      st.getItem('__kotoba_uji__');
+      return st;
+    } catch (e) {
+      penyimpananDiblokir = true;
+      var data = {};
+      return {
+        getItem: function(k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+        setItem: function(k, v) { data[k] = String(v); },
+        removeItem: function(k) { delete data[k]; },
+        clear: function() { data = {}; },
+        key: function(i) { var ks = Object.keys(data); return i < ks.length ? ks[i] : null; },
+        get length() { return Object.keys(data).length; }
+      };
+    }
+  }
+  var localStorage = amanStorage('localStorage');
+  var sessionStorage = amanStorage('sessionStorage');
+
   // === DATA BAWAAN AWAL ===
   var cadanganDefault = [
     { kanji: '食べる', reading: 'たべる', meaning: 'makan' },
@@ -1534,9 +1561,14 @@ html,body{touch-action:manipulation}
   }
 
   function renderOpsi() {
-    var pengecoh = pilihPengecohCerdas(bank, arahDipilih, jawabanBenar);
+    var poolPengecoh = bank;
+    if (modeBandel && itemIni && itemIni._deckId) {
+      var bankAsal = muatJson(localStorage, kunci('bank', itemIni._deckId), []);
+      if (Array.isArray(bankAsal) && bankAsal.length) poolPengecoh = bankAsal;
+    }
+    var pengecoh = pilihPengecohCerdas(poolPengecoh, arahDipilih, jawabanBenar);
     // Kata bawaan hanya dipakai kalau deck terlalu kecil untuk membuat satu pun pengecoh
-    if (pengecoh.length === 0) pengecoh = pilihPengecohCerdas(bank.concat(cadanganDefault), arahDipilih, jawabanBenar);
+    if (pengecoh.length === 0) pengecoh = pilihPengecohCerdas(poolPengecoh.concat(cadanganDefault), arahDipilih, jawabanBenar);
     semuaOpsi = kocokArray(pengecoh.concat([jawabanBenar]));
 
     wadahOpsi.innerHTML = '';
@@ -2057,6 +2089,14 @@ html,body{touch-action:manipulation}
           if (kunciItem(x) === kunciLama) { x.kanji = itemBaru.kanji; x.reading = itemBaru.reading; x.meaning = itemBaru.meaning; }
         });
         simpanJson(localStorage, kunci('salah'), daftarSeringSalah);
+        var bandelBerubah = false;
+        daftarBandel.forEach(function(x) {
+          if (x.d === deckAktif && x.k === kunciLama) {
+            x.k = kunciBaru; x.kanji = itemBaru.kanji; x.reading = itemBaru.reading; x.meaning = itemBaru.meaning;
+            bandelBerubah = true;
+          }
+        });
+        if (bandelBerubah) simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
       }
       bank[indeksEdit] = itemBaru;
       keluarModeEdit();
@@ -2129,8 +2169,8 @@ html,body{touch-action:manipulation}
     var a = document.createElement('a');
     a.href = url;
     a.download = 'bank-kotoba-backup.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
   });
 
   document.getElementById('btn-reset-stat').addEventListener('click', function() {
@@ -2148,8 +2188,10 @@ html,body{touch-action:manipulation}
     streakTerbaikBlok = 0;
     streakRekor = 0;
     riwayat10 = [];
+    konteks = {};
     modalKelola.style.display = 'none';
-    muatKartuBaru();
+    if (pratinjauAktif && pratinjauAktif.tipe === 'deck') renderDaftarPratinjau();
+    else muatKartuBaru();
   });
 
   // === BERANDA & DECK ===
@@ -2475,7 +2517,7 @@ html,body{touch-action:manipulation}
   function catatBelajar(detik) {
     var log = muatJson(localStorage, 'kotoba_log', {}), k = kunciTgl(new Date());
     var h = log[k] || { d: 0, n: 0, deck: {} };
-    var d = cari(deckAktif), nama = d ? d.nama : 'Deck';
+    var d = cari(deckAktif), nama = d ? d.nama : ((itemIni && itemIni._deckNama) || 'Deck');
     h.d += Math.min(detik, 60);
     h.n += 1;
     h.deck[nama] = (h.deck[nama] || 0) + 1;
@@ -2743,6 +2785,7 @@ html,body{touch-action:manipulation}
   }
 
   function bukaPratinjauDeck(d) {
+    sesiId++;
     deckAktif = d.id;
     modeHutang = null;
     modeBandel = false;
@@ -2762,6 +2805,7 @@ html,body{touch-action:manipulation}
   }
 
   function bukaPratinjauBandel() {
+    sesiId++;
     deckAktif = '_bandel';
     modeHutang = null;
     modeBandel = true;
@@ -2868,6 +2912,18 @@ html,body{touch-action:manipulation}
           if (!confirm(tanya)) return;
           if (d.folder) decks.forEach(function(x) { if (x.induk === d.id) x.induk = d.induk || null; });
           else ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
+          if (!d.folder) {
+            daftarBandel = daftarBandel.filter(function(x) { return x.d !== d.id; });
+            simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
+            simpanJson(localStorage, 'kotoba_lewati', deckLibur().filter(function(x) { return x !== d.id; }));
+            var qq = muatQ();
+            if (qq && Array.isArray(qq.ids)) {
+              var sebelum = qq.ids.slice(0, qq.i || 0).filter(function(x) { return x[0] === d.id; }).length;
+              qq.ids = qq.ids.filter(function(x) { return x[0] !== d.id; });
+              qq.i = Math.max(0, (qq.i || 0) - sebelum);
+              simpanJson(localStorage, 'kotoba_antrean', qq);
+            }
+          }
           decks = decks.filter(function(x) { return x !== d; });
           simpanDecks();
         }, 'opsi');
@@ -2959,11 +3015,11 @@ html,body{touch-action:manipulation}
     if (q && q.tgl === hariKe()) susunUlang(q);
     tampilkanBeranda();
   }
-  el('pilih-batas').addEventListener('change', function() { localStorage.setItem('kotoba_batas', this.value); bangunUlang(); });
+  el('pilih-batas').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_batas', this.value); bangunUlang(); });
   el('pilih-baru').value = String(jumlahBaru());
-  el('pilih-baru').addEventListener('change', function() { localStorage.setItem('kotoba_baru', this.value); bangunUlang(); });
+  el('pilih-baru').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_baru', this.value); bangunUlang(); });
   el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
-  el('cek-asal').addEventListener('change', function() { localStorage.setItem('kotoba_asal', this.checked ? '1' : '0'); });
+  el('cek-asal').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_asal', this.checked ? '1' : '0'); });
   el('btn-atur').addEventListener('click', renderPilihDeck);
   el('btn-backup').addEventListener('click', lakukanBackup);
   el('btn-ingat').addEventListener('click', function() { lakukanBackup(); tampilkanBeranda(); });
@@ -2997,6 +3053,10 @@ html,body{touch-action:manipulation}
       modeAktif = localStorage.getItem('kotoba_mode_arah') || 'acak';
       if (!daftarMode.some(function(m) { return m.id === modeAktif; })) modeAktif = 'acak';
       sinkronTeksTombolMode();
+      konteks = {};
+      el('pilih-batas').value = String(batasHutang());
+      el('pilih-baru').value = String(jumlahBaru());
+      el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
       tampilkanBeranda();
       alert('Restore berhasil.');
     };
@@ -3084,6 +3144,7 @@ html,body{touch-action:manipulation}
 
   sinkronTeksTombolMode();
   tampilkanBeranda();
+  if (penyimpananDiblokir) tampilToast('⚠ Penyimpanan diblokir browser. Data hilang saat halaman ditutup.', 5000);
 })();
 </script>
 </body>
