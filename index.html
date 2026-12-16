@@ -1092,6 +1092,71 @@ html,body{touch-action:manipulation}
   var localStorage = amanStorage('localStorage');
   var sessionStorage = amanStorage('sessionStorage');
 
+    // === NAVIGASI TOMBOL/GESTUR KEMBALI (HISTORY API) ===
+  var sedangPopState = false;
+  function dorongRiwayat(kunciState, data) {
+    if (sedangPopState) return;
+    try {
+      var saatIni = history.state;
+      if (saatIni && saatIni.k === kunciState) return;
+      history.pushState(Object.assign({ k: kunciState }, data || {}), '');
+    } catch (e) {}
+  }
+  try {
+    if (!history.state || !history.state.k) {
+      history.replaceState({ k: 'beranda' }, '');
+    }
+  } catch (e) {}
+
+  window.addEventListener('popstate', function(e) {
+    sedangPopState = true;
+    try {
+      var dlg = document.querySelector('.dlg-pindah');
+      if (dlg) {
+        dlg.remove();
+        dorongRiwayatDariLayar();
+        return;
+      }
+      if (modalKelola && modalKelola.style.display === 'flex') {
+        modalKelola.style.display = 'none';
+        keluarModeEdit();
+        if (pratinjauAktif && pratinjauAktif.tipe === 'deck') {
+          renderDaftarPratinjau();
+        } else if (!bank.length) {
+          tampilkanBeranda(true);
+        } else if (!itemIni) {
+          muatKartuBaru();
+        }
+        return;
+      }
+      var st = (e.state && e.state.k) || 'beranda';
+      if (st === 'pratinjau_bandel') {
+        bukaPratinjauBandel(true);
+      } else if (st === 'pratinjau_deck') {
+        var dObj = e.state.id ? cari(e.state.id) : null;
+        if (dObj) bukaPratinjauDeck(dObj, true);
+        else tampilkanBeranda(true);
+      } else if (st === 'folder') {
+        folderAktif = e.state.id || null;
+        tampilkanBeranda(true);
+      } else {
+        folderAktif = null;
+        tampilkanBeranda(true);
+      }
+    } finally {
+      sedangPopState = false;
+    }
+  });
+
+  function dorongRiwayatDariLayar() {
+    if (wadahKuis.style.display === 'flex' || kotakRekap.style.display === 'block') {
+      dorongRiwayat(modeHutang ? 'kuis_hutang' : (modeBandel ? 'kuis_bandel' : 'kuis_deck'), { id: deckAktif });
+    } else if (el('pratinjau-deck').style.display === 'flex') {
+      if (pratinjauAktif && pratinjauAktif.tipe === 'bandel') dorongRiwayat('pratinjau_bandel');
+      else if (pratinjauAktif && pratinjauAktif.deck) dorongRiwayat('pratinjau_deck', { id: pratinjauAktif.deck.id });
+    }
+  }
+
   // === DATA BAWAAN AWAL ===
   var cadanganDefault = [
     { kanji: '食べる', reading: 'たべる', meaning: 'makan' },
@@ -2053,9 +2118,14 @@ html,body{touch-action:manipulation}
   document.getElementById('btn-buka-kelola').addEventListener('click', function() {
     renderDaftarBankModal();
     modalKelola.style.display = 'flex';
+    dorongRiwayat('modal_kelola');
   });
 
   document.getElementById('btn-tutup-modal').addEventListener('click', function() {
+    if (history.state && history.state.k === 'modal_kelola') {
+      history.back();
+      return;
+    }
     modalKelola.style.display = 'none';
     keluarModeEdit();
     if (pratinjauAktif && pratinjauAktif.tipe === 'deck') {
@@ -2409,6 +2479,7 @@ html,body{touch-action:manipulation}
     badgeJumlahBank.textContent = (q.ids.length - q.i) + ' sisa';
     el('btn-buka-kelola').style.display = 'none';
     btnModeArah.style.display = 'none';
+    dorongRiwayat('kuis_hutang');
     muatKartuBaru();
   }
 
@@ -2784,7 +2855,7 @@ html,body{touch-action:manipulation}
     });
   }
 
-  function bukaPratinjauDeck(d) {
+  function bukaPratinjauDeck(d, dariPop) {
     sesiId++;
     deckAktif = d.id;
     modeHutang = null;
@@ -2801,10 +2872,11 @@ html,body{touch-action:manipulation}
     el('judul-pratinjau-deck').textContent = d.nama;
     el('btn-kelola-dari-pratinjau').style.display = '';
     el('btn-mulai-kuis-deck').textContent = '▶ Mulai Kuis';
+    if (!dariPop) dorongRiwayat('pratinjau_deck', { id: d.id });
     renderDaftarPratinjau();
   }
 
-  function bukaPratinjauBandel() {
+  function bukaPratinjauBandel(dariPop) {
     sesiId++;
     deckAktif = '_bandel';
     modeHutang = null;
@@ -2821,6 +2893,7 @@ html,body{touch-action:manipulation}
     el('judul-pratinjau-deck').textContent = '🔩 Kartu Bandel';
     el('btn-kelola-dari-pratinjau').style.display = 'none';
     el('btn-mulai-kuis-deck').textContent = '▶ Latihan Kartu Bandel';
+    if (!dariPop) dorongRiwayat('pratinjau_bandel');
     renderDaftarPratinjau();
   }
 
@@ -2852,10 +2925,11 @@ html,body{touch-action:manipulation}
     el('btn-buka-kelola').style.display = 'none';
     btnModeArah.style.display = '';
     perbaruiBadgeBank();
+    dorongRiwayat('kuis_bandel');
     muatKartuBaru();
   }
 
-  function tampilkanBeranda() {
+  function tampilkanBeranda(dariPop) {
     deckAktif = null;
     modeHutang = null;
     modeBandel = false;
@@ -2888,7 +2962,7 @@ html,body{touch-action:manipulation}
         var baris = document.createElement('div');
         baris.className = 'kartu-deck';
         var buka = tombol((d.folder ? '📁 ' : '') + d.nama, function() {
-          if (d.folder) { folderAktif = d.id; tampilkanBeranda(); } else bukaPratinjauDeck(d);
+          if (d.folder) { folderAktif = d.id; dorongRiwayat('folder', { id: d.id }); tampilkanBeranda(true); } else bukaPratinjauDeck(d);
         }, 'buka');
         var info = document.createElement('small');
         info.textContent = d.folder
@@ -2960,6 +3034,7 @@ html,body{touch-action:manipulation}
     bar.style.display = 'flex';
     el('nama-deck').textContent = d.nama;
     perbaruiBadgeBank();
+    dorongRiwayat('kuis_deck', { id: d.id });
     if (bank.length) muatKartuBaru();
     else { renderDaftarBankModal(); modalKelola.style.display = 'flex'; }
   }
@@ -2977,6 +3052,11 @@ html,body{touch-action:manipulation}
   });
 
   el('btn-beranda').addEventListener('click', function() {
+    var stK = history.state && history.state.k;
+    if (stK === 'kuis_deck' || stK === 'kuis_bandel' || stK === 'kuis_hutang') {
+      history.back();
+      return;
+    }
     if (modeBandel) { bukaPratinjauBandel(); return; }
     if (!modeHutang && deckAktif && cari(deckAktif)) { bukaPratinjauDeck(cari(deckAktif)); return; }
     tampilkanBeranda();
@@ -2990,6 +3070,10 @@ html,body{touch-action:manipulation}
     if (nama) { decks.push({ id: 'f' + Date.now(), nama: nama, folder: true, induk: folderAktif }); simpanDecks(); }
   });
   el('btn-naik').addEventListener('click', function() {
+    if (history.state && history.state.k === 'folder') {
+      history.back();
+      return;
+    }
     var f = cari(folderAktif);
     folderAktif = f ? f.induk || null : null;
     tampilkanBeranda();
@@ -3103,7 +3187,14 @@ html,body{touch-action:manipulation}
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
 
-  el('btn-kembali-pratinjau').addEventListener('click', tampilkanBeranda);
+  el('btn-kembali-pratinjau').addEventListener('click', function() {
+    var stK = history.state && history.state.k;
+    if (stK === 'pratinjau_deck' || stK === 'pratinjau_bandel') {
+      history.back();
+      return;
+    }
+    tampilkanBeranda();
+  });
   el('btn-mulai-kuis-deck').addEventListener('click', function() {
     if (!pratinjauAktif) return;
     if (pratinjauAktif.tipe === 'bandel') mulaiLatihanBandel();
@@ -3120,6 +3211,7 @@ html,body{touch-action:manipulation}
     catatan = muatJson(localStorage, kunci('cat'), {});
     renderDaftarBankModal();
     modalKelola.style.display = 'flex';
+    dorongRiwayat('modal_kelola');
   });
   el('input-cari-pratinjau').addEventListener('input', renderDaftarPratinjau);
   el('filter-pratinjau').querySelectorAll('.chip-filter').forEach(function(btn) {
