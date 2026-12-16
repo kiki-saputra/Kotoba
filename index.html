@@ -1450,13 +1450,18 @@ html,body{touch-action:manipulation}
         perbaruiDaftarSalah(itemIni, nilaiEase);
         perbaruiSrs(itemIni, nilaiEase);
         if (modeHutang) {
-          var entriSekarang = modeHutang.ids[modeHutang.i];
-          modeHutang.i++;
-          // Jika Again/Hard di sesi hutang, sisipkan kembali ke antrean hari ini
-          if ((nilaiEase === '1' || nilaiEase === '2') && entriSekarang) {
-            var sisaAntrean = modeHutang.ids.length - modeHutang.i;
-            var jeda = sisaAntrean > 1 ? Math.floor(Math.random() * sisaAntrean) + 1 : sisaAntrean;
-            modeHutang.ids.splice(modeHutang.i + jeda, 0, [entriSekarang[0], entriSekarang[1], 1]);
+          if (nilaiEase === '1' || nilaiEase === '2') {
+            // Again/Hard: TIDAK dihitung selesai; pindahkan kartu ke belakang antrean hari ini
+            var entriUlang = modeHutang.ids.splice(modeHutang.i, 1)[0];
+            if (entriUlang) {
+              entriUlang[2] = 1;
+              var sisaAntrean = modeHutang.ids.length - modeHutang.i;
+              var jeda = sisaAntrean > 0 ? Math.floor(Math.random() * sisaAntrean) + 1 : 0;
+              modeHutang.ids.splice(modeHutang.i + jeda, 0, entriUlang);
+            }
+          } else {
+            // Good/Easy: kartu selesai untuk hari ini
+            modeHutang.i++;
           }
           simpanQ();
         }
@@ -1545,9 +1550,11 @@ html,body{touch-action:manipulation}
     badgeStreakEl.textContent = '🔥 ' + streakJalan;
     if (modeHutang) {
       var tot = modeHutang.ids.length;
-      labelBlokEl.textContent = 'HUTANG • SISA ' + (tot - modeHutang.i);
-      angkaProgresEl.textContent = (modeHutang.i + 1) + ' / ' + tot;
-      isiProgresEl.style.width = Math.round((modeHutang.i + 1) / tot * 100) + '%';
+      var sisaHariIni = Math.max(0, tot - modeHutang.i);
+      badgeJumlahBank.textContent = sisaHariIni + ' sisa';
+      labelBlokEl.textContent = 'HUTANG • SISA ' + sisaHariIni;
+      angkaProgresEl.textContent = modeHutang.i + ' / ' + tot;
+      isiProgresEl.style.width = (tot ? Math.round(modeHutang.i / tot * 100) : 0) + '%';
     }
 
     itemIni = modeHutang ? kartuHutang() : pilihKartuBerikutnya();
@@ -2596,7 +2603,7 @@ html,body{touch-action:manipulation}
     simpanJson(localStorage, kunci('srs'), srs);
     if (terkunci) { tampilToast('⏸ Kartu ditunda'); return; }
     sesiId++;
-    if (modeHutang) { modeHutang.i++; simpanQ(); }
+    if (modeHutang) { modeHutang.ids.splice(modeHutang.i, 1); simpanQ(); }
     muatKartuBaru();
   });
   el('alat-hutang').addEventListener('click', function() {
