@@ -3722,7 +3722,25 @@ html,body{touch-action:manipulation}
 #konj .isi{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 #konj .kj-atas{display:flex;align-items:center;gap:8px}
 #konj .kj-atas b{color:var(--a);font-size:18px}
-#konj #kj-bentuk{margin-left:auto;width:auto;min-width:0;max-width:40%;text-overflow:ellipsis;font-size:13px;padding:8px}
+#konj #kj-bentuk-btn{margin-left:auto;width:auto;min-width:0;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:12px;border:1.5px solid var(--garis);background:var(--kartu2);color:var(--teks);cursor:pointer}
+#konj #kj-bentuk-btn:active{opacity:.8}
+#kj-modal-bentuk{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:0;box-sizing:border-box}
+#kj-modal-bentuk[hidden]{display:none!important}
+#kj-modal-bentuk .kj-sheet{width:100%;max-width:520px;max-height:86vh;background:var(--bg);border:1px solid var(--garis);border-bottom:0;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 32px rgba(0,0,0,.4)}
+#kj-modal-bentuk .kj-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--garis)}
+#kj-modal-bentuk .kj-sheet-head b{font-size:16px;color:var(--teks)}
+#kj-modal-bentuk .kj-sheet-head .kj-tutup-modal{background:transparent;border:0;color:var(--redup);font-size:20px;line-height:1;padding:4px 8px;cursor:pointer}
+#kj-modal-bentuk .kj-sheet-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--garis);font-size:13px;color:var(--redup)}
+#kj-modal-bentuk .kj-sheet-actions .kj-act-btns{display:flex;gap:8px}
+#kj-modal-bentuk .kj-sheet-actions button{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--garis);background:var(--kartu2);color:var(--teks);cursor:pointer}
+#kj-modal-bentuk .kj-list-bentuk{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px;flex:1}
+#kj-modal-bentuk .kj-item-bentuk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid var(--garis);cursor:pointer;user-select:none;text-align:left;background:transparent;border-left:0;border-right:0;border-top:0;width:100%;font-family:inherit;font-size:16px;color:var(--teks)}
+#kj-modal-bentuk .kj-item-bentuk:last-child{border-bottom:0}
+#kj-modal-bentuk .kj-item-bentuk .kj-ring{width:22px;height:22px;border-radius:50%;border:2px solid var(--redup);flex-shrink:0;box-sizing:border-box;transition:all .15s ease;position:relative}
+#kj-modal-bentuk .kj-item-bentuk.aktif .kj-ring{border-color:var(--a);background:var(--a);box-shadow:inset 0 0 0 4px var(--bg)}
+#kj-modal-bentuk .kj-sheet-foot{padding:12px 16px 18px;border-top:1px solid var(--garis);background:var(--bg)}
+#kj-modal-bentuk .kj-simpan-btn{width:100%;font-family:inherit;font-size:15px;font-weight:700;padding:14px;border-radius:14px;border:0;background:var(--a);color:#fff;cursor:pointer}
+#kj-modal-bentuk .kj-simpan-btn:disabled{opacity:.45;cursor:not-allowed}
 #konj .kj-atas button,#konj .kj-atas span{white-space:nowrap;flex-shrink:0}
 #konj #kj-main{margin:0;display:flex;flex-direction:column;gap:12px}
 #konj [hidden]{display:none!important}
@@ -3746,12 +3764,20 @@ html,body{touch-action:manipulation}
 #konj .brs-belum span{font-size:13px;color:var(--redup);text-align:right;overflow-wrap:anywhere}
 </style>
 <div id="konj" hidden><div class="isi">
-<div class="kj-atas"><button id="kj-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Konjugasi</b><span id="kj-info" class="badge-bank"></span><select id="kj-bentuk" aria-label="Bentuk"></select></div>
+<div class="kj-atas"><button id="kj-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Konjugasi</b><span id="kj-info" class="badge-bank"></span><button id="kj-bentuk-btn" type="button" aria-label="Pilih bentuk konjugasi">🎲 Acak (12)</button></div>
 <div id="kj-main">
 <div class="kotak-soal"><div id="kj-label" class="arah-label"></div><div id="kj-soal" class="teks-soal"></div><div id="kj-sub" class="kecil"></div><button id="kj-grup" type="button"></button></div>
 <input id="kj-jawab" type="search" name="kj-cari" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik jawabanmu...">
 <div id="kj-hasil" role="status"></div>
 <button id="kj-cek" type="button" class="utama">Cek Jawaban →</button>
+</div>
+<div id="kj-modal-bentuk" hidden role="dialog" aria-modal="true" aria-label="Pilih Bentuk Konjugasi">
+<div class="kj-sheet">
+<div class="kj-sheet-head"><b>Pilih Bentuk Konjugasi</b><button type="button" id="kj-modal-tutup" class="kj-tutup-modal" aria-label="Tutup">✕</button></div>
+<div class="kj-sheet-actions"><span id="kj-modal-count">12 dipilih</span><div class="kj-act-btns"><button type="button" id="kj-pilih-semua">Pilih Semua</button><button type="button" id="kj-kosongkan">Kosongkan</button></div></div>
+<div class="kj-list-bentuk" id="kj-list-bentuk"></div>
+<div class="kj-sheet-foot"><button type="button" id="kj-simpan-bentuk" class="kj-simpan-btn">Simpan &amp; Terapkan</button></div>
+</div>
 </div>
 <div id="kj-rekap" hidden></div>
 </div></div>
@@ -3801,12 +3827,67 @@ function kumpul(id){var out=[],ada={};
   (muat('kotoba_deck_'+d.id+'_bank',[])||[]).forEach(function(x){var v=kataKerja(x);if(v&&!ada[v.k]){ada[v.k]=1;out.push(v)}})});
  return out}
 var daftar=[],antre=[],jawaban=[],soal=null,kunciJ=[],dijawab=false,lapis=0;
-BENTUK.reduce(function(s,b){s.add(new Option(b[1],b[0]));return s},$('kj-bentuk')).add(new Option('🎲 Acak','acak'),0);
-$('kj-bentuk').value='acak';
+var SEMUA_BENTUK=BENTUK.map(function(x){return x[0]});
+var bentukPilih=muat('kotoba_konj_bentuk_pilih',null);
+if(!Array.isArray(bentukPilih)||!bentukPilih.length){bentukPilih=SEMUA_BENTUK.slice()}
+else{bentukPilih=bentukPilih.filter(function(k){return SEMUA_BENTUK.indexOf(k)>=0});if(!bentukPilih.length)bentukPilih=SEMUA_BENTUK.slice()}
+var draftBentuk=bentukPilih.slice();
+function labelTombolBentuk(){
+ if(bentukPilih.length===BENTUK.length)return '🎲 Acak ('+bentukPilih.length+')';
+ if(bentukPilih.length===1){var f=BENTUK.filter(function(x){return x[0]===bentukPilih[0]})[0];return f?f[1]:'1 bentuk'}
+ return '🎲 '+bentukPilih.length+' bentuk';
+}
+function updateTombolBentuk(){$('kj-bentuk-btn').textContent=labelTombolBentuk()}
+function renderModalBentuk(){
+ var list=$('kj-list-bentuk');list.textContent='';
+ BENTUK.forEach(function(b){
+  var aktif=draftBentuk.indexOf(b[0])>=0;
+  var btn=document.createElement('button');btn.type='button';
+  btn.className='kj-item-bentuk'+(aktif?' aktif':'');
+  btn.setAttribute('aria-pressed',aktif?'true':'false');
+  var lbl=document.createElement('span');lbl.textContent=b[1];
+  var ring=document.createElement('span');ring.className='kj-ring';
+  btn.appendChild(lbl);btn.appendChild(ring);
+  btn.onclick=function(){
+   var i=draftBentuk.indexOf(b[0]);
+   if(i>=0)draftBentuk.splice(i,1);else draftBentuk.push(b[0]);
+   btn.classList.toggle('aktif',i<0);
+   btn.setAttribute('aria-pressed',i<0?'true':'false');
+   updateFooterModal();
+  };
+  list.appendChild(btn);
+ });
+ updateFooterModal();
+}
+function updateFooterModal(){
+ $('kj-modal-count').textContent=draftBentuk.length+' dipilih';
+ $('kj-simpan-bentuk').disabled=draftBentuk.length===0;
+}
+function bukaModalBentuk(){
+ draftBentuk=bentukPilih.slice();
+ renderModalBentuk();
+ $('kj-modal-bentuk').hidden=false;
+}
+function tutupModalBentuk(){$('kj-modal-bentuk').hidden=true}
+$('kj-bentuk-btn').onclick=bukaModalBentuk;
+$('kj-modal-tutup').onclick=tutupModalBentuk;
+$('kj-modal-bentuk').onclick=function(e){if(e.target===$('kj-modal-bentuk'))tutupModalBentuk()};
+$('kj-pilih-semua').onclick=function(){draftBentuk=SEMUA_BENTUK.slice();renderModalBentuk()};
+$('kj-kosongkan').onclick=function(){draftBentuk=[];renderModalBentuk()};
+$('kj-simpan-bentuk').onclick=function(){
+ if(!draftBentuk.length)return;
+ bentukPilih=draftBentuk.slice();
+ simpan('kotoba_konj_bentuk_pilih',bentukPilih);
+ updateTombolBentuk();
+ tutupModalBentuk();
+ if(antre.length)tampil();
+};
+updateTombolBentuk();
 function grupDari(v){return muat('kotoba_konj_grup',{})[v.k]||tebak(v.k,v.r)}
 function tampil(){
  if(!antre.length){history.back();return}
- var b=$('kj-bentuk').value;if(b==='acak')b=BENTUK[Math.random()*BENTUK.length|0][0];
+ var pool=bentukPilih.length?bentukPilih:SEMUA_BENTUK;
+ var b=pool[Math.random()*pool.length|0];
  soal={v:antre[0],b:b};render()}
 function render(){var v=soal.v,g=grupDari(v),b=soal.b;
  var dk=kamus(v.k,g),dr=kamus(v.r,g),iku=/(行く|^いく)$/.test(dk);
@@ -3828,18 +3909,17 @@ $('kj-cek').onclick=function(){
  $('kj-cek').textContent='Lanjut →';
  $('kj-info').textContent=jawaban.length+' / '+daftar.length};
 $('kj-jawab').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('kj-cek').click()}});
-$('kj-bentuk').onchange=tampil;
 $('kj-grup').onclick=function(){if(dijawab)return;var m=muat('kotoba_konj_grup',{});m[soal.v.k]=String(grupDari(soal.v)%3+1);simpan('kotoba_konj_grup',m);render()};
 function buka(id){daftar=kumpul(id);if(!daftar.length){alert('Belum ada kata kerja berakhiran ます di sini.');return}
  var st=muat('kotoba_konj_stat',{});
  antre=daftar.map(function(v){return [v,Math.random()-Math.min(4,(st[v.k]||{}).s||0)]}).sort(function(a,b){return a[1]-b[1]}).map(function(a){return a[0]});
- jawaban=[];soal=null;lapis=2;$('konj').hidden=false;$('kj-main').hidden=false;$('kj-rekap').hidden=true;$('kj-bentuk').hidden=false;
+ jawaban=[];soal=null;lapis=2;$('konj').hidden=false;$('kj-main').hidden=false;$('kj-rekap').hidden=true;$('kj-bentuk-btn').hidden=false;
  history.pushState({konj:1},'');history.pushState({konj:2},'');tampil()}
 function bagian(judul,isi,buka){var d=document.createElement('details');d.open=buka;d.appendChild(document.createElement('summary')).textContent=judul+' ('+isi.length+')';
  isi.forEach(function(t){var e=d.appendChild(document.createElement('div'));e.className='brs';e.textContent=t});return d}
 function rekap(){
  var r=$('kj-rekap'),ok=jawaban.filter(function(a){return a.ok}).length;
- $('kj-main').hidden=true;$('kj-bentuk').hidden=true;r.hidden=false;r.textContent='';
+ $('kj-main').hidden=true;$('kj-bentuk-btn').hidden=true;r.hidden=false;r.textContent='';
  r.appendChild(document.createElement('h3')).textContent='Benar '+ok+' · Salah '+(jawaban.length-ok);
  var d1=document.createElement('details');d1.open=true;
  d1.appendChild(document.createElement('summary')).textContent='Terjawab ('+jawaban.length+')';
