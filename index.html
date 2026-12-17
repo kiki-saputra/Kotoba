@@ -905,6 +905,34 @@ html,body{touch-action:manipulation}
 .fc .sisi hr{width:82%;height:1px;border:0;margin:6px 0;background:linear-gradient(90deg,transparent,var(--a),transparent)}
 .fc .sisi em{font-style:normal;font-weight:700;font-size:28px;color:var(--a2)}
 .fc .sisi small{position:absolute;bottom:16px;left:8px;right:8px;font-size:12px;color:var(--redup)}
+
+/* ===== LATIHAN KONJUGASI ===== */
+#latihan-konjugasi{display:none;max-width:760px;margin:0 auto;padding:16px;box-sizing:border-box;width:100%;}
+.konj-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.konj-header h2{font-size:20px;margin:0;flex:1}
+.konj-panel{background:var(--kartu);border:1px solid var(--garis);border-radius:18px;padding:16px;margin-bottom:12px}
+.konj-meta{display:flex;justify-content:space-between;gap:8px;color:var(--redup);font-size:13px;margin-bottom:10px}
+.konj-track{height:7px;border-radius:99px;background:var(--garis);overflow:hidden;margin-bottom:16px}
+#konj-progress{height:100%;width:0;background:var(--a);transition:width .2s}
+.konj-label{font-size:12px;font-weight:800;letter-spacing:.8px;color:var(--a2);margin-bottom:10px}
+.konj-soal{font-size:clamp(30px,8vw,48px);font-weight:850;text-align:center;line-height:1.3;padding:16px 4px 4px;word-break:break-word}
+.konj-reading{text-align:center;color:var(--redup);font-size:16px;margin-top:5px}
+.konj-meaning{text-align:center;color:var(--redup);font-size:14px;margin-top:8px}
+.konj-controls{display:flex;gap:8px;flex-wrap:wrap}
+.konj-controls select{flex:1;min-width:170px;padding:11px;border-radius:12px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:14px}
+#konj-answer{width:100%;box-sizing:border-box;padding:15px;border-radius:13px;border:2px solid var(--a);background:var(--bg);color:var(--teks);font-size:20px;margin:12px 0;outline:none}
+.konj-btn{border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;background:var(--a);color:#17130d}
+.konj-btn.alt{background:var(--kartu);border:1px solid var(--garis);color:var(--teks)}
+.konj-btn:disabled{opacity:.45;cursor:not-allowed}
+.konj-feedback{padding:13px;border-radius:12px;line-height:1.6;margin:10px 0;font-size:14px}
+.konj-feedback.ok{background:rgba(34,197,94,.12);border:1px solid #22c55e}
+.konj-feedback.no{background:rgba(239,68,68,.12);border:1px solid #ef4444}
+.konj-actions{display:flex;gap:8px;margin-top:10px}
+.konj-actions button{flex:1}
+.konj-info{font-size:12px;color:var(--redup);line-height:1.5;margin-top:12px}
+.btn-konjugasi{flex:1;background:transparent;color:var(--a2);border:2px solid var(--a);border-radius:14px;padding:12px;font:800 14px system-ui,sans-serif;cursor:pointer}
+#btn-konjugasi-global{width:100%;margin:12px 0}
+
 </style>
 </head>
 <body>
@@ -944,6 +972,7 @@ html,body{touch-action:manipulation}
       </div>
     </div>
     <div id="ringkas" class="ringkas"></div>
+    <button id="btn-konjugasi-global" class="btn-konjugasi" type="button">🈶 Latihan Konjugasi • Semua Deck</button>
     <div id="wadah-bandel-beranda" class="kartu-wadah-bandel"></div>
     <button id="btn-ingat" class="tbl" style="text-align:left" hidden></button>
     <button id="btn-naik" class="tbl" style="text-align:left" hidden></button>
@@ -967,6 +996,7 @@ html,body{touch-action:manipulation}
     <div class="aksi-pratinjau">
       <button id="btn-pelajari" type="button" class="btn-pelajari">📇 Pelajari</button>
       <button id="btn-mulai-kuis-deck" type="button" class="btn-mulai-kuis">▶ Mulai Kuis</button>
+      <button id="btn-konjugasi-deck" type="button" class="btn-konjugasi">🈶 Konjugasi</button>
     </div>
 
     <div class="kotak-cari-filter">
@@ -981,6 +1011,43 @@ html,body{touch-action:manipulation}
 
     <div id="daftar-baca-kartu" class="daftar-baca-kartu"></div>
   </div>
+
+
+  <!-- LATIHAN KONJUGASI KATA KERJA -->
+  <section id="latihan-konjugasi" aria-label="Latihan konjugasi">
+    <div class="konj-header">
+      <button id="btn-kembali-konjugasi" type="button" class="btn-kelola">‹ Kembali</button>
+      <h2 id="konj-title">Latihan Konjugasi</h2>
+    </div>
+    <div class="konj-panel">
+      <div class="konj-meta"><span id="konj-count">Soal 1</span><span id="konj-scope">Semua deck</span></div>
+      <div class="konj-track"><div id="konj-progress"></div></div>
+      <div class="konj-label" id="konj-target">UBAH KE BENTUK て</div>
+      <div class="konj-soal" id="konj-question" lang="ja">食べます</div>
+      <div class="konj-reading" id="konj-question-reading" lang="ja">たべます</div>
+      <div class="konj-meaning" id="konj-meaning">makan</div>
+    </div>
+    <div class="konj-panel">
+      <div class="konj-controls">
+        <select id="konj-mode" aria-label="Pilih bentuk latihan">
+          <option value="acak">🎲 Acak semua bentuk</option>
+          <option value="JISHO">Bentuk kamus</option><option value="TE">Bentuk て</option>
+          <option value="NAI">Bentuk ない</option><option value="TA">Bentuk た</option>
+          <option value="KANOU">Potensial</option><option value="UKEMI">Pasif</option>
+          <option value="SHIEKI">Kausatif</option><option value="SHIEKI_UKEMI">Kausatif-pasif</option>
+          <option value="IKOU">Volisional</option><option value="KATEI">Kondisional ば</option>
+          <option value="MEIREI">Perintah</option><option value="KINSHI">Larangan</option>
+        </select>
+      </div>
+      <input id="konj-answer" type="text" placeholder="Ketik hasil konjugasinya..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div id="konj-feedback" class="konj-feedback" hidden></div>
+      <div class="konj-actions">
+        <button id="konj-check" class="konj-btn" type="button">Cek Jawaban</button>
+        <button id="konj-next" class="konj-btn alt" type="button" hidden>Lanjut →</button>
+      </div>
+      <p class="konj-info">Sumber kosakata diambil langsung dari bank Kihongo. Kata kerja dipilih berdasarkan pola akhir kata dan daftar pengecualian; hasil yang ambigu sebaiknya diperiksa kembali.</p>
+    </div>
+  </section>
 
   <div class="top-bar">
     <div class="app-title">
@@ -1190,7 +1257,10 @@ html,body{touch-action:manipulation}
         return;
       }
       var st = (e.state && e.state.k) || 'beranda';
-      if (st === 'pratinjau_bandel') {
+      if (st === 'latihan_konjugasi') {
+        el('latihan-konjugasi').style.display = 'none';
+        if (e.state && e.state.id && cari(e.state.id)) bukaPratinjauDeck(cari(e.state.id), true); else tampilkanBeranda(true);
+      } else if (st === 'pratinjau_bandel') {
         bukaPratinjauBandel(true);
       } else if (st === 'pratinjau_deck') {
         var dObj = e.state.id ? cari(e.state.id) : null;
@@ -3108,6 +3178,7 @@ html,body{touch-action:manipulation}
       c.classList.toggle('aktif', c.dataset.filter === 'semua');
     });
     el('beranda').style.display = 'none';
+    el('latihan-konjugasi').style.display = 'none';
     bar.style.display = wadahKuis.style.display = kotakRekap.style.display = 'none';
     el('pratinjau-deck').style.display = 'flex';
     el('judul-pratinjau-deck').textContent = d.nama;
@@ -3129,6 +3200,7 @@ html,body{touch-action:manipulation}
       c.classList.toggle('aktif', c.dataset.filter === 'semua');
     });
     el('beranda').style.display = 'none';
+    el('latihan-konjugasi').style.display = 'none';
     bar.style.display = wadahKuis.style.display = kotakRekap.style.display = 'none';
     el('pratinjau-deck').style.display = 'flex';
     el('judul-pratinjau-deck').textContent = '🔩 Kartu Bandel';
@@ -3177,6 +3249,7 @@ html,body{touch-action:manipulation}
     pratinjauAktif = null;
     sesiId++;
     bar.style.display = wadahKuis.style.display = kotakRekap.style.display = el('pratinjau-deck').style.display = 'none';
+    el('latihan-konjugasi').style.display = 'none';
     el('beranda').style.display = 'flex';
     pakaiWarna();
     renderPanelHutang();
@@ -3697,6 +3770,97 @@ html,body{touch-action:manipulation}
     }
     mulai(kata);
   }
+
+  // ===== MODUL LATIHAN KONJUGASI =====
+  var konjState = { list: [], index: 0, current: null, locked: false, scope: '' };
+  var KONJ_FORMS = [
+    { kode:'JISHO', label:'BENTUK KAMUS (辞書形)' }, { kode:'TE', label:'BENTUK て (て形)' },
+    { kode:'NAI', label:'BENTUK NEGATIF (ない形)' }, { kode:'TA', label:'BENTUK LAMPAU (た形)' },
+    { kode:'KANOU', label:'BENTUK POTENSIAL (可能形)' }, { kode:'UKEMI', label:'BENTUK PASIF (受身形)' },
+    { kode:'SHIEKI', label:'BENTUK KAUSATIF (使役形)' }, { kode:'SHIEKI_UKEMI', label:'KAUSATIF-PASIF (使役受身)' },
+    { kode:'IKOU', label:'BENTUK VOLISIONAL (意向形)' }, { kode:'KATEI', label:'KONDISIONAL ば (条件形)' },
+    { kode:'MEIREI', label:'BENTUK PERINTAH (命令形)' }, { kode:'KINSHI', label:'BENTUK LARANGAN (~な)' }
+  ];
+  var KONJ_EXCEPTIONS_1 = ['帰る','入る','走る','知る','切る','要る','滑る','減る','参る','限る','握る','焦る','蹴る','しゃべる','喋る'];
+  var KONJ_EXCEPTIONS_2 = ['食べる','見る','見える','寝る','起きる','借りる','浴びる','着る','降りる','足りる','できる','信じる','閉じる','感じる','過ぎる','調べる','答える','教える','開ける','始める','出る','入れる','忘れる'];
+  function konjGroup(reading, kanji) {
+    var r=(reading||'').trim(), k=(kanji||'').trim();
+    if (r==='する'||r.endsWith('する')||k==='する'||k.endsWith('する')||r==='くる'||k==='来る') return '3';
+    if (KONJ_EXCEPTIONS_1.indexOf(k)!==-1 || KONJ_EXCEPTIONS_1.indexOf(r)!==-1) return '1';
+    if (KONJ_EXCEPTIONS_2.indexOf(k)!==-1 || KONJ_EXCEPTIONS_2.indexOf(r)!==-1) return '2';
+    if (r.endsWith('る')) return '2';
+    if (/[うつむぶぬくぐす]$/.test(r)) return '1';
+    return null;
+  }
+  function konjForms(word, group, code) {
+    var s=(word||'').trim(); if(!s) return [];
+    if(group==='3') {
+      if(s==='来る'||s==='くる') {
+        var kanji=s==='来る'; var stem=kanji?'来':'', hir=kanji?'こ':'こ';
+        var m={JISHO:[s, 'くる'],MASU:[kanji?'来ます':'きます'],TE:[kanji?'来て':'きて'],NAI:[kanji?'来ない':'こない'],TA:[kanji?'来た':'きた'],KANOU:[kanji?'来られる':'こられる'],UKEMI:[kanji?'来られる':'こられる'],SHIEKI:[kanji?'来させる':'こさせる'],SHIEKI_UKEMI:[kanji?'来させられる':'こさせられる'],IKOU:[kanji?'来よう':'こよう'],KATEI:[kanji?'来れば':'くれば'],MEIREI:[kanji?'来い':'こい'],KINSHI:[kanji?'来るな':'くるな']}; return m[code]||[s];
+      }
+      var pre=s.endsWith('する')?s.slice(0,-2):s;
+      var m3={JISHO:[pre+'する'],MASU:[pre+'します'],TE:[pre+'して'],NAI:[pre+'しない'],TA:[pre+'した'],KANOU:[pre+'できる'],UKEMI:[pre+'される'],SHIEKI:[pre+'させる'],SHIEKI_UKEMI:[pre+'させられる'],IKOU:[pre+'しよう'],KATEI:[pre+'すれば'],MEIREI:[pre+'しろ',pre+'せよ'],KINSHI:[pre+'するな']}; return m3[code]||[s];
+    }
+    if(group==='2') {
+      var a=s.endsWith('る')?s.slice(0,-1):s;
+      var m2={JISHO:[s],MASU:[a+'ます'],TE:[a+'て'],NAI:[a+'ない'],TA:[a+'た'],KANOU:[a+'られる',a+'れる'],UKEMI:[a+'られる'],SHIEKI:[a+'させる'],SHIEKI_UKEMI:[a+'させられる'],IKOU:[a+'よう'],KATEI:[a+'れば'],MEIREI:[a+'ろ',a+'よ'],KINSHI:[s+'な']}; return m2[code]||[s];
+    }
+    var last=s.slice(-1), stem=s.slice(0,-1);
+    var rows={う:['わ','い','え','おう','って','った'],つ:['た','ち','て','とう','って','った'],る:['ら','り','れ','ろう','って','った'],む:['ま','み','め','もう','んで','んだ'],ぶ:['ば','び','べ','ぼう','んで','んだ'],ぬ:['な','に','ね','のう','んで','んだ'],く:['か','き','け','こう','いて','いた'],ぐ:['が','ぎ','げ','ごう','いで','いだ'],す:['さ','し','せ','そう','して','した']};
+    var row=rows[last]; if(!row) return [s];
+    var out={JISHO:[s],MASU:[stem+row[1]+'ます'],TE:[stem+((s==='行く'||s==='いく')?'って':row[4])],NAI:[s==='ある'?'ない':stem+row[0]+'ない'],TA:[stem+((s==='行く'||s==='いく')?'った':row[5])],KANOU:[stem+row[2]+'る'],UKEMI:[stem+row[0]+'れる'],SHIEKI:[stem+row[0]+'せる'],SHIEKI_UKEMI:[stem+row[0]+'せられる'],IKOU:[stem+row[3]],KATEI:[stem+row[2]+'ば'],MEIREI:[stem+({う:'え',つ:'て',る:'れ',む:'め',ぶ:'べ',ぬ:'ね',く:'け',ぐ:'げ',す:'せ'}[last])],KINSHI:[s+'な']};
+    return (out[code]||[s]).filter(Boolean);
+  }
+  function konjNorm(x){return String(x||'').replace(/[\s　]/g,'').toLowerCase();}
+  function konjShuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+  function kumpulkanKonjDeck(deckId) {
+    var hasil=[]; var daftar=deckId?[cari(deckId)]:decks.slice();
+    daftar.forEach(function(d){if(!d||d.folder)return;var b=muatJson(localStorage,kunci('bank',d.id),[]);if(!Array.isArray(b))return;
+      b.forEach(function(it){var g=konjGroup(it.reading||'',it.kanji||'');if(!g)return;hasil.push({item:it,group:g,deckId:d.id,deckNama:d.nama});});
+    }); return hasil;
+  }
+  function bukaLatihanKonjugasi(deckId) {
+    var list=kumpulkanKonjDeck(deckId);
+    if(!list.length){tampilToast('Belum ditemukan kosakata yang cocok sebagai kata kerja.');return;}
+    konjState={list:konjShuffle(list),index:0,current:null,locked:false,scope:deckId?(cari(deckId)||{}).nama:'Semua deck'};
+    el('beranda').style.display='none';el('pratinjau-deck').style.display='none';
+    bar.style.display='none';wadahKuis.style.display='none';kotakRekap.style.display='none';
+    el('latihan-konjugasi').style.display='block';
+    el('konj-title').textContent='🈶 Latihan Konjugasi';el('konj-scope').textContent=konjState.scope+' • '+list.length+' kata kerja';
+    el('konj-mode').value='acak';konjMuatSoal();
+    dorongRiwayat('latihan_konjugasi',{id:deckId||''});
+  }
+  function konjMuatSoal(){
+    if(!konjState.list.length)return;
+    konjState.locked=false;var ent=konjState.list[konjState.index%konjState.list.length],it=ent.item;
+    var mode=el('konj-mode').value,form=mode==='acak'?KONJ_FORMS[Math.floor(Math.random()*KONJ_FORMS.length)]:KONJ_FORMS.find(function(x){return x.kode===mode;});
+    var qK=konjForms(it.kanji||it.reading,ent.group,'MASU')[0]||it.kanji;
+    var qR=konjForms(it.reading||it.kanji,ent.group,'MASU')[0]||it.reading;
+    var aK=konjForms(it.kanji||it.reading,ent.group,form.kode),aR=konjForms(it.reading||it.kanji,ent.group,form.kode);
+    konjState.current={ent:ent,form:form,answers:aK.concat(aR),primary:aK[0]||aR[0]||it.kanji,question:qK,questionReading:qR};
+    el('konj-count').textContent='Soal '+(konjState.index+1)+' • '+ent.deckNama;
+    el('konj-progress').style.width=(Math.min(100,((konjState.index%10)+1)*10))+'%';
+    el('konj-target').textContent='UBAH KE '+form.label;
+    el('konj-question').textContent=qK;el('konj-question-reading').textContent=qR&&qR!==qK?qR:'';
+    el('konj-meaning').textContent=it.meaning||'';
+    el('konj-answer').value='';el('konj-answer').disabled=false;el('konj-answer').focus();
+    el('konj-feedback').hidden=true;el('konj-check').hidden=false;el('konj-next').hidden=true;
+  }
+  function konjCek(){if(konjState.locked)return;var val=el('konj-answer').value.trim();if(!val){el('konj-answer').focus();return;}
+    var c=konjState.current,ok=c.answers.some(function(x){return konjNorm(x)===konjNorm(val);});konjState.locked=true;el('konj-answer').disabled=true;
+    var fb=el('konj-feedback');fb.hidden=false;fb.className='konj-feedback '+(ok?'ok':'no');
+    fb.textContent=(ok?'✓ Benar! ':'✕ Belum tepat. ')+'Jawaban: '+c.primary+(c.answers.length>1?' / '+c.answers[1]:'');
+    el('konj-check').hidden=true;el('konj-next').hidden=false;
+  }
+  el('konj-check').addEventListener('click',konjCek);
+  el('konj-answer').addEventListener('keydown',function(e){if(e.key==='Enter'){if(konjState.locked)el('konj-next').click();else konjCek();}});
+  el('konj-next').addEventListener('click',function(){konjState.index++;if(konjState.index>0&&konjState.index%konjState.list.length===0)konjState.list=konjShuffle(konjState.list);konjMuatSoal();});
+  el('konj-mode').addEventListener('change',function(){if(konjState.list.length)konjMuatSoal();});
+  el('btn-konjugasi-global').addEventListener('click',function(){bukaLatihanKonjugasi(null);});
+  el('btn-konjugasi-deck').addEventListener('click',function(){if(pratinjauAktif&&pratinjauAktif.tipe==='deck')bukaLatihanKonjugasi(pratinjauAktif.deck.id);});
+  el('btn-kembali-konjugasi').addEventListener('click',function(){if(history.state&&history.state.k==='latihan_konjugasi'){history.back();return;}el('latihan-konjugasi').style.display='none';if(pratinjauAktif&&pratinjauAktif.tipe==='deck'){el('pratinjau-deck').style.display='flex';}else{tampilkanBeranda(true);}});
+
   el('btn-global').addEventListener('click', bukaCari);
   el('btn-pelajari').addEventListener('click', function() {
     if (!pratinjauAktif) return;
