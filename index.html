@@ -2962,7 +2962,7 @@ html,body{touch-action:manipulation}
     var list = kumpulkanKartuBandel();
     w.innerHTML =
       '<div><b>🔩 Kartu Bandel</b><small>' +
-      (list.length ? list.length + ' kata ditandai • ketuk untuk baca & latihan mandiri' : 'Belum ada kata ditandai • ketuk 🔩 di rekap 10 kartu') +
+      (list.length ? list.length + ' kata ditandai' : 'Belum ada kata') +
       '</small></div>' +
       '<span class="badge-bank">' + list.length + ' kata</span>';
     w.onclick = function() {
@@ -3097,7 +3097,7 @@ html,body{touch-action:manipulation}
   }
 
   function bukaPratinjauDeck(d, dariPop) {
-    var kj=document.getElementById('btn-konj-deck'); if(kj){kj.dataset.deck=d.id;kj.hidden=false;}
+    var kj=document.getElementById('btn-konj-deck'); if(kj){kj.dataset.deck=d.id;kj.hidden=/bunpou|bunpo|文法/i.test(d.nama);}
     sesiId++;
     deckAktif = d.id;
     modeHutang = null;
@@ -3715,6 +3715,9 @@ html,body{touch-action:manipulation}
 <style>
 #konj{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box;text-align:center}
 #konj[hidden]{display:none}
+.baris-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.baris-duo>.kartu-wadah-bandel{margin:0;text-align:left;font:inherit;color:var(--teks);min-width:0;justify-content:flex-start}
+.baris-duo .badge-bank{display:none}
 #konj .isi{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-bottom:40px}
 #konj select,#konj input,#konj button{font:inherit;border-radius:14px;padding:13px;border:1.5px solid var(--garis);background:var(--kartu2);color:var(--teks);width:100%;box-sizing:border-box}
 #konj input{border-color:var(--a);font-size:20px}
@@ -3772,8 +3775,10 @@ function ubah(d,g,b,iku){
  if(d==='ある'&&b==='NAI')return ['ない'];
  return [[x[3]],[a+'ない'],[x[4]],[e+'る'],[a+'れる'],[a+'せる',a+'す'],[a+'せられる',a+'される'],[x[2]],[e+'ば'],[e]][n].map(function(y){return p+y})}
 
+function bunpou(d){var semua=muat('kotoba_decks',[])||[],lihat={};
+ while(d&&!lihat[d.id]){lihat[d.id]=1;if(/bunpou|bunpo|文法|tata ?bahasa/i.test(d.nama))return true;var p=d.induk;d=semua.filter(function(x){return x.id===p})[0]}return false}
 function kumpul(id){var out=[],ada={};
- (muat('kotoba_decks',[])||[]).forEach(function(d){if(id&&d.id!==id)return;
+ (muat('kotoba_decks',[])||[]).forEach(function(d){if((id&&d.id!==id)||d.folder||bunpou(d))return;
   (muat('kotoba_deck_'+d.id+'_bank',[])||[]).forEach(function(x){var v=kataKerja(x);if(v&&!ada[v.k]){ada[v.k]=1;out.push(v)}})});
  return out}
 var daftar=[],soal=null,kunciJ=[],dijawab=false,n=0,benar=0;
@@ -3811,8 +3816,8 @@ function buka(id){daftar=kumpul(id);if(!daftar.length){alert('Belum ada kata ker
 $('kj-tutup').onclick=function(){history.back()};
 window.addEventListener('popstate',function(e){if(!$('konj').hidden){e.stopImmediatePropagation();$('konj').hidden=true}},true);
 function tombol(teks,kelas){var t=document.createElement('button');t.type='button';t.className=kelas;t.textContent=teks;return t}
-var semua=tombol('🔀 Konjugasi Semua Deck','tbl');semua.onclick=function(){buka(null)};
-$('daftar-deck').before(semua);
+var semua=tombol('','kartu-wadah-bandel');semua.innerHTML='<div><b>🔀 Konjugasi</b><small>Semua kata kerja</small></div>';semua.onclick=function(){buka(null)};
+var baris=document.createElement('div');baris.className='baris-duo';$('wadah-bandel-beranda').before(baris);baris.append($('wadah-bandel-beranda'),semua);
 var satu=tombol('🔀 Konjugasi','btn-pelajari');satu.id='btn-konj-deck';satu.onclick=function(){buka(satu.dataset.deck)};
 $('btn-mulai-kuis-deck').after(satu);
 })();
