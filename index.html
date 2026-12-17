@@ -3715,6 +3715,7 @@ html,body{touch-action:manipulation}
 <style>
 #konj{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box;text-align:center}
 #konj[hidden]{display:none}
+#konj #kj-grup{width:auto;margin-top:12px;padding:5px 16px;border-radius:999px;border:0;font-size:13px;font-weight:700;color:var(--a)}
 .baris-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .baris-duo>.kartu-wadah-bandel{margin:0;text-align:left;font:inherit;color:var(--teks);min-width:0;justify-content:flex-start}
 .baris-duo .badge-bank{display:none}
@@ -3730,11 +3731,10 @@ html,body{touch-action:manipulation}
 <button id="kj-tutup" type="button">‹ Kembali</button>
 <div class="kecil" id="kj-info"></div>
 <select id="kj-bentuk"></select>
-<div class="soal"><div id="kj-label" class="kecil"></div><div id="kj-soal" class="besar"></div><div id="kj-sub" class="kecil"></div></div>
+<div class="soal"><div id="kj-label" class="kecil"></div><div id="kj-soal" class="besar"></div><div id="kj-sub" class="kecil"></div><button id="kj-grup" type="button"></button></div>
 <input id="kj-jawab" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik hasil perubahannya...">
 <div id="kj-hasil" role="status"></div>
 <button id="kj-cek" type="button" class="utama">Cek Jawaban →</button>
-<button id="kj-grup" type="button"></button>
 </div></div>
 <script>
 (function(){
@@ -3796,7 +3796,7 @@ function render(){var v=soal.v,g=grupDari(v),b=soal.b;
  dijawab=false;
  $('kj-label').textContent='ます → '+BENTUK.filter(function(x){return x[0]===b})[0][1];
  $('kj-soal').textContent=v.k;$('kj-sub').textContent=(v.r!==v.k?v.r+' · ':'')+v.arti;
- $('kj-grup').textContent='Kelompok '+g+' (tebakan salah? ketuk untuk ubah)';
+ $('kj-grup').textContent='Kelompok '+g;
  $('kj-jawab').value='';$('kj-hasil').textContent='';$('kj-cek').textContent='Cek Jawaban →';
  $('kj-info').textContent=daftar.length+' kata kerja · benar '+benar+' dari '+n}
 $('kj-cek').onclick=function(){
