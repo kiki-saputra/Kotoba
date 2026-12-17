@@ -867,7 +867,7 @@ html,body{touch-action:manipulation}
 .fc .kecil{flex:0 0 auto}
 .progres{height:6px;background:var(--kartu2);border-radius:6px;overflow:hidden}.progres i{display:block;height:100%;background:#3b82f6}
 .panggung{position:relative;perspective:1000px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform;border-radius:20px}
-.tumpuk{position:relative}.tumpuk::before{content:"";position:absolute;inset:0;background:var(--kartu2);border:1px solid var(--garis);border-radius:20px;transform:scale(.95)}
+.tumpuk{position:relative}
 .cap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:3px solid;border-radius:20px;background:var(--kartu);font-size:42px;font-weight:800;opacity:0;pointer-events:none}
 .lapis.fc{overflow-x:hidden}
 .fc .angka{display:flex;justify-content:space-between;font-weight:800}
@@ -900,8 +900,8 @@ html,body{touch-action:manipulation}
 .lapis.fc>div{min-height:100%}
 .fc .tumpuk{margin:auto 0}
 .fc .balik{height:min(48vh,380px)}
-.fc .sisi,.fc .tumpuk::before,.fc .cap{border-radius:24px}
-.fc .sisi{border:2px solid var(--a);gap:12px;padding:20px 16px 48px;background:linear-gradient(160deg,rgba(var(--rgb),.16),rgba(var(--rgb),.05)),var(--kartu);box-shadow:0 8px 28px rgba(var(--rgb),.18)}
+.fc .sisi,.fc .cap{border-radius:24px}
+.fc .sisi{border:2px solid var(--a);gap:12px;padding:20px 16px 48px;background:var(--kartu)}
 .fc .sisi hr{width:82%;height:1px;border:0;margin:6px 0;background:linear-gradient(90deg,transparent,var(--a),transparent)}
 .fc .sisi em{font-style:normal;font-weight:700;font-size:28px;color:var(--a2)}
 .fc .sisi small{position:absolute;bottom:16px;left:8px;right:8px;font-size:12px;color:var(--redup)}
