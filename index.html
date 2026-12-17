@@ -3729,7 +3729,7 @@ html,body{touch-action:manipulation}
 #konj select,#konj input,#konj .utama{font-family:inherit;border-radius:14px;padding:14px;border:1.5px solid var(--garis);background:var(--kartu);color:var(--teks);box-sizing:border-box}
 #konj input{width:100%;border-color:var(--a);font-size:20px}
 #konj .utama{width:100%;background:var(--a);color:#1c1917;font-weight:800;border:0}
-#konj .kotak-soal{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#konj .kotak-soal{min-height:0;padding:16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #konj .kecil{color:var(--redup);font-size:14px}
 #konj details{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:12px;text-align:left;margin-top:10px}
 #konj summary{font-weight:800}
@@ -3739,7 +3739,7 @@ html,body{touch-action:manipulation}
 <div class="kj-atas"><button id="kj-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Konjugasi</b><span id="kj-info" class="badge-bank"></span><select id="kj-bentuk" aria-label="Bentuk"></select></div>
 <div id="kj-main">
 <div class="kotak-soal"><div id="kj-label" class="arah-label"></div><div id="kj-soal" class="teks-soal"></div><div id="kj-sub" class="kecil"></div><button id="kj-grup" type="button"></button></div>
-<input id="kj-jawab" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik jawabanmu...">
+<input id="kj-jawab" type="search" name="kj-cari" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik jawabanmu...">
 <div id="kj-hasil" role="status"></div>
 <button id="kj-cek" type="button" class="utama">Cek Jawaban →</button>
 </div>
