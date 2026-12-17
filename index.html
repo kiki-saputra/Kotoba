@@ -3733,7 +3733,17 @@ html,body{touch-action:manipulation}
 #konj .kecil{color:var(--redup);font-size:14px}
 #konj details{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:12px;text-align:left;margin-top:10px}
 #konj summary{font-weight:800}
-#konj .brs{padding:8px 0;border-top:1px solid var(--garis);margin-top:8px}
+#konj .brs{padding:10px 0;border-top:1px solid var(--garis);margin-top:0;display:flex;flex-direction:column;gap:4px}
+#konj .brs:first-of-type{margin-top:6px}
+#konj .brs-atas{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#konj .brs-kata{font-weight:700;font-size:15px;color:var(--teks)}
+#konj .brs-tag{font-size:11px;font-weight:700;color:var(--a2);background:var(--kartu2);padding:2px 8px;border-radius:999px;white-space:nowrap}
+#konj .brs-bawah{font-size:14px;color:var(--redup);line-height:1.45}
+#konj .brs-bawah b{color:var(--teks)}
+#konj .brs-bawah .salah{color:#f87171;text-decoration:line-through}
+#konj .brs-belum{padding:8px 0;border-top:1px solid var(--garis);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#konj .brs-belum b{font-size:15px;color:var(--teks);white-space:nowrap}
+#konj .brs-belum span{font-size:13px;color:var(--redup);text-align:right;overflow-wrap:anywhere}
 </style>
 <div id="konj" hidden><div class="isi">
 <div class="kj-atas"><button id="kj-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Konjugasi</b><span id="kj-info" class="badge-bank"></span><select id="kj-bentuk" aria-label="Bentuk"></select></div>
@@ -3827,11 +3837,40 @@ function buka(id){daftar=kumpul(id);if(!daftar.length){alert('Belum ada kata ker
  history.pushState({konj:1},'');history.pushState({konj:2},'');tampil()}
 function bagian(judul,isi,buka){var d=document.createElement('details');d.open=buka;d.appendChild(document.createElement('summary')).textContent=judul+' ('+isi.length+')';
  isi.forEach(function(t){var e=d.appendChild(document.createElement('div'));e.className='brs';e.textContent=t});return d}
-function rekap(){var r=$('kj-rekap'),ok=jawaban.filter(function(a){return a.ok}).length;
+function rekap(){
+ var r=$('kj-rekap'),ok=jawaban.filter(function(a){return a.ok}).length;
  $('kj-main').hidden=true;$('kj-bentuk').hidden=true;r.hidden=false;r.textContent='';
  r.appendChild(document.createElement('h3')).textContent='Benar '+ok+' · Salah '+(jawaban.length-ok);
- r.appendChild(bagian('Terjawab',jawaban.map(function(a){return (a.ok?'✅ ':'❌ ')+a.v.k+' · '+a.b+' → '+a.k+(a.ok?'':' (jawabanmu: '+a.j+')')}),true));
- r.appendChild(bagian('Belum terjawab',antre.map(function(v){return v.k+' · '+v.arti}),false));
+ var d1=document.createElement('details');d1.open=true;
+ d1.appendChild(document.createElement('summary')).textContent='Terjawab ('+jawaban.length+')';
+ jawaban.forEach(function(a){
+  var e=document.createElement('div');e.className='brs';
+  var namaBentuk=a.b.replace(/^ます\s*→\s*/,'');
+  var atas=document.createElement('div');atas.className='brs-atas';
+  var kata=document.createElement('span');kata.className='brs-kata';kata.textContent=(a.ok?'✅ ':'❌ ')+a.v.k;
+  var tag=document.createElement('span');tag.className='brs-tag';tag.textContent=namaBentuk;
+  atas.appendChild(kata);atas.appendChild(tag);
+  var bawah=document.createElement('div');bawah.className='brs-bawah';
+  bawah.appendChild(document.createTextNode('Jawaban: '));
+  var jb=document.createElement('b');jb.textContent=a.k;bawah.appendChild(jb);
+  if(!a.ok){
+   bawah.appendChild(document.createTextNode(' · Kamu: '));
+   var sl=document.createElement('span');sl.className='salah';sl.textContent=a.j;bawah.appendChild(sl);
+  }
+  e.appendChild(atas);e.appendChild(bawah);
+  d1.appendChild(e);
+ });
+ r.appendChild(d1);
+ var d2=document.createElement('details');d2.open=false;
+ d2.appendChild(document.createElement('summary')).textContent='Belum terjawab ('+antre.length+')';
+ antre.forEach(function(v){
+  var e=document.createElement('div');e.className='brs-belum';
+  var kb=document.createElement('b');kb.textContent=v.k;
+  var ab=document.createElement('span');ab.textContent=v.arti||'-';
+  e.appendChild(kb);e.appendChild(ab);
+  d2.appendChild(e);
+ });
+ r.appendChild(d2);
  $('konj').scrollTop=0}
 $('kj-tutup').onclick=function(){history.back()};
 window.addEventListener('popstate',function(e){if($('konj').hidden)return;e.stopImmediatePropagation();
