@@ -4014,7 +4014,10 @@ $('btn-mulai-kuis-deck').after(satu);
 })();
 </script>
 <style>
-.baris-kt{display:grid;grid-template-columns:1fr;gap:8px}
+.baris-kt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#hondana-panel{display:flex;flex-direction:column;gap:8px}
+#hondana-panel[hidden]{display:none}
+#hondana-panel .aksi-hondana{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .baris-kt>.kartu-wadah-bandel{margin:0;text-align:left;font:inherit;color:var(--teks);min-width:0;justify-content:flex-start}
 .aksi-pratinjau{flex-wrap:wrap}
 #btn-kanji-deck{flex:1 1 100%}
@@ -4157,8 +4160,17 @@ window.addEventListener('popstate',function(e){if($('kt').hidden)return;e.stopIm
  else tutup()},true);
 function tombol(teks,kelas){var t=document.createElement('button');t.type='button';t.className=kelas;t.textContent=teks;return t}
 var kk=tombol('','kartu-wadah-bandel');kk.innerHTML='<div><b>🈁 Susun Kanji</b><small>Susun kanji dari bacaan</small></div>';kk.onclick=function(){buka(null)};
-var br=document.createElement('div');br.className='baris-kt';br.appendChild(kk);
+var hd=tombol('','kartu-wadah-bandel');hd.id='btn-hondana';hd.innerHTML='<div><b>📚 Hondana</b><small>Deck &amp; folder</small></div>';
+var br=document.createElement('div');br.className='baris-kt';br.appendChild(kk);br.appendChild(hd);
 var w=$('wadah-bandel-beranda');(w.parentNode.classList.contains('baris-duo')?w.parentNode:w).after(br);
+var pn=document.createElement('div');pn.id='hondana-panel';
+var aksi=document.createElement('div');aksi.className='aksi-hondana';
+pn.appendChild($('daftar-deck'));aksi.appendChild($('btn-deck-baru'));
+var fb=$('btn-folder-baru');fb.classList.add('tbl');aksi.appendChild(fb);pn.appendChild(aksi);
+br.after(pn);
+function atur(b){pn.hidden=!b;hd.style.borderColor=b?'var(--a)':'';try{localStorage.setItem('kotoba_hondana_buka',JSON.stringify(b))}catch(e){}}
+hd.onclick=function(){atur(pn.hidden)};
+atur(!!muat('kotoba_hondana_buka',false));
 var kd=tombol('🈁 Susun Kanji','btn-pelajari');kd.id='btn-kanji-deck';kd.onclick=function(){buka(kd.dataset.deck)};
 var kj=$('btn-konj-deck');(kj||$('btn-mulai-kuis-deck')).after(kd);
 })();
