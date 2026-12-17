@@ -3719,22 +3719,30 @@ html,body{touch-action:manipulation}
 .baris-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .baris-duo>.kartu-wadah-bandel{margin:0;text-align:left;font:inherit;color:var(--teks);min-width:0;justify-content:flex-start}
 .baris-duo .badge-bank{display:none}
-#konj .isi{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-bottom:40px}
-#konj select,#konj input,#konj button{font:inherit;border-radius:14px;padding:13px;border:1.5px solid var(--garis);background:var(--kartu2);color:var(--teks);width:100%;box-sizing:border-box}
-#konj input{border-color:var(--a);font-size:20px}
-#konj .utama{background:var(--a);color:#1c1917;font-weight:800;border:0}
-#konj .soal{background:var(--kartu);border:2px solid var(--a);border-radius:20px;padding:22px 14px}
-#konj .besar{font-size:34px;font-weight:700}
+#konj .isi{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#konj .kj-atas{display:flex;align-items:center;gap:8px}
+#konj .kj-atas b{color:var(--a);font-size:18px}
+#konj #kj-bentuk{margin-left:auto;width:auto;max-width:40%;font-size:13px;padding:8px}
+#konj #kj-main{margin:auto 0;display:flex;flex-direction:column;gap:12px}
+#konj [hidden]{display:none!important}
+#konj select,#konj input,#konj .utama{font-family:inherit;border-radius:14px;padding:14px;border:1.5px solid var(--garis);background:var(--kartu);color:var(--teks);box-sizing:border-box}
+#konj input{width:100%;border-color:var(--a);font-size:20px}
+#konj .utama{width:100%;background:var(--a);color:#1c1917;font-weight:800;border:0}
+#konj .kotak-soal{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #konj .kecil{color:var(--redup);font-size:14px}
+#konj details{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:12px;text-align:left;margin-top:10px}
+#konj summary{font-weight:800}
+#konj .brs{padding:8px 0;border-top:1px solid var(--garis);margin-top:8px}
 </style>
 <div id="konj" hidden><div class="isi">
-<button id="kj-tutup" type="button">‹ Kembali</button>
-<div class="kecil" id="kj-info"></div>
-<select id="kj-bentuk"></select>
-<div class="soal"><div id="kj-label" class="kecil"></div><div id="kj-soal" class="besar"></div><div id="kj-sub" class="kecil"></div><button id="kj-grup" type="button"></button></div>
-<input id="kj-jawab" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik hasil perubahannya...">
+<div class="kj-atas"><button id="kj-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Konjugasi</b><span id="kj-info" class="badge-bank"></span><select id="kj-bentuk" aria-label="Bentuk"></select></div>
+<div id="kj-main">
+<div class="kotak-soal"><div id="kj-label" class="arah-label"></div><div id="kj-soal" class="teks-soal"></div><div id="kj-sub" class="kecil"></div><button id="kj-grup" type="button"></button></div>
+<input id="kj-jawab" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik jawabanmu...">
 <div id="kj-hasil" role="status"></div>
 <button id="kj-cek" type="button" class="utama">Cek Jawaban →</button>
+</div>
+<div id="kj-rekap" hidden></div>
 </div></div>
 <script>
 (function(){
@@ -3781,15 +3789,14 @@ function kumpul(id){var out=[],ada={};
  (muat('kotoba_decks',[])||[]).forEach(function(d){if((id&&d.id!==id)||d.folder||bunpou(d))return;
   (muat('kotoba_deck_'+d.id+'_bank',[])||[]).forEach(function(x){var v=kataKerja(x);if(v&&!ada[v.k]){ada[v.k]=1;out.push(v)}})});
  return out}
-var daftar=[],soal=null,kunciJ=[],dijawab=false,n=0,benar=0;
+var daftar=[],antre=[],jawaban=[],soal=null,kunciJ=[],dijawab=false,lapis=0;
 BENTUK.reduce(function(s,b){s.add(new Option(b[1],b[0]));return s},$('kj-bentuk')).add(new Option('🎲 Acak semua bentuk','acak'),0);
 $('kj-bentuk').value='acak';
 function grupDari(v){return muat('kotoba_konj_grup',{})[v.k]||tebak(v.k,v.r)}
 function tampil(){
+ if(!antre.length){history.back();return}
  var b=$('kj-bentuk').value;if(b==='acak')b=BENTUK[Math.random()*BENTUK.length|0][0];
- var st=muat('kotoba_konj_stat',{}),kolam=[];
- daftar.forEach(function(v){if(soal&&daftar.length>1&&v.k===soal.v.k)return;var w=1+Math.min(4,(st[v.k]||{}).s||0);while(w--)kolam.push(v)});
- soal={v:kolam[Math.random()*kolam.length|0],b:b};render()}
+ soal={v:antre[0],b:b};render()}
 function render(){var v=soal.v,g=grupDari(v),b=soal.b;
  var dk=kamus(v.k,g),dr=kamus(v.r,g),iku=/(行く|^いく)$/.test(dk);
  kunciJ=ubah(dk,g,b,iku).concat(ubah(dr,g,b,iku));
@@ -3798,23 +3805,38 @@ function render(){var v=soal.v,g=grupDari(v),b=soal.b;
  $('kj-soal').textContent=v.k;$('kj-sub').textContent=(v.r!==v.k?v.r+' · ':'')+v.arti;
  $('kj-grup').textContent='Kelompok '+g;
  $('kj-jawab').value='';$('kj-hasil').textContent='';$('kj-cek').textContent='Cek Jawaban →';
- $('kj-info').textContent=daftar.length+' kata kerja · benar '+benar+' dari '+n}
+ $('kj-info').textContent=jawaban.length+' / '+daftar.length}
 $('kj-cek').onclick=function(){
  if(dijawab){tampil();$('kj-jawab').focus();return}
- var j=bersih($('kj-jawab').value),ok=kunciJ.indexOf(j)>=0;dijawab=true;n++;if(ok)benar++;
+ var j=bersih($('kj-jawab').value),ok=kunciJ.indexOf(j)>=0;if(!j)return;dijawab=true;antre.shift();
+ jawaban.push({v:soal.v,ok:ok,b:$('kj-label').textContent,k:kunciJ[0],j:j});
  var st=muat('kotoba_konj_stat',{}),o=st[soal.v.k]||{b:0,s:0};
  if(ok){o.b++;o.s=Math.max(0,o.s-1)}else o.s++;st[soal.v.k]=o;simpan('kotoba_konj_stat',st);
  $('kj-hasil').textContent=(ok?'✅ Benar: ':'❌ Jawaban: ')+kunciJ.filter(function(a,i){return kunciJ.indexOf(a)===i}).join(' / ');
  $('kj-hasil').style.color=ok?'#4ade80':'#f87171';
  $('kj-cek').textContent='Lanjut →';
- $('kj-info').textContent=daftar.length+' kata kerja · benar '+benar+' dari '+n};
+ $('kj-info').textContent=jawaban.length+' / '+daftar.length};
 $('kj-jawab').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('kj-cek').click()}});
 $('kj-bentuk').onchange=tampil;
-$('kj-grup').onclick=function(){var m=muat('kotoba_konj_grup',{});m[soal.v.k]=String(grupDari(soal.v)%3+1);simpan('kotoba_konj_grup',m);if(!dijawab)render();else tampil()};
+$('kj-grup').onclick=function(){if(dijawab)return;var m=muat('kotoba_konj_grup',{});m[soal.v.k]=String(grupDari(soal.v)%3+1);simpan('kotoba_konj_grup',m);render()};
 function buka(id){daftar=kumpul(id);if(!daftar.length){alert('Belum ada kata kerja berakhiran ます di sini.');return}
- n=benar=0;soal=null;$('konj').hidden=false;history.pushState({konj:1},'');tampil()}
+ var st=muat('kotoba_konj_stat',{});
+ antre=daftar.map(function(v){return [v,Math.random()-Math.min(4,(st[v.k]||{}).s||0)]}).sort(function(a,b){return a[1]-b[1]}).map(function(a){return a[0]});
+ jawaban=[];soal=null;lapis=2;$('konj').hidden=false;$('kj-main').hidden=false;$('kj-rekap').hidden=true;$('kj-bentuk').hidden=false;
+ history.pushState({konj:1},'');history.pushState({konj:2},'');tampil()}
+function bagian(judul,isi,buka){var d=document.createElement('details');d.open=buka;d.appendChild(document.createElement('summary')).textContent=judul+' ('+isi.length+')';
+ isi.forEach(function(t){var e=d.appendChild(document.createElement('div'));e.className='brs';e.textContent=t});return d}
+function rekap(){var r=$('kj-rekap'),ok=jawaban.filter(function(a){return a.ok}).length;
+ $('kj-main').hidden=true;$('kj-bentuk').hidden=true;r.hidden=false;r.textContent='';
+ r.appendChild(document.createElement('h3')).textContent='Benar '+ok+' · Salah '+(jawaban.length-ok);
+ r.appendChild(bagian('Terjawab',jawaban.map(function(a){return (a.ok?'✅ ':'❌ ')+a.v.k+' · '+a.b+' → '+a.k+(a.ok?'':' (jawabanmu: '+a.j+')')}),true));
+ r.appendChild(bagian('Belum terjawab',antre.map(function(v){return v.k+' · '+v.arti}),false));
+ $('konj').scrollTop=0}
 $('kj-tutup').onclick=function(){history.back()};
-window.addEventListener('popstate',function(e){if(!$('konj').hidden){e.stopImmediatePropagation();$('konj').hidden=true}},true);
+window.addEventListener('popstate',function(e){if($('konj').hidden)return;e.stopImmediatePropagation();
+ lapis--;
+ if(lapis===1){if(jawaban.length)rekap();else history.back()}
+ else $('konj').hidden=true},true);
 function tombol(teks,kelas){var t=document.createElement('button');t.type='button';t.className=kelas;t.textContent=teks;return t}
 var semua=tombol('','kartu-wadah-bandel');semua.innerHTML='<div><b>🔀 Konjugasi</b><small>Semua kata kerja</small></div>';semua.onclick=function(){buka(null)};
 var baris=document.createElement('div');baris.className='baris-duo';$('wadah-bandel-beranda').before(baris);baris.append($('wadah-bandel-beranda'),semua);
