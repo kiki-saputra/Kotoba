@@ -870,10 +870,10 @@ html,body{touch-action:manipulation}
         </select>
       </label>
       <label style="display:block;margin-top:12px">Batas hutang per hari
-        <select id="pilih-batas" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid #57534e;background:#141210;color:#f5f5f4;font-size:16px"><option value="50">50 kartu</option><option value="100">100 kartu</option><option value="200">200 kartu</option><option value="300">300 kartu</option><option value="500">500 kartu</option></select>
+        <input id="pilih-batas" type="number" min="0" step="1" inputmode="numeric" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid #57534e;background:#141210;color:#f5f5f4;font-size:16px">
       </label>
       <label style="display:block;margin-top:12px">Kata baru per hari
-        <select id="pilih-baru" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid #57534e;background:#141210;color:#f5f5f4;font-size:16px"><option value="0">0 kata</option><option value="50">50 kata</option><option value="100">100 kata</option><option value="200">200 kata</option><option value="300">300 kata</option><option value="500">500 kata</option></select>
+        <input id="pilih-baru" type="number" min="0" step="1" inputmode="numeric" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid #57534e;background:#141210;color:#f5f5f4;font-size:16px">
       </label>
       <label style="display:block;margin-top:12px">Tampilkan asal deck
         <input id="cek-asal" type="checkbox" style="width:20px;height:20px;vertical-align:middle">
@@ -2278,7 +2278,10 @@ html,body{touch-action:manipulation}
     t.addEventListener('click', aksi);
     return t;
   }
-  function batasHutang() { return parseInt(localStorage.getItem('kotoba_batas'), 10) || 100; }
+  function batasHutang() {
+    var v = parseInt(localStorage.getItem('kotoba_batas'), 10);
+    return isNaN(v) || v < 0 ? 100 : v;
+  }
   function muatQ() { return muatJson(localStorage, 'kotoba_antrean', null); }
   function simpanQ() { simpanJson(localStorage, 'kotoba_antrean', modeHutang); }
 
@@ -2320,7 +2323,10 @@ html,body{touch-action:manipulation}
     return { tgl: t, ids: kocokArray(A.concat(F).slice(0, batasHutang()).concat(kocokArray(B).slice(0, jumlahBaru())).map(function(x) { return [x.d, x.k, x.h]; })), acak: 1, i: 0, lunas: 0, masuk: 0 };
   }
 
-  function jumlahBaru() { var v = parseInt(localStorage.getItem('kotoba_baru'), 10); return [0, 50, 100, 200, 300, 500].indexOf(v) === -1 ? 50 : v; }
+  function jumlahBaru() {
+    var v = parseInt(localStorage.getItem('kotoba_baru'), 10);
+    return isNaN(v) || v < 0 ? 50 : v;
+  }
   function idAntrean(x) { return x[0] + '|' + x[1]; }
 
   // Kartu yang baru kena Again/Hard di deck langsung masuk antrean hari ini
@@ -3099,9 +3105,21 @@ html,body{touch-action:manipulation}
     if (q && q.tgl === hariKe()) susunUlang(q);
     tampilkanBeranda();
   }
-  el('pilih-batas').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_batas', this.value); bangunUlang(); });
+  el('pilih-batas').addEventListener('change', function() {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    this.value = String(v);
+    simpanStr(localStorage, 'kotoba_batas', String(v));
+    bangunUlang();
+  });
   el('pilih-baru').value = String(jumlahBaru());
-  el('pilih-baru').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_baru', this.value); bangunUlang(); });
+  el('pilih-baru').addEventListener('change', function() {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    this.value = String(v);
+    simpanStr(localStorage, 'kotoba_baru', String(v));
+    bangunUlang();
+  });
   el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
   el('cek-asal').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_asal', this.checked ? '1' : '0'); });
   el('btn-atur').addEventListener('click', renderPilihDeck);
