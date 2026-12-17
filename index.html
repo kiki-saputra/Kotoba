@@ -3097,6 +3097,7 @@ html,body{touch-action:manipulation}
   }
 
   function bukaPratinjauDeck(d, dariPop) {
+    var kj=document.getElementById('btn-konj-deck'); if(kj){kj.dataset.deck=d.id;kj.hidden=false;}
     sesiId++;
     deckAktif = d.id;
     modeHutang = null;
@@ -3118,6 +3119,7 @@ html,body{touch-action:manipulation}
   }
 
   function bukaPratinjauBandel(dariPop) {
+    var kj=document.getElementById('btn-konj-deck'); if(kj){kj.hidden=true;}
     sesiId++;
     deckAktif = '_bandel';
     modeHutang = null;
@@ -3708,6 +3710,111 @@ html,body{touch-action:manipulation}
   sinkronTeksTombolMode();
   tampilkanBeranda();
   if (penyimpananDiblokir) tampilToast('⚠ Penyimpanan diblokir browser. Data hilang saat halaman ditutup.', 5000);
+})();
+</script>
+<style>
+#konj{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box;text-align:center}
+#konj[hidden]{display:none}
+#konj .isi{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-bottom:40px}
+#konj select,#konj input,#konj button{font:inherit;border-radius:14px;padding:13px;border:1.5px solid var(--garis);background:var(--kartu2);color:var(--teks);width:100%;box-sizing:border-box}
+#konj input{border-color:var(--a);font-size:20px}
+#konj .utama{background:var(--a);color:#1c1917;font-weight:800;border:0}
+#konj .soal{background:var(--kartu);border:2px solid var(--a);border-radius:20px;padding:22px 14px}
+#konj .besar{font-size:34px;font-weight:700}
+#konj .kecil{color:var(--redup);font-size:14px}
+</style>
+<div id="konj" hidden><div class="isi">
+<button id="kj-tutup" type="button">‹ Kembali</button>
+<div class="kecil" id="kj-info"></div>
+<select id="kj-bentuk"></select>
+<div class="soal"><div id="kj-label" class="kecil"></div><div id="kj-soal" class="besar"></div><div id="kj-sub" class="kecil"></div></div>
+<input id="kj-jawab" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ketik hasil perubahannya...">
+<div id="kj-hasil" role="status"></div>
+<button id="kj-cek" type="button" class="utama">Cek Jawaban →</button>
+<button id="kj-grup" type="button"></button>
+</div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function muat(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}}
+function simpan(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var I='いきぎしちにびみり',U='うくぐすつぬぶむる';
+var BENTUK=[['JISHO','Kamus 辞書形'],['TE','て-form'],['NAI','ない (negatif)'],['TA','た (lampau)'],['KANOU','Potensial'],['UKEMI','Pasif 受身'],['SHIEKI','Kausatif 使役'],['SHIEKI_UKEMI','Pasif-kausatif'],['IKOU','Kemauan 意向'],['KATEI','Pengandaian ば'],['MEIREI','Perintah 命令'],['KINSHI','Larangan な']];
+function bersih(s){return String(s||'').replace(/[（(［\[【].*?[）)］\]】]/g,'').replace(/[～〜\s。]/g,'')}
+function kataKerja(x){var k=bersih(x.kanji),r=bersih(x.reading)||k;
+ if(!/.ます$|^します$/.test(k)||!/ます$/.test(r)||/ございます$/.test(k))return null;
+ return {k:k,r:r,arti:x.meaning||''}}
+function tebak(k,r){var s=k.slice(0,-2),rs=r.slice(0,-2),t=rs.slice(-1);
+ if(/来ます$/.test(k)||k==='きます')return '3';
+ if(/します$/.test(k)){var p=k.slice(0,-3);
+  if(/(見直|取消|取出|呼出|引出|思出|貸出)$/.test(p))return '1';
+  if(/[一-龠々]{2}$/.test(p))return '3';
+  if(/[一-龠々]$/.test(p))return '1';
+  return /^(はな|か|だ|け|な|おと|わた|かえ|なお|さが|おこ|まわ|よご)$/.test(p)?'1':'3'}
+ if(I.indexOf(t)<0)return '2';
+ if(/(見|居|起き|借り|浴び|着|煮|似|過ぎ|落ち|閉じ|信じ|感じ|生き|伸び|出来|足り|下り)$/.test(s))return '2';
+ if(/^(い|み|おき|かり|あび|でき|たり)$/.test(s)||/(すぎ|しんじ|かんじ)$/.test(s)||(/降り$/.test(s)&&/おり$/.test(rs)))return '2';
+ return '1'}
+function kamus(m,g){var s=m.slice(0,-2);
+ if(g==='3')return /し$/.test(s)?s.slice(0,-1)+'する':s.slice(0,-1)+(/来$/.test(s)?'来る':'くる');
+ if(g==='2')return s+'る';
+ var i=I.indexOf(s.slice(-1));return i<0?s+'る':s.slice(0,-1)+U[i]}
+var GODAN={'う':['わ','え','おう','って','った'],'つ':['た','て','とう','って','った'],'る':['ら','れ','ろう','って','った'],'む':['ま','め','もう','んで','んだ'],'ぶ':['ば','べ','ぼう','んで','んだ'],'ぬ':['な','ね','のう','んで','んだ'],'く':['か','け','こう','いて','いた'],'ぐ':['が','げ','ごう','いで','いだ'],'す':['さ','せ','そう','して','した']};
+function ubah(d,g,b,iku){
+ if(b==='JISHO')return [d];if(b==='KINSHI')return [d+'な'];
+ var n=BENTUK.map(function(x){return x[0]}).indexOf(b)-1,p,t;
+ if(g==='3'&&/する$/.test(d)){p=d.slice(0,-2);return ['して','しない','した','できる','される','させる','させられる','しよう','すれば','しろ'][n].split().map(function(a){return p+a}).concat(b==='MEIREI'?[p+'せよ']:[])}
+ if(g==='3'){p=d.slice(0,-2);var kj=/来る$/.test(d);t=[['来て','きて'],['来ない','こない'],['来た','きた'],['来られる','こられる'],['来られる','こられる'],['来させる','こさせる'],['来させられる','こさせられる'],['来よう','こよう'],['来れば','くれば'],['来い','こい']][n];return [p+t[kj?0:1]]}
+ if(g==='2'){p=d.slice(0,-1);t=[['て'],['ない'],['た'],['られる','れる'],['られる'],['させる'],['させられる'],['よう'],['れば'],['ろ','よ']][n];return t.map(function(a){return p+a})}
+ var x=GODAN[d.slice(-1)];p=d.slice(0,-1);if(!x)return [d];
+ var a=x[0],e=x[1];
+ if(iku&&b==='TE')return [p+'って'];if(iku&&b==='TA')return [p+'った'];
+ if(d==='ある'&&b==='NAI')return ['ない'];
+ return [[x[3]],[a+'ない'],[x[4]],[e+'る'],[a+'れる'],[a+'せる',a+'す'],[a+'せられる',a+'される'],[x[2]],[e+'ば'],[e]][n].map(function(y){return p+y})}
+
+function kumpul(id){var out=[],ada={};
+ (muat('kotoba_decks',[])||[]).forEach(function(d){if(id&&d.id!==id)return;
+  (muat('kotoba_deck_'+d.id+'_bank',[])||[]).forEach(function(x){var v=kataKerja(x);if(v&&!ada[v.k]){ada[v.k]=1;out.push(v)}})});
+ return out}
+var daftar=[],soal=null,kunciJ=[],dijawab=false,n=0,benar=0;
+BENTUK.reduce(function(s,b){s.add(new Option(b[1],b[0]));return s},$('kj-bentuk')).add(new Option('🎲 Acak semua bentuk','acak'),0);
+$('kj-bentuk').value='acak';
+function grupDari(v){return muat('kotoba_konj_grup',{})[v.k]||tebak(v.k,v.r)}
+function tampil(){
+ var b=$('kj-bentuk').value;if(b==='acak')b=BENTUK[Math.random()*BENTUK.length|0][0];
+ var st=muat('kotoba_konj_stat',{}),kolam=[];
+ daftar.forEach(function(v){if(soal&&daftar.length>1&&v.k===soal.v.k)return;var w=1+Math.min(4,(st[v.k]||{}).s||0);while(w--)kolam.push(v)});
+ soal={v:kolam[Math.random()*kolam.length|0],b:b};render()}
+function render(){var v=soal.v,g=grupDari(v),b=soal.b;
+ var dk=kamus(v.k,g),dr=kamus(v.r,g),iku=/(行く|^いく)$/.test(dk);
+ kunciJ=ubah(dk,g,b,iku).concat(ubah(dr,g,b,iku));
+ dijawab=false;
+ $('kj-label').textContent='ます → '+BENTUK.filter(function(x){return x[0]===b})[0][1];
+ $('kj-soal').textContent=v.k;$('kj-sub').textContent=(v.r!==v.k?v.r+' · ':'')+v.arti;
+ $('kj-grup').textContent='Kelompok '+g+' (tebakan salah? ketuk untuk ubah)';
+ $('kj-jawab').value='';$('kj-hasil').textContent='';$('kj-cek').textContent='Cek Jawaban →';
+ $('kj-info').textContent=daftar.length+' kata kerja · benar '+benar+' dari '+n}
+$('kj-cek').onclick=function(){
+ if(dijawab){tampil();$('kj-jawab').focus();return}
+ var j=bersih($('kj-jawab').value),ok=kunciJ.indexOf(j)>=0;dijawab=true;n++;if(ok)benar++;
+ var st=muat('kotoba_konj_stat',{}),o=st[soal.v.k]||{b:0,s:0};
+ if(ok){o.b++;o.s=Math.max(0,o.s-1)}else o.s++;st[soal.v.k]=o;simpan('kotoba_konj_stat',st);
+ $('kj-hasil').textContent=(ok?'✅ Benar: ':'❌ Jawaban: ')+kunciJ.filter(function(a,i){return kunciJ.indexOf(a)===i}).join(' / ');
+ $('kj-hasil').style.color=ok?'#4ade80':'#f87171';
+ $('kj-cek').textContent='Lanjut →';
+ $('kj-info').textContent=daftar.length+' kata kerja · benar '+benar+' dari '+n};
+$('kj-jawab').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('kj-cek').click()}});
+$('kj-bentuk').onchange=tampil;
+$('kj-grup').onclick=function(){var m=muat('kotoba_konj_grup',{});m[soal.v.k]=String(grupDari(soal.v)%3+1);simpan('kotoba_konj_grup',m);if(!dijawab)render();else tampil()};
+function buka(id){daftar=kumpul(id);if(!daftar.length){alert('Belum ada kata kerja berakhiran ます di sini.');return}
+ n=benar=0;soal=null;$('konj').hidden=false;history.pushState({konj:1},'');tampil()}
+$('kj-tutup').onclick=function(){history.back()};
+window.addEventListener('popstate',function(e){if(!$('konj').hidden){e.stopImmediatePropagation();$('konj').hidden=true}},true);
+function tombol(teks,kelas){var t=document.createElement('button');t.type='button';t.className=kelas;t.textContent=teks;return t}
+var semua=tombol('🔀 Konjugasi Semua Deck','tbl');semua.onclick=function(){buka(null)};
+$('daftar-deck').before(semua);
+var satu=tombol('🔀 Konjugasi','btn-pelajari');satu.id='btn-konj-deck';satu.onclick=function(){buka(satu.dataset.deck)};
+$('btn-mulai-kuis-deck').after(satu);
 })();
 </script>
 </body>
