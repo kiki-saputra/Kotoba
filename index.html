@@ -856,8 +856,8 @@ html,body{touch-action:manipulation}
 .kartu-wadah-bandel b{display:block;font-size:16px;color:var(--teks)}
 .kartu-wadah-bandel small{display:block;font-size:12px;color:var(--redup);margin-top:2px}
 
-.aksi-pratinjau .btn-mulai-kuis,.fc .utama{background:#3b82f6;color:#fff}
-.btn-pelajari,.fc button{flex:1;background:transparent;color:#93c5fd;border:2px solid #3b82f6;border-radius:14px;padding:12px;font:800 15px system-ui,sans-serif;cursor:pointer}
+.aksi-pratinjau .btn-mulai-kuis,.fc .utama{background:var(--a);color:#1c1917}
+.btn-pelajari,.fc button{flex:1;background:transparent;color:var(--a2);border:2px solid var(--a);border-radius:14px;padding:12px;font:800 15px system-ui,sans-serif;cursor:pointer}
 .btn-pelajari:disabled{opacity:.45}
 .lapis{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--teks);overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px));font-family:system-ui,sans-serif}
 .lapis>div{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -865,7 +865,7 @@ html,body{touch-action:manipulation}
 .fc button{border-width:1px}
 .fc .utama{border:0}
 .fc .kecil{flex:0 0 auto}
-.progres{height:6px;background:var(--kartu2);border-radius:6px;overflow:hidden}.progres i{display:block;height:100%;background:#3b82f6}
+.progres{height:6px;background:var(--kartu2);border-radius:6px;overflow:hidden}.progres i{display:block;height:100%;background:var(--a)}
 .panggung{position:relative;perspective:1000px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform;border-radius:20px}
 .tumpuk{position:relative}
 .cap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:3px solid;border-radius:20px;background:var(--kartu);font-size:42px;font-weight:800;opacity:0;pointer-events:none}
@@ -880,8 +880,8 @@ html,body{touch-action:manipulation}
 .badge-asal{float:right;font-size:11px;font-weight:800;color:var(--bg);border-radius:8px;padding:2px 8px}
 .chips{display:flex;gap:6px;overflow-x:auto}.chips .chip-filter{flex:0 0 auto}
 .gelombang{animation:gelombang .45s ease-in-out infinite alternate}
-@keyframes gelombang{to{text-shadow:0 0 12px #3b82f6;opacity:.65}}
-@media(prefers-reduced-motion:reduce){.balik{transition:none}.gelombang{animation:none;text-decoration:underline wavy #3b82f6}}
+@keyframes gelombang{to{text-shadow:0 0 12px var(--a);opacity:.65}}
+@media(prefers-reduced-motion:reduce){.balik{transition:none}.gelombang{animation:none;text-decoration:underline wavy var(--a)}}
 :root[data-tema="amoled"]{--bg:#000;--kartu:#0d0d0d;--kartu2:#1a1a1a;--garis:#303030;--redup:#a3a3a3}
 :root[data-tema="navy"]{--bg:#0b0a2a;--kartu:#1f1f3d;--kartu2:#2b2c4e;--garis:#44476b;--redup:#a9accb}
 .pilih-tema{display:flex;gap:8px;margin-top:8px}
@@ -899,11 +899,13 @@ html,body{touch-action:manipulation}
 .fc button.ikon{flex:0 0 44px;height:52px;padding:0;border:0;color:var(--teks);font-size:22px}
 .lapis.fc>div{min-height:100%}
 .fc .tumpuk{margin:auto 0}
-.fc .balik{height:min(48vh,380px)}
+.fc .balik{height:min(44vh,380px)}
 .fc .sisi,.fc .cap{border-radius:24px}
 .fc .sisi{border:2px solid var(--a);gap:12px;padding:20px 16px 48px;background:var(--kartu)}
 .fc .sisi hr{width:82%;height:1px;border:0;margin:6px 0;background:linear-gradient(90deg,transparent,var(--a),transparent)}
 .fc .sisi em{font-style:normal;font-weight:700;font-size:28px;color:var(--a2)}
+.fc button{color:var(--a2);border-color:var(--a)}
+.fc .utama{background:var(--a);color:#141210}
 .fc .sisi small{position:absolute;bottom:16px;left:8px;right:8px;font-size:12px;color:var(--redup)}
 </style>
 </head>
@@ -2577,6 +2579,22 @@ html,body{touch-action:manipulation}
   function renderPilihDeck() {
     var w = el('pilih-deck');
     w.innerHTML = '';
+    var semuaId = decks.filter(function(d) { return !d.folder; }).map(function(d) { return d.id; });
+    if (semuaId.length) {
+      var semuaAktif = semuaId.every(function(id) { return deckLibur().indexOf(id) === -1; });
+      var bSemua = document.createElement('button');
+      bSemua.type = 'button';
+      bSemua.textContent = semuaAktif ? '☐ Kosongkan semua' : '☑ Pilih semua';
+      bSemua.style.cssText = 'margin:4px 0 4px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--a);background:transparent;color:var(--a2);font:700 14px system-ui,sans-serif;cursor:pointer';
+      bSemua.addEventListener('click', function() {
+        simpanJson(localStorage, 'kotoba_lewati', semuaAktif ? semuaId.slice() : []);
+        var q = muatQ();
+        if (q && q.tgl === hariKe()) susunUlang(q);
+        renderPilihDeck();
+        renderPanelHutang();
+      });
+      w.appendChild(bSemua);
+    }
     decks.forEach(function(d) {
       if (d.folder) return;
       var baris = document.createElement('label'), cek = document.createElement('input'), induk = d.induk && cari(d.induk);
@@ -2590,6 +2608,7 @@ html,body{touch-action:manipulation}
         simpanJson(localStorage, 'kotoba_lewati', v);
         var q = muatQ();
         if (q && q.tgl === hariKe()) susunUlang(q);
+        renderPilihDeck();
         renderPanelHutang();
       });
       baris.appendChild(cek);
@@ -2830,10 +2849,11 @@ html,body{touch-action:manipulation}
     while (log[kunciTgl(t)]) { beruntun++; t.setDate(t.getDate() - 1); }
     var total = semua.reduce(function(a, k) { return a + log[k].d; }, 0);
 
-    var ujian = localStorage.getItem('kotoba_tgl_jlpt'), teksUjian = 'Atur tanggal JLPT';
+    var ujian = localStorage.getItem('kotoba_tgl_jlpt'), namaTarget = (localStorage.getItem('kotoba_nama_target') || '').slice(0, 30), teksUjian = 'Atur tanggal target';
+    var namaAman = namaTarget.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     if (ujian) {
       var sisa = Math.round((new Date(ujian + 'T00:00') - new Date(kunciTgl(new Date()) + 'T00:00')) / 86400000);
-      if (sisa >= 0) teksUjian = 'H-' + sisa + ' JLPT';
+      if (sisa >= 0) teksUjian = 'H-' + sisa + (namaAman ? ' ' + namaAman : ' target');
     }
 
     if (!sebulan) { bulanLihat = new Date(); bulanLihat.setDate(1); }
@@ -2876,11 +2896,15 @@ html,body{touch-action:manipulation}
       b.onclick = function() { tglPilih = b.dataset.tgl; renderKalender(); };
     });
     el('btn-jlpt').onclick = function() {
-      var v = prompt('Tanggal ujian JLPT (TAHUN-BULAN-TANGGAL, mis. 2027-07-04). Kosongkan untuk menghapus:', ujian || '');
+      var v = prompt('Tanggal target (TAHUN-BULAN-TANGGAL, mis. 2027-07-04). Kosongkan untuk menghapus:', ujian || '');
       if (v === null) return;
       var vv = v.trim(), dtv = new Date(vv + 'T00:00');
-      if (vv === '') localStorage.removeItem('kotoba_tgl_jlpt');
-      else if (/^\d{4}-\d{2}-\d{2}$/.test(vv) && !isNaN(dtv) && kunciTgl(dtv) === vv) simpanStr(localStorage, 'kotoba_tgl_jlpt', vv);
+      if (vv === '') { localStorage.removeItem('kotoba_tgl_jlpt'); localStorage.removeItem('kotoba_nama_target'); }
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(vv) && !isNaN(dtv) && kunciTgl(dtv) === vv) {
+        var nm = prompt('Nama target (mis. JLPT N5, Ujian, Tes kerja). Boleh dikosongkan:', namaTarget);
+        simpanStr(localStorage, 'kotoba_tgl_jlpt', vv);
+        if (nm !== null) { if (nm.trim()) simpanStr(localStorage, 'kotoba_nama_target', nm.trim().slice(0, 30)); else localStorage.removeItem('kotoba_nama_target'); }
+      }
       else alert('Tanggalnya belum sesuai. Contoh: 2027-07-04');
       renderKalender();
     };
@@ -3605,7 +3629,8 @@ html,body{touch-action:manipulation}
   // === MODE PELAJARI (flashcard) ===
   function bukaPelajari(kata) {
     if (!kata.length) { tampilToast('Belum ada kata untuk dipelajari', 1600); return; }
-    var isi = bukaLapis('fc'), urut, i, belum, sudah, jejak, suara = localStorage.getItem('kotoba_autosuara') !== '0';
+    var isi = bukaLapis('fc'), urut, i, belum, sudah, jejak, suara = localStorage.getItem('kotoba_autosuara') !== '0', depan_sisi = localStorage.getItem('kotoba_depan_fc') || 'kanji';
+    if (['kanji', 'hira', 'arti'].indexOf(depan_sisi) < 0) depan_sisi = 'kanji';
     function mulai(list) { urut = list.slice(); i = 0; belum = []; sudah = 0; jejak = []; gambar(); }
     function urung() { if (!jejak.length) return; henti(); if (jejak.pop()) sudah--; else belum.pop(); i--; gambar(); }
     function nilai(hafal) { henti(); jejak.push(hafal); if (hafal) sudah++; else belum.push(urut[i]); i++; gambar(); }
@@ -3620,6 +3645,14 @@ html,body{touch-action:manipulation}
       var angka = buat('div', 'angka', '', isi);
       buat('span', '', 'Belum ' + belum.length, angka).style.color = '#fb923c';
       buat('span', '', 'Hapal ' + sudah, angka).style.color = '#4ade80';
+      var pil = buat('div', 'baris', '', isi); pil.style.cssText = 'display:flex;gap:6px;margin:6px 0';
+      [['kanji', 'Kanji'], ['hira', 'Hiragana'], ['arti', 'Arti']].forEach(function(o) {
+        var c = tombol(o[1], function() {
+          depan_sisi = o[0]; simpanStr(localStorage, 'kotoba_depan_fc', o[0]); henti(); gambar();
+        }, 'kecil');
+        c.style.cssText = 'flex:1;height:36px;padding:0 8px;font-size:14px;border-radius:999px;' + (depan_sisi === o[0] ? 'background:rgba(var(--rgb),.2);border-color:var(--a);color:var(--a2)' : '');
+        pil.appendChild(c);
+      });
       if (i >= urut.length) {
         buat('h2', '', 'Sudah hapal ' + sudah + ', belum hapal ' + belum.length, isi);
         belum.forEach(function(x) { buat('div', 'hasil', x.kanji + ' · ' + x.reading + ' · ' + x.meaning, isi).onclick = function() { ucap(x, this); }; });
@@ -3630,7 +3663,10 @@ html,body{touch-action:manipulation}
       }
       var x = urut[i], panggung = buat('div', 'panggung', '', buat('div', 'tumpuk', '', isi)), kartu = buat('div', 'balik', '', panggung);
       var depan = buat('div', 'sisi', '', kartu), blk = buat('div', 'sisi belakang', '', kartu);
-      buat('b', '', x.kanji || x.reading, depan).lang = 'ja';
+      var fd = depan_sisi === 'hira' ? (x.reading || x.kanji) : depan_sisi === 'arti' ? (x.meaning || x.kanji || x.reading) : (x.kanji || x.reading);
+      var fe = buat('b', '', fd, depan);
+      if (depan_sisi === 'arti') { fe.style.fontSize = fd.length > 40 ? '22px' : fd.length > 18 ? '28px' : '36px'; fe.style.lineHeight = '1.3'; fe.style.wordBreak = 'break-word'; }
+      else fe.lang = 'ja';
       buat('small', '', 'Ketuk untuk membalik', depan);
       var utamaEl = buat('b', '', x.kanji || x.reading, blk); utamaEl.lang = 'ja';
       buat('hr', '', '', blk);
