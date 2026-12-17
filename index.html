@@ -1083,7 +1083,7 @@ html,body{touch-action:manipulation}
 
     <div class="form-grup">
       <label>Impor Massal (Teks / Ekspor Anki .txt / .csv)</label>
-      <p class="petunjuk-kecil">Format per baris: <b>Kanji ; Hiragana ; Arti</b> (pemisah bisa pakai titik koma <code>;</code>, tab, atau koma <code>,</code>).</p>
+      <p class="petunjuk-kecil">Format per baris: <b>Kanji ; Hiragana ; Arti</b> (pemisah bisa pakai titik koma <code>;</code>, tab, atau koma <code>,</code>). Bisa juga 2 kolom: <b>Kata/Pola ; Arti</b> (kuis otomatis 2 arah).</p>
       <textarea id="textarea-impor" class="textarea-impor" placeholder="Contoh:&#10;学校;がっこう;sekolah&#10;先生;せんせい;guru&#10;水;みず;air"></textarea>
       <div class="baris-tombol">
         <button id="btn-proses-impor" type="button" class="btn-aksi">Impor Teks di Atas</button>
@@ -1114,6 +1114,11 @@ html,body{touch-action:manipulation}
       </div>
       <div id="daftar-bank-preview" class="daftar-bank-preview"></div>
       <div class="baris-tombol" style="margin-top:6px;flex-wrap:wrap;">
+        <select id="pilih-format-ekspor" class="input-teks" style="width:auto;flex:1 1 100%;" aria-label="Format ekspor">
+          <option value="3">3 kolom: Kanji ; Hiragana ; Arti (6 arah)</option>
+          <option value="2k">2 kolom: Kata/Pola ; Arti (2 arah, cocok untuk bunpou)</option>
+          <option value="2h">2 kolom: Hiragana ; Arti</option>
+        </select>
         <button id="btn-ekspor-csv" type="button" class="btn-sekunder">⬇ Cadangkan (.csv)</button>
         <button id="btn-hapus-semua" type="button" class="btn-bahaya">Hapus Semua Kosakata</button>
         <button id="btn-reset-stat" type="button" class="btn-bahaya">Reset Statistik &amp; Streak</button>
@@ -1341,6 +1346,18 @@ html,body{touch-action:manipulation}
     { id: 'reading->kanji', soal: 'reading', jawab: 'kanji', badge: 'HIRAGANA → KANJI', nama: 'Hiragana → Kanji', tombol: 'ARAH: HIRAGANA → KANJI ▾' }
   ];
 
+  // Kartu 2 kolom (mis. template bunpou: pola;arti) tidak punya bacaan terpisah,
+  // jadi arah yang memakai Hiragana hanya duplikat dan dibuang -> tersisa 2 arah.
+  function tanpaBacaan(item) { return !item.reading || item.reading === item.kanji; }
+  function arahBerlaku(item) {
+    var sebagian = tanpaBacaan(item);
+    return semuaArah.filter(function(a) {
+      if (!item[a.soal] || !item[a.jawab] || item[a.soal] === item[a.jawab]) return false;
+      if (sebagian && (a.soal === 'reading' || a.jawab === 'reading')) return false;
+      return true;
+    });
+  }
+
   var daftarMode = [
     { id: 'acak', label: 'ARAH: ACAK ▾' },
     { id: 'terlemah', label: 'ARAH: TERLEMAH ▾' }
@@ -1562,9 +1579,7 @@ html,body{touch-action:manipulation}
   }
 
   function tentukanArah(mode, item) {
-    var arahValid = semuaArah.filter(function(a) {
-      return item[a.soal] && item[a.jawab] && (item[a.soal] !== item[a.jawab]);
-    });
+    var arahValid = arahBerlaku(item);
     if (arahValid.length === 0) arahValid = [semuaArah[0]];
 
     var petaValid = {};
@@ -1695,9 +1710,10 @@ html,body{touch-action:manipulation}
       targetTotal = 0; targetSelesai = 0; return;
     }
     bank.forEach(function(item) {
+      var berlaku = arahBerlaku(item);
       semuaArah.forEach(function(a) {
         if (arahTarget.indexOf(a.id) === -1) return;
-        if (item[a.soal] && item[a.jawab] && item[a.soal] !== item[a.jawab]) {
+        if (berlaku.indexOf(a) !== -1) {
           antreanTarget.push({ item: item, arah: a });
         }
       });
@@ -1848,7 +1864,7 @@ html,body{touch-action:manipulation}
     arahDipilih = modeHutang ? arahHutang(itemIni) : (modeAktif === 'target' && antreanTarget.length ? antreanTarget[0].arah : tentukanArah(modeAktif, itemIni));
     arahTerakhir = arahDipilih.nama;
     var rr = srs[kunciItem(itemIni)];
-    labelArahEl.textContent = arahDipilih.badge + (rr && rr.h && (rr.b || 0) >= 5 ? ' 🔩' : '');
+    labelArahEl.textContent = (tanpaBacaan(itemIni) ? arahDipilih.badge.replace('KANJI', 'KATA') : arahDipilih.badge) + (rr && rr.h && (rr.b || 0) >= 5 ? ' 🔩' : '');
     document.getElementById('tanda-hutang').hidden = !(modeHutang && rr && rr.h);
     var dk = cari(modeBandel && itemIni._deckId ? itemIni._deckId : deckAktif), asal = document.getElementById('asal-deck');
     asal.hidden = !((modeHutang || modeBandel) && dk && localStorage.getItem('kotoba_asal') !== '0');
@@ -2077,8 +2093,9 @@ html,body{touch-action:manipulation}
     function perbaruiInfoJumlah() {
       var jml = 0;
       bank.forEach(function(item) {
+        var berlaku = arahBerlaku(item);
         semuaArah.forEach(function(a) {
-          if (pilihanSementara.indexOf(a.id) !== -1 && item[a.soal] && item[a.jawab] && item[a.soal] !== item[a.jawab]) jml++;
+          if (pilihanSementara.indexOf(a.id) !== -1 && berlaku.indexOf(a) !== -1) jml++;
         });
       });
       infoJumlah.textContent = 'Total target: ' + jml + ' soal (' + bank.length + ' kata × ' + pilihanSementara.length + ' arah)';
@@ -2429,12 +2446,17 @@ html,body{touch-action:manipulation}
   });
 
   document.getElementById('btn-ekspor-csv').addEventListener('click', function() {
-    var isiCsv = bank.map(function(x) { return x.kanji + ';' + x.reading + ';' + x.meaning; }).join('\n');
+    var fmt = document.getElementById('pilih-format-ekspor').value;
+    var isiCsv = bank.map(function(x) {
+      if (fmt === '2k') return x.kanji + ';' + x.meaning;
+      if (fmt === '2h') return (x.reading || x.kanji) + ';' + x.meaning;
+      return x.kanji + ';' + x.reading + ';' + x.meaning;
+    }).join('\n');
     var blob = new Blob(['\uFEFF' + isiCsv], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'bank-kotoba-backup.csv';
+    a.download = fmt === '3' ? 'bank-kotoba-backup.csv' : 'bank-kotoba-backup-2kolom.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
   });
@@ -2617,14 +2639,15 @@ html,body{touch-action:manipulation}
 
   // Sesi hutang memakai arah yang pernah salah; kartu fukushuu memakai arah acak
   function arahBelumLulus(item, r) {
+    var berlaku = arahBerlaku(item);
     return semuaArah.filter(function(a) {
-      return item[a.soal] && item[a.jawab] && item[a.soal] !== item[a.jawab] &&
+      return berlaku.indexOf(a) !== -1 &&
         r && r.a && r.a.indexOf(a.nama) !== -1 && (r.ok || []).indexOf(a.nama) === -1;
     });
   }
   function arahHutang(item) {
     var r = srs[kunciItem(item)];
-    var valid = semuaArah.filter(function(a) { return item[a.soal] && item[a.jawab] && item[a.soal] !== item[a.jawab]; });
+    var valid = arahBerlaku(item);
     var gagal = arahBelumLulus(item, r);
     if (!gagal.length) gagal = valid.filter(function(a) { return r && r.a && r.a.indexOf(a.nama) !== -1; });
     var pool = gagal.length ? gagal : valid;
