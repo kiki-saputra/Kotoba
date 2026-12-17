@@ -3630,7 +3630,7 @@ html,body{touch-action:manipulation}
   function bukaPelajari(kata) {
     if (!kata.length) { tampilToast('Belum ada kata untuk dipelajari', 1600); return; }
     var isi = bukaLapis('fc'), urut, i, belum, sudah, jejak, suara = localStorage.getItem('kotoba_autosuara') !== '0', depan_sisi = localStorage.getItem('kotoba_depan_fc') || 'kanji';
-    if (['kanji', 'hira', 'arti'].indexOf(depan_sisi) < 0) depan_sisi = 'kanji';
+    if (['kanji', 'hira', 'arti', 'dengar'].indexOf(depan_sisi) < 0) depan_sisi = 'kanji';
     function mulai(list) { urut = list.slice(); i = 0; belum = []; sudah = 0; jejak = []; gambar(); }
     function urung() { if (!jejak.length) return; henti(); if (jejak.pop()) sudah--; else belum.pop(); i--; gambar(); }
     function nilai(hafal) { henti(); jejak.push(hafal); if (hafal) sudah++; else belum.push(urut[i]); i++; gambar(); }
@@ -3646,7 +3646,7 @@ html,body{touch-action:manipulation}
       buat('span', '', 'Belum ' + belum.length, angka).style.color = '#fb923c';
       buat('span', '', 'Hapal ' + sudah, angka).style.color = '#4ade80';
       var pil = buat('div', 'baris', '', isi); pil.style.cssText = 'display:flex;gap:6px;margin:6px 0';
-      [['kanji', 'Kanji'], ['hira', 'Hiragana'], ['arti', 'Arti']].forEach(function(o) {
+      [['kanji', 'Kanji'], ['hira', 'Hiragana'], ['arti', 'Arti'], ['dengar', '🔊 Dengar']].forEach(function(o) {
         var c = tombol(o[1], function() {
           depan_sisi = o[0]; simpanStr(localStorage, 'kotoba_depan_fc', o[0]); henti(); gambar();
         }, 'kecil');
@@ -3663,8 +3663,18 @@ html,body{touch-action:manipulation}
       }
       var x = urut[i], panggung = buat('div', 'panggung', '', buat('div', 'tumpuk', '', isi)), kartu = buat('div', 'balik', '', panggung);
       var depan = buat('div', 'sisi', '', kartu), blk = buat('div', 'sisi belakang', '', kartu);
+      var tombolDengar = null;
+      if (depan_sisi === 'dengar') {
+        tombolDengar = buat('button', '', '🔊', depan);
+        tombolDengar.type = 'button';
+        tombolDengar.setAttribute('aria-label', 'Putar suara');
+        tombolDengar.style.cssText = 'font-size:72px;line-height:1;background:transparent;border:2px solid var(--a);border-radius:50%;width:140px;height:140px;cursor:pointer;color:var(--a2);padding:0;flex:none';
+        tombolDengar.onpointerdown = tombolDengar.onpointerup = function(e) { e.stopPropagation(); };
+        tombolDengar.onclick = function(e) { e.stopPropagation(); ucap(x, tombolDengar); };
+        buat('span', '', 'Ketuk 🔊 untuk mengulang', depan).style.color = 'var(--redup)';
+      }
       var fd = depan_sisi === 'hira' ? (x.reading || x.kanji) : depan_sisi === 'arti' ? (x.meaning || x.kanji || x.reading) : (x.kanji || x.reading);
-      var fe = buat('b', '', fd, depan);
+      var fe = tombolDengar ? document.createElement('b') : buat('b', '', fd, depan);
       if (depan_sisi === 'arti') { fe.style.fontSize = fd.length > 40 ? '22px' : fd.length > 18 ? '28px' : '36px'; fe.style.lineHeight = '1.3'; fe.style.wordBreak = 'break-word'; }
       else fe.lang = 'ja';
       buat('small', '', 'Ketuk untuk membalik', depan);
@@ -3724,6 +3734,7 @@ html,body{touch-action:manipulation}
         var sentil = Math.abs(vx) > 0.5 && Math.abs(dx) > 30 && vx * dx > 0 && e.timeStamp - tl < 100;
         if (Math.abs(dx) > 90 || sentil) terbang(dx > 0); else pulang();
       };
+      if (tombolDengar) setTimeout(function() { if (lapisAktif && tombolDengar.isConnected && !kartu.classList.contains('dibalik')) ucap(x, tombolDengar); }, 60);
       var bar2 = buat('div', 'baris', '', isi);
       bar2.appendChild(tombol('← Belum', function() { terbang(false); }, 'belum'));
       bar2.appendChild(tombol('🔀', function() {
