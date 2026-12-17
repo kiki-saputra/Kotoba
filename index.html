@@ -1066,17 +1066,9 @@ html,body{touch-action:manipulation}
       <button id="btn-tutup-modal" type="button" class="btn-tutup">✕ Tutup</button>
     </div>
 
-    <div class="form-grup" style="gap:6px">
-      <label>Mode Kolom &amp; Arah Kuis</label>
-      <div id="baris-mode-kolom" class="baris-chip-filter">
-        <button type="button" class="chip-filter aktif" data-kolom="6">6 Arah (3 kolom: Kanji, Hiragana, Arti)</button>
-        <button type="button" class="chip-filter" data-kolom="4">4 Arah (2 kolom: Hiragana, Arti)</button>
-      </div>
-    </div>
-
     <div class="form-grup">
       <label id="label-form-kata">Tambah 1 Kosakata Baru</label>
-      <div id="grid-input-manual" class="grid-input-manual">
+      <div class="grid-input-manual">
         <input id="input-kanji" type="text" class="input-teks" placeholder="Kanji (misal: 食べる)">
         <input id="input-reading" type="text" class="input-teks" placeholder="Hiragana (misal: たべる)">
       </div>
@@ -1091,7 +1083,7 @@ html,body{touch-action:manipulation}
 
     <div class="form-grup">
       <label>Impor Massal (Teks / Ekspor Anki .txt / .csv)</label>
-      <p id="petunjuk-impor-kolom" class="petunjuk-kecil">Format per baris: <b>Kanji ; Hiragana ; Arti</b> (pemisah bisa pakai titik koma <code>;</code>, tab, atau koma <code>,</code>).</p>
+      <p class="petunjuk-kecil">Format per baris: <b>Kanji ; Hiragana ; Arti</b> (pemisah bisa pakai titik koma <code>;</code>, tab, atau koma <code>,</code>).</p>
       <textarea id="textarea-impor" class="textarea-impor" placeholder="Contoh:&#10;学校;がっこう;sekolah&#10;先生;せんせい;guru&#10;水;みず;air"></textarea>
       <div class="baris-tombol">
         <button id="btn-proses-impor" type="button" class="btn-aksi">Impor Teks di Atas</button>
@@ -1356,42 +1348,6 @@ html,body{touch-action:manipulation}
     return { id: a.id, label: a.tombol };
   }));
 
-  var modeKolom = localStorage.getItem('kotoba_mode_kolom') || '6';
-  function getArahAktif() {
-    if (modeKolom === '4') {
-      return semuaArah.filter(function(a) {
-        return a.id !== 'kanji->reading' && a.id !== 'reading->kanji';
-      });
-    }
-    return semuaArah;
-  }
-  function terapkanModeKolom() {
-    var inputK = document.getElementById('input-kanji');
-    var gridM = document.getElementById('grid-input-manual');
-    var hint = document.getElementById('petunjuk-impor-kolom');
-    var ta = document.getElementById('textarea-impor');
-    var btns = document.querySelectorAll('#baris-mode-kolom .chip-filter');
-    btns.forEach(function(b) {
-      b.classList.toggle('aktif', b.getAttribute('data-kolom') === modeKolom);
-    });
-    if (modeKolom === '4') {
-      if (inputK) inputK.style.display = 'none';
-      if (gridM) gridM.style.gridTemplateColumns = '1fr';
-      if (hint) hint.innerHTML = 'Format per baris: <b>Hiragana ; Arti</b> (pemisah bisa pakai titik koma <code>;</code>, tab, atau koma <code>,</code>).';
-      if (ta) ta.placeholder = 'Contoh:
-がっこう;sekolah
-せんせい;guru
-みず;air';
-    } else {
-      if (inputK) inputK.style.display = '';
-      if (gridM) gridM.style.gridTemplateColumns = '';
-      if (hint) hint.innerHTML = 'Format per baris: <b>Kanji ; Hiragana ; Arti</b> (pemisah bisa pakai titik koma <code>;</code>, tab, atau koma <code>,</code>).';
-      if (ta) ta.placeholder = 'Contoh:
-学校;がっこう;sekolah
-先生;せんせい;guru
-水;みず;air';
-    }
-  }
   var modeAktif = localStorage.getItem('kotoba_mode_arah') || 'acak';
   var arahTarget = muatJson(localStorage, 'kotoba_arah_target', []);
   if (!Array.isArray(arahTarget)) arahTarget = [];
@@ -1606,7 +1562,7 @@ html,body{touch-action:manipulation}
   }
 
   function tentukanArah(mode, item) {
-    var arahValid = getArahAktif().filter(function(a) {
+    var arahValid = semuaArah.filter(function(a) {
       return item[a.soal] && item[a.jawab] && (item[a.soal] !== item[a.jawab]);
     });
     if (arahValid.length === 0) arahValid = [semuaArah[0]];
@@ -2380,7 +2336,7 @@ html,body{touch-action:manipulation}
     var r = document.getElementById('input-reading').value.trim();
     var m = document.getElementById('input-meaning').value.trim();
     if (!m || (!k && !r)) {
-      alert(modeKolom === '4' ? 'Isi Hiragana dan Arti.' : 'Isi minimal Kanji/Hiragana dan Arti.');
+      alert('Isi minimal Kanji/Hiragana dan Arti.');
       return;
     }
     var itemBaru = { kanji: k || r, reading: r || k, meaning: m, audioUrl: '' };
@@ -2422,14 +2378,6 @@ html,body{touch-action:manipulation}
   });
 
   document.getElementById('btn-batal-edit').addEventListener('click', keluarModeEdit);
-  document.querySelectorAll('#baris-mode-kolom .chip-filter').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      modeKolom = btn.getAttribute('data-kolom') || '6';
-      localStorage.setItem('kotoba_mode_kolom', modeKolom);
-      terapkanModeKolom();
-    });
-  });
-  terapkanModeKolom();
 
   function prosesTeksImpor(teksMentah) {
     var baris = String(teksMentah).replace(/^\uFEFF/, '').split(/\r?\n/);
