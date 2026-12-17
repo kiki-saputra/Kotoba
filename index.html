@@ -1296,7 +1296,12 @@ html,body{touch-action:manipulation}
   }));
 
   var modeAktif = localStorage.getItem('kotoba_mode_arah') || 'acak';
-  if (!daftarMode.some(function(m) { return m.id === modeAktif; })) modeAktif = 'acak';
+  var arahTarget = muatJson(localStorage, 'kotoba_arah_target', []);
+  if (!Array.isArray(arahTarget)) arahTarget = [];
+  var antreanTarget = []; // berisi [{ item, arah }]
+  var targetTotal = 0;
+  var targetSelesai = 0;
+  if (modeAktif !== 'target' && !daftarMode.some(function(m) { return m.id === modeAktif; })) modeAktif = 'acak';
 
   // === REFERENSI DOM ===
   var wadahKuis = document.getElementById('wadah-kuis');
@@ -1623,8 +1628,30 @@ html,body{touch-action:manipulation}
   }
 
   function sinkronTeksTombolMode() {
+    if (modeAktif === 'target' && arahTarget.length > 0) {
+      btnModeArah.textContent = 'TARGET: ' + arahTarget.length + ' ARAH ▾';
+      return;
+    }
     var m = daftarMode.find(function(x) { return x.id === modeAktif; }) || daftarMode[0];
     btnModeArah.textContent = m.label;
+  }
+
+  function bangunAntreanTarget() {
+    antreanTarget = [];
+    if (!bank.length || !arahTarget.length) {
+      targetTotal = 0; targetSelesai = 0; return;
+    }
+    bank.forEach(function(item) {
+      semuaArah.forEach(function(a) {
+        if (arahTarget.indexOf(a.id) === -1) return;
+        if (item[a.soal] && item[a.jawab] && item[a.soal] !== item[a.jawab]) {
+          antreanTarget.push({ item: item, arah: a });
+        }
+      });
+    });
+    antreanTarget = kocokArray(antreanTarget);
+    targetTotal = antreanTarget.length;
+    targetSelesai = 0;
   }
 
   function renderOpsi() {
@@ -1708,6 +1735,15 @@ html,body{touch-action:manipulation}
           }
           simpanQ();
         }
+        if (!modeHutang && modeAktif === 'target' && antreanTarget.length) {
+          var entriT = antreanTarget.shift();
+          if (isBenar) {
+            targetSelesai++;
+          } else {
+            var pos = antreanTarget.length > 0 ? Math.floor(Math.random() * antreanTarget.length) + 1 : 0;
+            antreanTarget.splice(pos, 0, entriT);
+          }
+        }
 
         totalTerjawab += 1;
         catatBelajar(durasiAngka);
@@ -1756,7 +1792,7 @@ html,body{touch-action:manipulation}
   }
 
   function terapkanSoalKeUI() {
-    arahDipilih = modeHutang ? arahHutang(itemIni) : tentukanArah(modeAktif, itemIni);
+    arahDipilih = modeHutang ? arahHutang(itemIni) : (modeAktif === 'target' && antreanTarget.length ? antreanTarget[0].arah : tentukanArah(modeAktif, itemIni));
     arahTerakhir = arahDipilih.nama;
     var rr = srs[kunciItem(itemIni)];
     labelArahEl.textContent = arahDipilih.badge + (rr && rr.h && (rr.b || 0) >= 5 ? ' 🔩' : '');
@@ -1802,6 +1838,26 @@ html,body{touch-action:manipulation}
       labelBlokEl.textContent = 'HUTANG • SISA ' + sisaHariIni;
       angkaProgresEl.textContent = modeHutang.i + ' / ' + tot;
       isiProgresEl.style.width = (tot ? Math.round(modeHutang.i / tot * 100) : 0) + '%';
+    }
+
+    if (!modeHutang && modeAktif === 'target' && arahTarget.length > 0) {
+      if (targetTotal === 0) bangunAntreanTarget();
+      if (antreanTarget.length === 0) {
+        dialogInfo('Target Selesai ✅', [
+          'Semua ' + targetTotal + ' soal (' + arahTarget.length + ' arah) sudah dijawab benar!'
+        ], [
+          ['Ulangi Target Ini', function() { bangunAntreanTarget(); muatKartuBaru(); }],
+          ['Kembali ke Deck', function() { tampilkanBeranda(); }]
+        ]);
+        return;
+      }
+      labelBlokEl.textContent = 'TARGET • SISA ' + antreanTarget.length;
+      angkaProgresEl.textContent = targetSelesai + ' / ' + targetTotal;
+      isiProgresEl.style.width = (targetTotal ? Math.round(targetSelesai / targetTotal * 100) : 0) + '%';
+      itemIni = antreanTarget[0].item;
+      kunciKartuTerakhir = kunciItem(itemIni);
+      terapkanSoalKeUI();
+      return;
     }
 
     itemIni = modeHutang ? kartuHutang() : pilihKartuBerikutnya();
@@ -1929,29 +1985,113 @@ html,body{touch-action:manipulation}
     lapis.className = 'dlg-pindah';
     var kotak = document.createElement('div');
     var judul = document.createElement('h4');
-    judul.textContent = 'Pilih arah soal';
+    judul.textContent = 'Pilih arah & target soal';
     kotak.appendChild(judul);
+
     function tutup() { lapis.remove(); }
-    daftarMode.forEach(function(m) {
-      var teks;
-      if (m.id === 'acak') teks = '🎲 Acak (semua arah bergantian)';
-      else if (m.id === 'terlemah') teks = '🎯 Terlemah (lebih sering arah yang sering salah)';
-      else teks = semuaArah.find(function(a) { return a.id === m.id; }).nama;
-      var aktif = m.id === modeAktif;
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = teks + (aktif ? '  ✓' : '');
-      if (aktif) b.className = 'saat-ini';
-      b.addEventListener('click', function() {
-        tutup();
-        if (aktif) return;
-        modeAktif = m.id;
-        simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
-        sinkronTeksTombolMode();
-        if (!terkunci && itemIni) terapkanSoalKeUI();
+
+    // Pilihan mode bebas (Acak / Terlemah)
+    var bAcak = document.createElement('button');
+    bAcak.type = 'button';
+    bAcak.textContent = '🎲 Acak Bebas (tanpa batas selesai)' + (modeAktif === 'acak' ? '  ✓' : '');
+    if (modeAktif === 'acak') bAcak.className = 'saat-ini';
+    bAcak.onclick = function() {
+      tutup(); modeAktif = 'acak'; antreanTarget = [];
+      simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
+      sinkronTeksTombolMode(); muatKartuBaru();
+    };
+    kotak.appendChild(bAcak);
+
+    var bLemah = document.createElement('button');
+    bLemah.type = 'button';
+    bLemah.textContent = '🎯 Terlemah (fokus arah sering salah)' + (modeAktif === 'terlemah' ? '  ✓' : '');
+    if (modeAktif === 'terlemah') bLemah.className = 'saat-ini';
+    bLemah.onclick = function() {
+      tutup(); modeAktif = 'terlemah'; antreanTarget = [];
+      simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
+      sinkronTeksTombolMode(); muatKartuBaru();
+    };
+    kotak.appendChild(bLemah);
+
+    var info = document.createElement('p');
+    info.style.marginTop = '8px';
+    info.textContent = 'Atau centang arah untuk mode Target (ada garis finis):';
+    kotak.appendChild(info);
+
+    var pilihanSementara = arahTarget.slice();
+    var infoJumlah = document.createElement('p');
+    infoJumlah.style.cssText = 'color:var(--a2);font-weight:700;margin:4px 0';
+    function perbaruiInfoJumlah() {
+      var jml = 0;
+      bank.forEach(function(item) {
+        semuaArah.forEach(function(a) {
+          if (pilihanSementara.indexOf(a.id) !== -1 && item[a.soal] && item[a.jawab] && item[a.soal] !== item[a.jawab]) jml++;
+        });
       });
-      kotak.appendChild(b);
+      infoJumlah.textContent = 'Total target: ' + jml + ' soal (' + bank.length + ' kata × ' + pilihanSementara.length + ' arah)';
+    }
+
+    var cekEls = [];
+    semuaArah.forEach(function(a) {
+      var lbl = document.createElement('label');
+      lbl.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;background:#2e2925;border:1px solid #57534e;border-radius:10px;cursor:pointer;font-size:14px;color:#f5f5f4';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.style.cssText = 'width:18px;height:18px;accent-color:var(--a)';
+      cb.checked = pilihanSementara.indexOf(a.id) !== -1;
+      cb.onchange = function() {
+        if (cb.checked) { if (pilihanSementara.indexOf(a.id) === -1) pilihanSementara.push(a.id); }
+        else pilihanSementara = pilihanSementara.filter(function(x) { return x !== a.id; });
+        perbaruiInfoJumlah();
+      };
+      cekEls.push(cb);
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(a.nama));
+      kotak.appendChild(lbl);
     });
+
+    kotak.appendChild(infoJumlah);
+    perbaruiInfoJumlah();
+
+    var barisCepat = document.createElement('div');
+    barisCepat.style.cssText = 'display:flex;gap:8px;margin-top:4px';
+    var bSemua = document.createElement('button');
+    bSemua.type = 'button'; bSemua.style.flex = '1'; bSemua.style.textAlign = 'center';
+    bSemua.textContent = 'Pilih Semua';
+    bSemua.onclick = function() {
+      pilihanSementara = semuaArah.map(function(a) { return a.id; });
+      cekEls.forEach(function(c) { c.checked = true; });
+      perbaruiInfoJumlah();
+    };
+    var bReset = document.createElement('button');
+    bReset.type = 'button'; bReset.style.flex = '1'; bReset.style.textAlign = 'center';
+    bReset.textContent = 'Reset';
+    bReset.onclick = function() {
+      pilihanSementara = [];
+      cekEls.forEach(function(c) { c.checked = false; });
+      perbaruiInfoJumlah();
+    };
+    barisCepat.appendChild(bSemua);
+    barisCepat.appendChild(bReset);
+    kotak.appendChild(barisCepat);
+
+    var bMulai = document.createElement('button');
+    bMulai.type = 'button';
+    bMulai.style.cssText = 'background:var(--a);border-color:var(--a);color:#1c1917;text-align:center;font-weight:800;margin-top:4px';
+    bMulai.textContent = '▶ Mulai Target Ini';
+    bMulai.onclick = function() {
+      if (!pilihanSementara.length) { tampilToast('Centang minimal 1 arah soal!'); return; }
+      arahTarget = pilihanSementara.slice();
+      modeAktif = 'target';
+      simpanJson(localStorage, 'kotoba_arah_target', arahTarget);
+      simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
+      bangunAntreanTarget();
+      sinkronTeksTombolMode();
+      tutup();
+      muatKartuBaru();
+    };
+    kotak.appendChild(bMulai);
+
     lapis.addEventListener('click', function(e) { if (e.target === lapis) tutup(); });
     lapis.appendChild(kotak);
     document.body.appendChild(lapis);
