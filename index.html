@@ -4063,7 +4063,9 @@ $('btn-mulai-kuis-deck').after(satu);
 #gb .gb-aksi #gb-lanjut:disabled{opacity:.45}
 .baris-kt>.kartu-wadah-bandel{margin:0;text-align:left;font:inherit;color:var(--teks);min-width:0;justify-content:flex-start}
 .aksi-pratinjau{flex-wrap:wrap}
-#btn-kanji-deck{flex:1 1 100%}
+#baris-kanji{flex:1 1 100%;display:flex;gap:8px}
+#baris-kanji[hidden]{display:none}
+#baris-kanji>button{flex:1 1 0;min-width:0}
 #kt{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box;text-align:center}
 #kt[hidden]{display:none}
 #kt [hidden]{display:none!important}
@@ -4152,7 +4154,6 @@ $('btn-mulai-kuis-deck').after(satu);
 #tl .kt-bawah #tl-undo,#tl .kt-bawah #tl-hapus{flex:0 0 64px}
 #tl .kt-bawah #tl-salah{flex:0 0 40%}
 #tl .kt-kartu{margin-top:4px}
-#btn-tulis-deck{flex:1 1 100%}
 </style>
 <div id="kt" hidden><div class="isi">
 <div class="kt-atas"><button id="kt-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Susun Kanji</b><span id="kt-info" class="badge-bank"></span></div>
@@ -4459,9 +4460,10 @@ function atur(b){pn.hidden=!b;hd.style.borderColor=b?'var(--a)':'';try{localStor
 hd.onclick=function(){atur(pn.hidden)};
 atur(!!muat('kotoba_hondana_buka',false));
 var kd=tombol('🈁 Susun Kanji','btn-pelajari');kd.id='btn-kanji-deck';kd.onclick=function(){buka(kd.dataset.deck)};
-var kj=$('btn-konj-deck');(kj||$('btn-mulai-kuis-deck')).after(kd);
-var tlb=tombol('✍️ Tulis Kanji','btn-pelajari');tlb.id='btn-tulis-deck';tlb.onclick=function(){tBuka(kd.dataset.deck)};kd.after(tlb);
-function selaras(){tlb.hidden=kd.hidden}selaras();
+var kj=$('btn-konj-deck');
+var tlb=tombol('✍️ Tulis Kanji','btn-pelajari');tlb.id='btn-tulis-deck';tlb.onclick=function(){tBuka(kd.dataset.deck)};
+var bk=document.createElement('div');bk.id='baris-kanji';bk.appendChild(kd);bk.appendChild(tlb);(kj||$('btn-mulai-kuis-deck')).after(bk);
+function selaras(){tlb.hidden=kd.hidden;bk.hidden=kd.hidden}selaras();
 if(window.MutationObserver)new MutationObserver(selaras).observe(kd,{attributes:true,attributeFilter:['hidden']});
 })();
 </script>
