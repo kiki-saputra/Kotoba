@@ -4102,6 +4102,57 @@ $('btn-mulai-kuis-deck').after(satu);
 #kt .brs{padding:10px 0;border-top:1px solid var(--garis);display:flex;flex-direction:column;gap:3px;text-align:left}
 #kt .brs b{font-size:18px}
 #kt .brs span{font-size:14px;color:var(--redup)}
+#tl{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box;text-align:center}
+#tl[hidden]{display:none}
+#tl [hidden]{display:none!important}
+#tl .isi{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#tl .kt-atas{display:flex;align-items:center;gap:8px}
+#tl .kt-atas b{color:var(--a);font-size:18px}
+#tl .kt-atas span,#tl .kt-atas button{white-space:nowrap;flex-shrink:0}
+#tl #tl-info{margin-left:auto}
+#tl .kt-soal{padding:18px 8px 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#tl #tl-kata{font-size:44px;font-weight:800;line-height:1.3;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:4px;min-height:1.3em}
+#tl #tl-kata.benar{color:#4ade80}
+#tl .kt-slot{display:inline-block;min-width:1.15em;height:1.2em;border-bottom:4px solid var(--garis);text-align:center}
+#tl .kt-slot.isi{border-bottom-color:var(--a)}
+#tl #tl-baca{font-size:22px;color:var(--redup)}
+#tl #tl-arti{font-size:20px;font-weight:800}
+#tl .kecil{color:var(--redup);font-size:14px;margin-top:4px}
+#tl #tl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#tl .kt-ubin{aspect-ratio:1;font-family:inherit;font-size:34px;font-weight:700;border-radius:16px;border:1.5px solid var(--garis);background:var(--kartu);color:var(--teks);cursor:pointer;padding:0}
+#tl .kt-ubin:active{border-color:var(--a)}
+#tl .kt-ubin.pakai{opacity:.2;pointer-events:none}
+#tl .kt-bawah{display:flex;gap:12px;margin-top:18px;padding-bottom:28px}
+#tl .kt-bawah button{font-family:inherit;border-radius:14px;padding:17px 14px;min-height:58px;border:1.5px solid var(--garis);background:var(--kartu);color:var(--teks);font-size:18px;cursor:pointer}
+#tl .kt-bawah #tl-hapus{flex:0 0 72px}
+#tl .utama{flex:1;width:100%;background:var(--a);color:#1c1917;font-weight:800;border:0;font-family:inherit;border-radius:14px;padding:17px 14px;font-size:18px;letter-spacing:.5px;cursor:pointer}
+#tl .kt-bawah .utama{border:0;background:var(--a);color:#1c1917}
+#tl .kt-bawah .utama:disabled{background:var(--kartu2);color:var(--redup)}
+#tl button:disabled{opacity:.4}
+#tl .kt-judul{font-size:26px;font-weight:800;color:#f87171;margin-top:16px}
+#tl .kt-judul2{font-size:22px;font-weight:700}
+#tl .kt-kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px;align-items:center}
+#tl .kt-kartu .kt-r{font-size:16px;color:var(--redup)}
+#tl .kt-kartu .kt-k{font-size:44px;font-weight:800}
+#tl .kt-kartu .kt-a{font-size:18px;font-weight:700}
+#tl .salah{color:#f87171;text-decoration:line-through}
+#tl h3{margin:8px 0}
+#tl .brs{padding:10px 0;border-top:1px solid var(--garis);display:flex;flex-direction:column;gap:3px;text-align:left}
+#tl .brs b{font-size:18px}
+#tl .brs span{font-size:14px;color:var(--redup)}
+#tl #tl-kata{font-size:32px;font-weight:800;line-height:1.3;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:flex-end;min-height:1.3em}
+#tl #tl-baca{font-size:30px;font-weight:800;color:var(--a)}
+#tl #tl-arti{font-size:20px;font-weight:700}
+#tl-kanvas-wadah{display:flex;justify-content:center}
+#tl #tl-garis,#tl #tl-pena{font-size:13px;padding:8px 14px}
+#tl .tl-tebal-baris{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;color:var(--redup);font-size:13px}
+#tl #tl-tebal{flex:0 1 55%;accent-color:var(--a)}
+#tl-kanvas{touch-action:none;background:var(--kartu);border:1.5px solid var(--garis);border-radius:12px;display:block}
+#tl .kt-bawah{margin-top:10px;padding-bottom:20px}
+#tl .kt-bawah #tl-undo,#tl .kt-bawah #tl-hapus{flex:0 0 64px}
+#tl .kt-bawah #tl-salah{flex:0 0 40%}
+#tl .kt-kartu{margin-top:4px}
+#btn-tulis-deck{flex:1 1 100%}
 </style>
 <div id="kt" hidden><div class="isi">
 <div class="kt-atas"><button id="kt-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Susun Kanji</b><span id="kt-info" class="badge-bank"></span></div>
@@ -4112,6 +4163,19 @@ $('btn-mulai-kuis-deck').after(satu);
 </div>
 <div id="kt-hasil" hidden></div>
 <div id="kt-rekap" hidden></div>
+</div></div>
+<div id="tl" hidden><div class="isi">
+<div class="kt-atas"><button id="tl-tutup" type="button" class="btn-kelola">‹ Deck</button><b>Tulis Kanji</b><span id="tl-info" class="badge-bank"></span></div>
+<div id="tl-main">
+<div class="kt-soal"><div id="tl-kata"></div><div id="tl-baca"></div><div id="tl-arti"></div><div class="kecil">Tulis kanjinya dengan jari</div></div>
+<div id="tl-kanvas-wadah"><canvas id="tl-kanvas"></canvas></div>
+<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="tl-garis" type="button" class="btn-kelola"></button><button id="tl-pena" type="button" class="btn-kelola"></button></div>
+<div class="tl-tebal-baris"><span>Tipis</span><input id="tl-tebal" type="range" min="1.5" max="10" step="0.5" aria-label="Tebal garis tulisan"><span>Tebal</span></div>
+<div id="tl-jawab" hidden></div>
+<div class="kt-bawah" id="tl-bawah1"><button id="tl-undo" type="button" aria-label="Urungkan goresan">↩</button><button id="tl-hapus" type="button" aria-label="Hapus semua">🗑</button><button id="tl-lihat" type="button" class="utama">Lihat jawaban</button></div>
+<div class="kt-bawah" id="tl-bawah2" hidden><button id="tl-salah" type="button">✗ Salah</button><button id="tl-benar" type="button" class="utama">✓ Benar</button></div>
+</div>
+<div id="tl-rekap" hidden></div>
 </div></div>
 <script>
 (function(){
@@ -4203,7 +4267,147 @@ window.addEventListener('popstate',function(e){if($('kt').hidden)return;e.stopIm
  if(lapis===1){token++;if(!rekapTampil&&jawaban.length)rekap();else history.back()}
  else tutup()},true);
 function tombol(teks,kelas){var t=document.createElement('button');t.type='button';t.className=kelas;t.textContent=teks;return t}
-var kk=tombol('','kartu-wadah-bandel');kk.innerHTML='<div><b>🈁 Susun Kanji</b><small>Susun kanji dari bacaan</small></div>';kk.onclick=function(){buka(null)};
+
+var tAntre=[],tList=[],tI=0,tSoal=null,tJawaban=[],tLapis=0,tRekap=false,tMenutup=false,tGores=[],tSedang=null,tDibuka=false,tCell=80;
+var cv=$('tl-kanvas'),cx=cv.getContext?cv.getContext('2d'):null;
+var FONT_KAL='"Yuji Syuku","Klee One","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif';
+var fontDimuat=false;
+function muatFontKal(){
+ if(fontDimuat)return;fontDimuat=true;
+ try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap';document.head.appendChild(l)}catch(e){}}
+function siapFontKal(teks){
+ try{if(document.fonts&&document.fonts.load)document.fonts.load('40px "Yuji Syuku"',teks).then(function(){if(!$('tl').hidden)tGaris()},function(){})}catch(e){}}
+var GARIS=[['silang','＋ Silang'],['samar','👻 Samar · Kaku'],['kaligrafi','🖌 Samar · Kaligrafi']];
+var tGarisMode=muat('kotoba_tulis_garis','silang');
+if(!GARIS.some(function(g){return g[0]===tGarisMode}))tGarisMode='silang';
+function tLabelGaris(){var g=GARIS.filter(function(x){return x[0]===tGarisMode})[0];$('tl-garis').textContent='Garis bantu: '+g[1]}
+tLabelGaris();
+var tPena=muat('kotoba_tulis_pena','biasa');if(tPena!=='kuas')tPena='biasa';
+function tLabelPena(){$('tl-pena').textContent='Pena: '+(tPena==='kuas'?'🖌 Kuas':'✒️ Biasa')}
+tLabelPena();
+$('tl-pena').onclick=function(){tPena=tPena==='kuas'?'biasa':'kuas';
+ try{localStorage.setItem('kotoba_tulis_pena',JSON.stringify(tPena))}catch(e){}tLabelPena();tGaris()};
+var tTebal=parseFloat(muat('kotoba_tulis_tebal',4.5));
+if(!(tTebal>=1.5&&tTebal<=10))tTebal=4.5;
+$('tl-tebal').value=tTebal;
+$('tl-tebal').oninput=function(){tTebal=parseFloat(this.value)||4.5;
+ try{localStorage.setItem('kotoba_tulis_tebal',JSON.stringify(tTebal))}catch(e){}tGaris()};
+$('tl-garis').onclick=function(){
+ var i=0;GARIS.forEach(function(g,n){if(g[0]===tGarisMode)i=n});
+ tGarisMode=GARIS[(i+1)%GARIS.length][0];
+ try{localStorage.setItem('kotoba_tulis_garis',JSON.stringify(tGarisMode))}catch(e){}
+ if(tGarisMode==='kaligrafi'){muatFontKal();if(tSoal)siapFontKal(tSoal.k)}
+ tLabelGaris();tGaris()};
+function tWarna(v,f){var x='';try{x=getComputedStyle(document.documentElement).getPropertyValue(v).trim()}catch(e){}return x||f}
+function tUkuran(){
+ var n=tSoal?tSoal.n:1,lebar=Math.min($('tl-kanvas-wadah').clientWidth||320,480);
+ tCell=Math.max(60,Math.min(320,Math.floor(lebar/n)));
+ var W=tCell*n,H=tCell,r=window.devicePixelRatio||1;
+ cv.style.width=W+'px';cv.style.height=H+'px';cv.width=Math.round(W*r);cv.height=Math.round(H*r);
+ if(cx)cx.setTransform(r,0,0,r,0,0)}
+function tGaris(){
+ if(!cx)return;var n=tSoal?tSoal.n:1,W=tCell*n,H=tCell;
+ cx.clearRect(0,0,W,H);
+ cx.save();cx.strokeStyle=tWarna('--garis','#555');cx.lineWidth=1;cx.setLineDash([4,4]);
+ for(var k=0;k<n;k++){var x=k*tCell;
+  cx.strokeRect(x+1.5,1.5,tCell-3,tCell-3);
+  cx.beginPath();cx.moveTo(x+tCell/2,4);cx.lineTo(x+tCell/2,H-4);cx.moveTo(x+4,H/2);cx.lineTo(x+tCell-4,H/2);cx.stroke()}
+ cx.restore();
+ if((tGarisMode==='samar'||tGarisMode==='kaligrafi')&&tSoal){
+  var kal=tGarisMode==='kaligrafi';
+  cx.save();cx.globalAlpha=kal?0.32:0.2;cx.fillStyle=tWarna('--teks','#fff');
+  cx.font='400 '+Math.round(tCell*0.78)+'px '+(kal?FONT_KAL:'sans-serif');cx.textAlign='center';cx.textBaseline='middle';
+  var kk=0;tSoal.c.forEach(function(h){if(KAN.test(h)){cx.fillText(h,kk*tCell+tCell/2,H/2+tCell*0.04);kk++}});
+  cx.restore()}
+ cx.strokeStyle=tWarna('--teks','#fff');cx.lineWidth=Math.max(2,tCell*tTebal/100);cx.lineCap='round';cx.lineJoin='round';
+ var dasar=Math.max(2,tCell*tTebal/100);
+ tGores.forEach(function(g){if(!g.length)return;
+  if(tPena==='kuas')return tKuas(g,dasar*1.25,g!==tSedang);
+  cx.lineWidth=dasar;cx.beginPath();cx.moveTo(g[0][0],g[0][1]);
+  if(g.length===1)cx.lineTo(g[0][0]+0.01,g[0][1]);
+  for(var q=1;q<g.length;q++)cx.lineTo(g[q][0],g[q][1]);cx.stroke()})}
+function tKuas(g,maks,selesai){
+ var n=g.length,w=[],cur=maks*0.45,q,warna=tWarna('--teks','#fff');
+ cx.fillStyle=warna;cx.strokeStyle=warna;
+ if(n<3){cx.lineWidth=maks*0.7;cx.beginPath();cx.moveTo(g[0][0],g[0][1]);cx.lineTo(g[n-1][0]+0.01,g[n-1][1]);cx.stroke();return}
+ for(q=0;q<n;q++){
+  var target;
+  if(q===0)target=maks*0.45;
+  else if(g[q][4]&&g[q][3]>0)target=maks*(0.3+0.7*g[q][3]);
+  else{var dx=g[q][0]-g[q-1][0],dy=g[q][1]-g[q-1][1],dt=Math.max(1,(g[q][2]||0)-(g[q-1][2]||0)),v=Math.sqrt(dx*dx+dy*dy)/dt;
+   target=maks*Math.max(0.3,1-v*0.8)}
+  cur+=(target-cur)*0.3;w.push(cur)}
+ if(selesai){var ujung=[0.35,0.55,0.75,0.9];for(q=0;q<ujung.length&&q<n;q++)w[n-1-q]*=ujung[q]}
+ var a=g[0];
+ for(q=1;q<n-1;q++){var m=[(g[q][0]+g[q+1][0])/2,(g[q][1]+g[q+1][1])/2];
+  cx.lineWidth=w[q];cx.beginPath();cx.moveTo(a[0],a[1]);cx.quadraticCurveTo(g[q][0],g[q][1],m[0],m[1]);cx.stroke();a=m}
+ cx.lineWidth=w[n-1];cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(g[n-1][0],g[n-1][1]);cx.stroke()}
+function tPos(e){var r=cv.getBoundingClientRect();return [(e.clientX||0)-r.left,(e.clientY||0)-r.top,e.timeStamp||Date.now(),e.pressure,e.pointerType==='pen']}
+cv.addEventListener('pointerdown',function(e){if(tDibuka)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}
+ tSedang=[tPos(e)];tGores.push(tSedang);tGaris()});
+cv.addEventListener('pointermove',function(e){if(!tSedang)return;e.preventDefault();tSedang.push(tPos(e));tGaris()});
+function tAkhir(){tSedang=null}
+cv.addEventListener('pointerup',tAkhir);cv.addEventListener('pointercancel',tAkhir);
+$('tl-undo').onclick=function(){if(tDibuka)return;tGores.pop();tGaris()};
+$('tl-hapus').onclick=function(){if(tDibuka)return;tGores=[];tGaris()};
+function tTampil(){
+ tSoal=tAntre[tI];tGores=[];tSedang=null;tDibuka=false;
+ $('tl-rekap').hidden=true;$('tl-main').hidden=false;$('tl-jawab').hidden=true;
+ $('tl-bawah1').hidden=false;$('tl-bawah2').hidden=true;
+ var k=$('tl-kata');k.textContent='';
+ tSoal.c.forEach(function(h){k.appendChild(KAN.test(h)?el('span','kt-slot',''):el('span','kt-lit',h))});
+ $('tl-baca').textContent=tSoal.r;$('tl-arti').textContent=tSoal.a;
+ $('tl-info').textContent=(tI+1)+' / '+tAntre.length;
+ tUkuran();tGaris();if(tGarisMode==='kaligrafi')siapFontKal(tSoal.k);$('tl').scrollTop=0}
+$('tl-lihat').onclick=function(){
+ if(tDibuka||!tSoal)return;tDibuka=true;tSedang=null;
+ var j=$('tl-jawab');j.textContent='';var box=el('div','kt-kartu');
+ box.appendChild(el('div','kt-k',tSoal.k));
+ if(tSoal.r)box.appendChild(el('div','kt-r',tSoal.r));
+ if(tSoal.a)box.appendChild(el('div','kt-a',tSoal.a));
+ j.appendChild(box);j.hidden=false;$('tl-bawah1').hidden=true;$('tl-bawah2').hidden=false;
+ try{$('tl-bawah2').scrollIntoView({block:'end'})}catch(e){}};
+function tNilai(ok){
+ if(!tDibuka||!tSoal)return;
+ tJawaban.push({v:tSoal,ok:ok});
+ if(!ok&&!tSoal.ulang){tSoal.ulang=true;tAntre.splice(Math.min(tI+6,tAntre.length),0,tSoal)}
+ tI++;if(tI>=tAntre.length)tRekapFn();else tTampil()}
+$('tl-benar').onclick=function(){tNilai(true)};
+$('tl-salah').onclick=function(){tNilai(false)};
+function tRekapFn(){
+ tRekap=true;var r=$('tl-rekap'),ok=tJawaban.filter(function(a){return a.ok}).length;
+ $('tl-main').hidden=true;r.hidden=false;r.textContent='';
+ r.appendChild(el('h3',null,'Benar '+ok+' · Salah '+(tJawaban.length-ok)));
+ var salah=tJawaban.filter(function(a){return !a.ok});
+ if(salah.length){r.appendChild(el('div','kecil','Yang salah'));
+  salah.forEach(function(a){var e=el('div','brs');e.appendChild(el('b',null,a.v.k));e.appendChild(el('span',null,(a.v.r?a.v.r+' · ':'')+(a.v.a||'')));r.appendChild(e)})}
+ var u=el('button','utama','Main lagi');u.type='button';u.style.marginTop='14px';u.onclick=function(){tSesi()};r.appendChild(u);
+ $('tl').scrollTop=0}
+function tSesi(){tAntre=acak(tList);tAntre.forEach(function(v){v.ulang=false});tI=0;tJawaban=[];tRekap=false;tTampil()}
+function tBuka(id){
+ var d=kumpul(id),l=d.list.filter(function(v){return v.n<=4});if(!l.length)l=d.list;
+ if(!l.length){alert('Belum ada kata ber-kanji di sini.');return}
+ if(tGarisMode==='kaligrafi')muatFontKal();tList=l;tLapis=2;$('tl').hidden=false;history.pushState({tl:1},'');history.pushState({tl:2},'');tSesi()}
+function tKeluar(){tMenutup=true;try{history.go(-tLapis)}catch(e){}setTimeout(function(){if(tMenutup){tMenutup=false;tLapis=0;$('tl').hidden=true}},250)}
+$('tl-tutup').onclick=function(){if(!tRekap&&tJawaban.length){tRekapFn();return}tKeluar()};
+window.addEventListener('popstate',function(e){if($('tl').hidden)return;e.stopImmediatePropagation();
+ if(tMenutup){tMenutup=false;tLapis=0;$('tl').hidden=true;return}
+ tLapis--;
+ if(tLapis===1){if(!tRekap&&tJawaban.length)tRekapFn();else history.back()}
+ else $('tl').hidden=true},true);
+window.addEventListener('resize',function(){if($('tl').hidden||!tSoal)return;tUkuran();tGaris()});
+function bukaMk(){
+ gb.textContent='';var kt=el('div','gb-kotak');kt.appendChild(el('h3',null,'🈁 Master Kanji'));
+ var isi=el('div','gb-isi');
+ function opsi(judul,sub,fn){var b=el('button','gb-baris');b.type='button';var d=el('div');d.appendChild(el('b',null,judul));d.appendChild(document.createElement('br'));
+  var sm=el('small',null,sub);sm.style.color='var(--redup)';d.appendChild(sm);b.appendChild(d);b.onclick=function(){gb.hidden=true;fn()};isi.appendChild(b)}
+ opsi('🧩 Susun Kanji','Susun kanji dari bacaan · semua deck',function(){buka(null)});
+ opsi('✍️ Tulis Kanji','Tulis kanji dengan jari · semua deck',function(){tBuka(null)});
+ kt.appendChild(isi);
+ var t=el('div',null,'Mau dari deck tertentu? Buka deck lewat Hondana, lalu pilih di halaman deck.');t.style.cssText='color:var(--redup);font-size:13px';kt.appendChild(t);
+ var ak=el('div','gb-aksi');var bt=el('button',null,'Tutup');bt.type='button';bt.onclick=function(){gb.hidden=true};ak.appendChild(bt);kt.appendChild(ak);
+ gb.appendChild(kt);gb.hidden=false;gb.onclick=function(e){if(e.target===gb)gb.hidden=true}}
+var kk=tombol('','kartu-wadah-bandel');kk.innerHTML='<div><b>🈁 Master Kanji</b><small>Susun &amp; tulis kanji</small></div>';kk.onclick=bukaMk;
 var hd=tombol('','kartu-wadah-bandel');hd.id='btn-hondana';hd.innerHTML='<div><b>📚 Hondana</b><small>Deck &amp; folder</small></div>';
 var br=document.createElement('div');br.className='baris-kt';br.appendChild(kk);br.appendChild(hd);
 var w=$('wadah-bandel-beranda');(w.parentNode.classList.contains('baris-duo')?w.parentNode:w).after(br);
@@ -4256,6 +4460,9 @@ hd.onclick=function(){atur(pn.hidden)};
 atur(!!muat('kotoba_hondana_buka',false));
 var kd=tombol('🈁 Susun Kanji','btn-pelajari');kd.id='btn-kanji-deck';kd.onclick=function(){buka(kd.dataset.deck)};
 var kj=$('btn-konj-deck');(kj||$('btn-mulai-kuis-deck')).after(kd);
+var tlb=tombol('✍️ Tulis Kanji','btn-pelajari');tlb.id='btn-tulis-deck';tlb.onclick=function(){tBuka(kd.dataset.deck)};kd.after(tlb);
+function selaras(){tlb.hidden=kd.hidden}selaras();
+if(window.MutationObserver)new MutationObserver(selaras).observe(kd,{attributes:true,attributeFilter:['hidden']});
 })();
 </script>
 </body>
