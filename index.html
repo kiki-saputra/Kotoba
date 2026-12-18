@@ -885,6 +885,18 @@ html,body{touch-action:manipulation}
 :root[data-tema="amoled"]{--bg:#000;--kartu:#0d0d0d;--kartu2:#1a1a1a;--garis:#303030;--redup:#a3a3a3}
 :root[data-tema="navy"]{--bg:#0b0a2a;--kartu:#1f1f3d;--kartu2:#2b2c4e;--garis:#44476b;--redup:#a9accb}
 .pilih-tema{display:flex;gap:8px;margin-top:8px}
+.pg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:13px;color:var(--redup)}
+.pg-bar button{padding:8px 14px;border-radius:12px;border:1.5px solid var(--a);background:transparent;color:var(--a2);font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pg{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;margin:8px 0;overflow:hidden}
+.pg-kepala{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.pg-kepala:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+.pg-kepala input,.pg-baris input{width:20px;height:20px;margin:0;padding:0;flex:none}
+.pg-nama{flex:1;min-width:0;font-weight:700;color:var(--teks);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-jml{font-size:12px;font-weight:700;color:var(--a2);background:var(--kartu2);border-radius:999px;padding:3px 10px}
+.pg-panah{font-size:20px;line-height:1;color:var(--redup);transition:transform .15s}
+.pg.terbuka .pg-panah{transform:rotate(90deg)}
+.pg-isi{padding:0 12px 6px 44px;border-top:1px solid var(--garis)}
+.pg-baris{display:flex;gap:10px;align-items:center;padding:9px 0;color:var(--teks)}
 .pilih-tema button{flex:1;padding:10px 4px;border-radius:12px;border:2px solid var(--garis);color:#f5f5f4;font:700 14px system-ui,sans-serif;cursor:pointer}
 .pilih-tema button.aktif{border-color:var(--a)}
 #wadah-bandel-beranda .badge-bank{flex-shrink:0;white-space:nowrap}
@@ -2598,41 +2610,110 @@ html,body{touch-action:manipulation}
   function renderPilihDeck() {
     var w = el('pilih-deck');
     w.innerHTML = '';
-    var semuaId = decks.filter(function(d) { return !d.folder; }).map(function(d) { return d.id; });
-    if (semuaId.length) {
-      var semuaAktif = semuaId.every(function(id) { return deckLibur().indexOf(id) === -1; });
-      var bSemua = document.createElement('button');
-      bSemua.type = 'button';
-      bSemua.textContent = semuaAktif ? '☐ Kosongkan semua' : '☑ Pilih semua';
-      bSemua.style.cssText = 'margin:4px 0 4px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--a);background:transparent;color:var(--a2);font:700 14px system-ui,sans-serif;cursor:pointer';
-      bSemua.addEventListener('click', function() {
-        simpanJson(localStorage, 'kotoba_lewati', semuaAktif ? semuaId.slice() : []);
-        var q = muatQ();
-        if (q && q.tgl === hariKe()) susunUlang(q);
-        renderPilihDeck();
-        renderPanelHutang();
-      });
-      w.appendChild(bSemua);
+    var semua = decks.filter(function(d) { return !d.folder; });
+    if (!semua.length) return;
+    var libur = deckLibur();
+    function aktif(id) { return libur.indexOf(id) === -1; }
+    function terapkan(v) {
+      simpanJson(localStorage, 'kotoba_lewati', v);
+      var q = muatQ();
+      if (q && q.tgl === hariKe()) susunUlang(q);
+      renderPilihDeck();
+      renderPanelHutang();
     }
-    decks.forEach(function(d) {
-      if (d.folder) return;
-      var baris = document.createElement('label'), cek = document.createElement('input'), induk = d.induk && cari(d.induk);
-      baris.style.cssText = 'display:flex;gap:10px;align-items:center;padding:7px 0';
-      cek.type = 'checkbox';
-      cek.style.cssText = 'width:20px;height:20px;margin:0;padding:0';
-      cek.checked = deckLibur().indexOf(d.id) === -1;
-      cek.addEventListener('change', function() {
-        var v = deckLibur().filter(function(x) { return x !== d.id; });
-        if (!cek.checked) v.push(d.id);
-        simpanJson(localStorage, 'kotoba_lewati', v);
-        var q = muatQ();
-        if (q && q.tgl === hariKe()) susunUlang(q);
-        renderPilihDeck();
-        renderPanelHutang();
+    function setDeck(ids, nyala) {
+      var v = deckLibur().filter(function(x) { return ids.indexOf(x) === -1; });
+      terapkan(nyala ? v : v.concat(ids));
+    }
+    var lipat = muatJson(localStorage, 'kotoba_lipat_pilih', {});
+    if (!lipat || typeof lipat !== 'object' || Array.isArray(lipat)) lipat = {};
+
+    // Kelompokkan deck per folder (urutan folder = urutan kemunculan pertama)
+    var grup = [], peta = {};
+    semua.forEach(function(d) {
+      var f = d.induk && cari(d.induk), k = f ? f.id : '_';
+      if (!peta[k]) { peta[k] = { id: k, nama: f ? jalur(f) : 'Tanpa folder', decks: [] }; grup.push(peta[k]); }
+      peta[k].decks.push(d);
+    });
+
+    // Bar atas: penghitung + pilih semua / kosongkan
+    var semuaId = semua.map(function(d) { return d.id; });
+    var nAktif = semuaId.filter(aktif).length;
+    var bar = document.createElement('div');
+    bar.className = 'pg-bar';
+    var info = document.createElement('span');
+    info.textContent = nAktif + ' dari ' + semuaId.length + ' deck dipilih';
+    var bSemua = document.createElement('button');
+    bSemua.type = 'button';
+    bSemua.textContent = nAktif === semuaId.length ? '☐ Kosongkan semua' : '☑ Pilih semua';
+    bSemua.addEventListener('click', function() { setDeck(semuaId, nAktif !== semuaId.length); });
+    bar.appendChild(info);
+    bar.appendChild(bSemua);
+    w.appendChild(bar);
+
+    grup.forEach(function(g) {
+      var ids = g.decks.map(function(d) { return d.id; });
+      var n = ids.filter(aktif).length;
+      var terbuka = lipat[g.id] !== undefined ? !lipat[g.id] : n > 0;
+      function simpanLipat() { lipat[g.id] = !terbuka; simpanJson(localStorage, 'kotoba_lipat_pilih', lipat); }
+
+      var kotak = document.createElement('div');
+      kotak.className = 'pg' + (terbuka ? ' terbuka' : '');
+      var kepala = document.createElement('div');
+      kepala.className = 'pg-kepala';
+      kepala.setAttribute('role', 'button');
+      kepala.tabIndex = 0;
+      kepala.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+      var isi = document.createElement('div');
+      isi.className = 'pg-isi';
+      isi.hidden = !terbuka;
+
+      var cekG = document.createElement('input');
+      cekG.type = 'checkbox';
+      cekG.checked = n === ids.length;
+      cekG.indeterminate = n > 0 && n < ids.length;
+      cekG.setAttribute('aria-label', 'Pilih semua deck di ' + g.nama);
+      cekG.addEventListener('click', function(e) { e.stopPropagation(); });
+      cekG.addEventListener('change', function() { simpanLipat(); setDeck(ids, cekG.checked); });
+      var nama = document.createElement('span');
+      nama.className = 'pg-nama';
+      nama.textContent = g.nama;
+      var jml = document.createElement('span');
+      jml.className = 'pg-jml';
+      jml.textContent = n + '/' + ids.length;
+      var panah = document.createElement('span');
+      panah.className = 'pg-panah';
+      panah.textContent = '›';
+      kepala.appendChild(cekG);
+      kepala.appendChild(nama);
+      kepala.appendChild(jml);
+      kepala.appendChild(panah);
+      kepala.addEventListener('click', function() {
+        terbuka = !terbuka;
+        isi.hidden = !terbuka;
+        kotak.classList.toggle('terbuka', terbuka);
+        kepala.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+        simpanLipat();
       });
-      baris.appendChild(cek);
-      baris.appendChild(document.createTextNode((induk ? induk.nama + ' / ' : '') + d.nama));
-      w.appendChild(baris);
+      kepala.addEventListener('keydown', function(e) {
+        if (e.target !== kepala) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kepala.click(); }
+      });
+
+      g.decks.forEach(function(d) {
+        var baris = document.createElement('label'), cek = document.createElement('input');
+        baris.className = 'pg-baris';
+        cek.type = 'checkbox';
+        cek.checked = aktif(d.id);
+        cek.addEventListener('change', function() { simpanLipat(); setDeck([d.id], cek.checked); });
+        baris.appendChild(cek);
+        baris.appendChild(document.createTextNode(d.nama));
+        isi.appendChild(baris);
+      });
+
+      kotak.appendChild(kepala);
+      kotak.appendChild(isi);
+      w.appendChild(kotak);
     });
   }
 
@@ -3668,7 +3749,7 @@ html,body{touch-action:manipulation}
       buat('span', '', 'Belum ' + belum.length, angka).style.color = '#fb923c';
       buat('span', '', 'Hapal ' + sudah, angka).style.color = '#4ade80';
       var pil = buat('div', 'baris', '', isi); pil.style.cssText = 'display:flex;gap:6px;margin:6px 0';
-      [['kanji', 'Kanji'], ['hira', 'Hiragana'], ['arti', 'Arti'], ['dengar', '🔊 Dengar']].forEach(function(o) {
+      [['kanji', 'Kanji'], ['hira', 'Hiragana'], ['arti', 'Arti'], ['dengar', 'Dengar']].forEach(function(o) {
         var c = tombol(o[1], function() {
           depan_sisi = o[0]; simpanStr(localStorage, 'kotoba_depan_fc', o[0]); henti(); gambar();
         }, 'kecil');
