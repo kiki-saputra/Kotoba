@@ -817,6 +817,14 @@ html,body{touch-action:manipulation}
 .dlg-pindah p{margin:0;font-size:12px;color:var(--redup);line-height:1.45}
 .dlg-pindah button{font:700 14px var(--font);text-align:left;background:var(--kartu2);border:1px solid var(--garis);color:var(--teks);border-radius:12px;padding:12px 14px;cursor:pointer}
 .dlg-pindah button.saat-ini{border-color:var(--a);color:var(--a2)}
+.dlg-pindah button[hidden]{display:none}
+.dh-kepala{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dh-kepala h4{margin:0}
+.dlg-pindah .dh-deck{flex:none;padding:7px 12px;border-radius:999px;border:1.5px solid var(--a);background:transparent;color:var(--a2);font:700 12.5px var(--font);white-space:nowrap;text-align:center}
+.dh-info{display:flex;flex-direction:column;gap:8px}
+.dh-panel{border:1px solid var(--garis);border-radius:14px;padding:2px 10px 8px;max-height:38vh;overflow-y:auto}
+.dh-panel[hidden]{display:none}
+.dh-panel .pg-bar{margin:6px 0}
 .baris-alat{display:flex;gap:8px}
 .baris-alat button{flex:1;font:700 12px var(--font);background:var(--kartu2);border:1px solid var(--garis);color:var(--a2);border-radius:10px;padding:9px 4px;cursor:pointer}
 .catatan-kartu{display:none;font:600 13px var(--font);color:var(--a2);background:rgba(var(--rgb),.12);border:1px dashed var(--a);border-radius:10px;padding:8px 10px;text-align:center}
@@ -977,8 +985,6 @@ html,body{touch-action:manipulation}
       <label style="display:block;margin-top:12px">Tampilkan asal deck
         <input id="cek-asal" type="checkbox" style="width:20px;height:20px;vertical-align:middle">
       </label>
-      <p style="margin-top:12px">Deck untuk fukushuu di hutang</p>
-      <div id="pilih-deck"></div>
       <p style="margin-top:12px">Tema</p>
       <div id="pilih-tema" class="pilih-tema"></div>
       <p style="margin-top:12px">Warna</p>
@@ -2679,8 +2685,8 @@ html,body{touch-action:manipulation}
     var v = muatJson(localStorage, 'kotoba_lewati', []);
     return Array.isArray(v) ? v : [];
   }
-  function renderPilihDeck() {
-    var w = el('pilih-deck');
+  function renderPilihDeck(w, setelah) {
+    if (!w || !w.nodeType) return;
     w.innerHTML = '';
     var semua = decks.filter(function(d) { return !d.folder; });
     if (!semua.length) return;
@@ -2690,8 +2696,9 @@ html,body{touch-action:manipulation}
       simpanJson(localStorage, 'kotoba_lewati', v);
       var q = muatQ();
       if (q && q.tgl === hariKe()) susunUlang(q);
-      renderPilihDeck();
+      renderPilihDeck(w, setelah);
       renderPanelHutang();
+      if (setelah) setelah();
     }
     function setDeck(ids, nyala) {
       var v = deckLibur().filter(function(x) { return ids.indexOf(x) === -1; });
@@ -2902,24 +2909,81 @@ html,body{touch-action:manipulation}
   }
 
   function dialogRingkasHutang() {
-    var t = hariKe(), q = segarkanQ();
-    var ada = !!(q && q.tgl === t);
-    if (!ada) q = bangunAntrean();
-    var sisa = q.ids.slice(q.i), h = hitungHutang();
-    if (!sisa.length) {
-      dialogInfo('Hutang hari ini', [ada && q.ids.length ? 'Antrean hari ini sudah selesai ✅' : 'Belum ada kartu untuk diulang. Belajar dulu dari deck.'], [['Tutup']]);
-      return;
+    var lapis = document.createElement('div');
+    lapis.className = 'dlg-pindah';
+    var kotak = document.createElement('div');
+    var kepala = document.createElement('div');
+    kepala.className = 'dh-kepala';
+    var h = document.createElement('h4');
+    h.textContent = 'Hutang hari ini';
+    var bDeck = document.createElement('button');
+    bDeck.type = 'button';
+    bDeck.className = 'dh-deck';
+    kepala.appendChild(h);
+    kepala.appendChild(bDeck);
+    var wadahInfo = document.createElement('div');
+    wadahInfo.className = 'dh-info';
+    var panel = document.createElement('div');
+    panel.className = 'dh-panel';
+    panel.hidden = true;
+    var bMulai = document.createElement('button');
+    bMulai.type = 'button';
+    var bBatal = document.createElement('button');
+    bBatal.type = 'button';
+    bBatal.textContent = 'Batal';
+    function tutup() { lepaskan(lapis); }
+    var qKini = null;
+    bMulai.addEventListener('click', function() { if (!qKini) return; var q = qKini; tutup(); mulaiHutang(q); });
+    bBatal.addEventListener('click', tutup);
+
+    function baris(teks) { var p = document.createElement('p'); p.textContent = teks; wadahInfo.appendChild(p); }
+    function segarkan() {
+      var t = hariKe(), q = segarkanQ();
+      var ada = !!(q && q.tgl === t);
+      if (!ada) q = bangunAntrean();
+      var sisa = q.ids.slice(q.i), hh = hitungHutang();
+      var semua = decks.filter(function(d) { return !d.folder; }), libur = deckLibur();
+      var nDeck = semua.filter(function(d) { return libur.indexOf(d.id) === -1; }).length;
+      bDeck.textContent = '🗂 Deck ' + nDeck + '/' + semua.length + (panel.hidden ? ' ▾' : ' ▴');
+      bDeck.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      wadahInfo.innerHTML = '';
+      if (!sisa.length) {
+        qKini = null;
+        baris(ada && q.ids.length ? 'Antrean hari ini sudah selesai ✅' : 'Belum ada kartu untuk diulang. Belajar dulu dari deck, atau cek pilihan deck di kanan atas.');
+        bMulai.hidden = true;
+        return;
+      }
+      qKini = q;
+      var a = sisa.filter(function(x) { return x[2] === 1; }).length, perDeck = {};
+      var br = sisa.filter(function(x) { return x[2] === 2; }).length;
+      sisa.forEach(function(x) { var d = cari(x[0]); var n = d ? d.nama : '?'; perDeck[n] = (perDeck[n] || 0) + 1; });
+      baris(sisa.length + ' kartu · Again/Hard ' + a + ' · fukushuu ' + (sisa.length - a - br) + ' · baru ' + br);
+      baris(Object.keys(perDeck).map(function(n) { return n + ' ' + perDeck[n]; }).join(' · '));
+      if (hh.bandel) baris('🔩 ' + hh.bandel + ' kartu bandel (5x lebih masuk hutang)');
+      baris('Perkiraan ' + Math.max(1, Math.round(sisa.length * 11 / 60)) + ' menit. Yang salah kembali besok.');
+      bMulai.hidden = false;
+      bMulai.textContent = ada && q.i > 0 ? '▶ Lanjutkan' : '▶ Mulai';
     }
-    var a = sisa.filter(function(x) { return x[2] === 1; }).length, perDeck = {};
-    var br = sisa.filter(function(x) { return x[2] === 2; }).length;
-    sisa.forEach(function(x) { var d = cari(x[0]); var n = d ? d.nama : '?'; perDeck[n] = (perDeck[n] || 0) + 1; });
-    var info = [
-      sisa.length + ' kartu · Again/Hard ' + a + ' · fukushuu ' + (sisa.length - a - br) + ' · baru ' + br,
-      Object.keys(perDeck).map(function(n) { return n + ' ' + perDeck[n]; }).join(' · '),
-      'Perkiraan ' + Math.max(1, Math.round(sisa.length * 11 / 60)) + ' menit. Yang salah kembali besok.'
-    ];
-    if (h.bandel) info.splice(2, 0, '🔩 ' + h.bandel + ' kartu bandel (5x lebih masuk hutang)');
-    dialogInfo('Hutang hari ini', info, [[ada && q.i > 0 ? '▶ Lanjutkan' : '▶ Mulai', function() { mulaiHutang(q); }], ['Batal']]);
+    function isiPanel() {
+      renderPilihDeck(panel, segarkan);
+      var cat = document.createElement('p');
+      cat.textContent = 'Deck yang tidak dicentang dilewati (fukushuu dan kata barunya).';
+      panel.appendChild(cat);
+    }
+    bDeck.addEventListener('click', function() {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) isiPanel();
+      segarkan();
+    });
+
+    kotak.appendChild(kepala);
+    kotak.appendChild(wadahInfo);
+    kotak.appendChild(panel);
+    kotak.appendChild(bMulai);
+    kotak.appendChild(bBatal);
+    lapis.appendChild(kotak);
+    document.body.appendChild(lapis);
+    segarkan();
   }
 
   function renderPanelHutang() {
@@ -3017,6 +3081,29 @@ html,body{touch-action:manipulation}
     simpanJson(localStorage, 'kotoba_log', log);
   }
 
+  // Latihan di luar kuis kartu (Konjugasi, Susun Kanji, Tulis Kanji): waktu ikut dihitung,
+  // jumlah soalnya disimpan terpisah di h.m supaya hitungan kartu hutang tidak ikut naik.
+  var segarkanLogTunda = 0;
+  function catatModul(nama, detik, maks) {
+    var dt = Number(detik);
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    var log = muatJson(localStorage, 'kotoba_log', {}), k = kunciTgl(new Date());
+    var h = log[k] || { d: 0, n: 0, deck: {} };
+    if (typeof h.d !== 'number') h.d = 0;
+    if (typeof h.n !== 'number') h.n = 0;
+    if (!h.deck || typeof h.deck !== 'object') h.deck = {};
+    if (!h.m || typeof h.m !== 'object' || Array.isArray(h.m)) h.m = {};
+    h.d += Math.min(dt, maks || 60);
+    h.m[nama] = (h.m[nama] || 0) + 1;
+    log[k] = h;
+    simpanJson(localStorage, 'kotoba_log', log);
+    clearTimeout(segarkanLogTunda);
+    segarkanLogTunda = setTimeout(function() {
+      try { renderKalender(); renderPanelHutang(); } catch (e) {}
+    }, 400);
+  }
+  window.catatModul = catatModul;
+
   function renderKalender() {
     var wadah = el('kalender');
     var log = muatJson(localStorage, 'kotoba_log', {});
@@ -3062,8 +3149,10 @@ html,body{touch-action:manipulation}
 
     if (tglPilih) {
       var p = log[tglPilih];
+      var dn = p && p.deck ? Object.keys(p.deck).map(function(n) { return n + ' ' + p.deck[n]; }) : [];
+      var mm = p && p.m ? Object.keys(p.m).map(function(n) { return n + ' ' + p.m[n]; }) : [];
       el('detail-hari').textContent = tglPilih.split('-').reverse().join('/') + ': ' + (p
-        ? p.n + ' kartu, ' + menit(p.d) + ' (' + Object.keys(p.deck).map(function(n) { return n + ' ' + p.deck[n]; }).join(', ') + ')'
+        ? p.n + ' kartu, ' + menit(p.d) + (dn.length ? ' (' + dn.join(', ') + ')' : '') + (mm.length ? ' · Latihan: ' + mm.join(', ') : '')
         : 'belum ada latihan.');
     }
     wadah.querySelectorAll('[data-geser]').forEach(function(b) {
@@ -3568,7 +3657,6 @@ html,body{touch-action:manipulation}
   });
   el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
   el('cek-asal').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_asal', this.checked ? '1' : '0'); });
-  el('btn-atur').addEventListener('click', renderPilihDeck);
   el('btn-backup').addEventListener('click', lakukanBackup);
   el('btn-ingat').addEventListener('click', function() { lakukanBackup(); tampilkanBeranda(); });
   el('btn-restore').addEventListener('click', function() { el('file-restore').click(); });
@@ -4233,12 +4321,14 @@ $('kj-simpan-bentuk').onclick=function(){
 };
 updateTombolBentuk();
 function grupDari(v){return muat('kotoba_konj_grup',{})[v.k]||tebak(v.k,v.r)}
+var t0Kj=Date.now();
+function catatKj(d){try{window.catatModul&&window.catatModul('🔀 Konjugasi',d,60)}catch(e){}}
 function tampil(){
  if(!antre.length){history.back();return}
  var pool=bentukPilih.length?bentukPilih:SEMUA_BENTUK;
  var b=pool[Math.random()*pool.length|0];
  soal={v:antre[0],b:b};render()}
-function render(){var v=soal.v,g=grupDari(v),b=soal.b;
+function render(){var v=soal.v,g=grupDari(v),b=soal.b;t0Kj=Date.now();
  var dk=kamus(v.k,g),dr=kamus(v.r,g),iku=/(行く|^いく)$/.test(dk);
  kunciJ=ubah(dk,g,b,iku).concat(ubah(dr,g,b,iku));
  dijawab=false;
@@ -4249,7 +4339,7 @@ function render(){var v=soal.v,g=grupDari(v),b=soal.b;
  $('kj-info').textContent=jawaban.length+' / '+daftar.length}
 $('kj-cek').onclick=function(){
  if(dijawab){tampil();$('kj-jawab').focus();return}
- var j=bersih($('kj-jawab').value),ok=kunciJ.indexOf(j)>=0;if(!j)return;dijawab=true;antre.shift();
+ var j=bersih($('kj-jawab').value),ok=kunciJ.indexOf(j)>=0;if(!j)return;dijawab=true;catatKj((Date.now()-t0Kj)/1000);antre.shift();
  jawaban.push({v:soal.v,ok:ok,b:$('kj-label').textContent,k:kunciJ[0],j:j});
  var st=muat('kotoba_konj_stat',{}),o=st[soal.v.k]||{b:0,s:0};
  if(ok){o.b++;o.s=Math.max(0,o.s-1)}else o.s++;st[soal.v.k]=o;simpan('kotoba_konj_stat',st);
@@ -4494,7 +4584,9 @@ function gambar(){
   b.onclick=function(){if(kunci||pilih.length>=soal.n||pilih.indexOf(n)>=0)return;pilih.push(n);gambar()};g.appendChild(b)});
  $('kt-ok').disabled=kunci||pilih.length!==soal.n;$('kt-hapus').disabled=kunci||!pilih.length;
  $('kt-info').textContent=(i+1)+' / '+antre.length}
-function tampil(){soal=antre[i];ub=ubin(soal);pilih=[];kunci=false;
+var t0Kt=Date.now();
+function catatKt(d){try{window.catatModul&&window.catatModul('🈁 Susun Kanji',d,60)}catch(e){}}
+function tampil(){t0Kt=Date.now();soal=antre[i];ub=ubin(soal);pilih=[];kunci=false;
  $('kt-hasil').hidden=true;$('kt-rekap').hidden=true;$('kt-main').hidden=false;$('kt-kata').className='';gambar();$('kt').scrollTop=0}
 function maju(){if($('kt').hidden)return;i++;if(i>=antre.length)rekap();else tampil()}
 function panelSalah(j){
@@ -4513,7 +4605,7 @@ $('kt-hapus').onclick=function(){if(kunci||!pilih.length)return;pilih.pop();gamb
 $('kt-ok').onclick=function(){
  if(kunci||pilih.length!==soal.n)return;
  var j=pilih.map(function(x){return ub[x]}).join(''),b=soal.c.filter(function(h){return KAN.test(h)}).join(''),ok=j===b;
- jawaban.push({v:soal,j:j,ok:ok});kunci=true;var tk=++token;
+ jawaban.push({v:soal,j:j,ok:ok});catatKt((Date.now()-t0Kt)/1000);kunci=true;var tk=++token;
  $('kt-ok').disabled=true;$('kt-hapus').disabled=true;
  if(ok){$('kt-kata').className='benar';setTimeout(function(){if(tk===token)maju()},750)}
  else{if(!soal.ulang){soal.ulang=true;antre.splice(Math.min(i+6,antre.length),0,soal)}panelSalah(j)}};
@@ -4623,8 +4715,10 @@ function tAkhir(){tSedang=null}
 cv.addEventListener('pointerup',tAkhir);cv.addEventListener('pointercancel',tAkhir);
 $('tl-undo').onclick=function(){if(tDibuka)return;tGores.pop();tGaris()};
 $('tl-hapus').onclick=function(){if(tDibuka)return;tGores=[];tGaris()};
+var t0Tl=Date.now();
+function catatTl(d){try{window.catatModul&&window.catatModul('✍️ Tulis Kanji',d,120)}catch(e){}}
 function tTampil(){
- tSoal=tAntre[tI];tGores=[];tSedang=null;tDibuka=false;
+ t0Tl=Date.now();tSoal=tAntre[tI];tGores=[];tSedang=null;tDibuka=false;
  $('tl-rekap').hidden=true;$('tl-main').hidden=false;$('tl-jawab').hidden=true;
  $('tl-bawah1').hidden=false;$('tl-bawah2').hidden=true;
  var k=$('tl-kata');k.textContent='';
@@ -4642,6 +4736,7 @@ $('tl-lihat').onclick=function(){
  try{$('tl-bawah2').scrollIntoView({block:'end'})}catch(e){}};
 function tNilai(ok){
  if(!tDibuka||!tSoal)return;
+ catatTl((Date.now()-t0Tl)/1000);
  tJawaban.push({v:tSoal,ok:ok});
  if(!ok&&!tSoal.ulang){tSoal.ulang=true;tAntre.splice(Math.min(tI+6,tAntre.length),0,tSoal)}
  tI++;if(tI>=tAntre.length)tRekapFn();else tTampil()}
