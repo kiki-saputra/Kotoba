@@ -803,6 +803,7 @@ html, body {
 .kartu-deck .buka{font-size:17px;padding:11px 6px}
 .kartu-deck small{font-weight:500;margin-top:2px}
 .kartu-deck.diseret{border-radius:16px}
+.kartu-deck.selesai{box-shadow:inset 4px 0 0 #4ade80}
 html,body{touch-action:manipulation}
 .btn-edit-item{background:none;border:none;color:var(--a2);font-weight:800;cursor:pointer;padding:2px 6px}
 .item-bank .aksi-item{display:flex;gap:2px;flex-shrink:0}
@@ -3511,6 +3512,7 @@ html,body{touch-action:manipulation}
       .forEach(function(d) {
         var baris = document.createElement('div');
         baris.className = 'kartu-deck';
+        if (d.selesai && !d.folder) baris.classList.add('selesai');
         var buka = tombol((d.folder ? '📁 ' : '') + d.nama, function() {
           if (d.folder) { folderAktif = d.id; dorongRiwayat('folder', { id: d.id }); tampilkanBeranda(true); } else bukaPratinjauDeck(d);
         }, 'buka');
@@ -3553,6 +3555,14 @@ html,body{touch-action:manipulation}
         }, 'opsi');
         var pindah = tombol('📂', function() { dialogPindah(d); }, 'opsi');
         pindah.setAttribute('aria-label', 'Pindahkan ke folder');
+        if (!d.folder) {
+          var tandai = tombol(d.selesai ? 'Batal' : 'Selesai', function() {
+            if (d.selesai) delete d.selesai; else d.selesai = true;
+            simpanDecks();
+          }, 'opsi');
+          tandai.setAttribute('aria-label', d.selesai ? 'Batalkan tanda sudah dipelajari' : 'Tandai sudah dipelajari');
+          baris.appendChild(tandai);
+        }
         baris.appendChild(ubah);
         baris.appendChild(pindah);
         baris.appendChild(hapus);
@@ -3804,6 +3814,7 @@ html,body{touch-action:manipulation}
       b.type = 'button';
       if (ini) b.className = 'saat-ini';
       b.appendChild(document.createTextNode(x.nama + (ini ? '  ✓' : '')));
+      if (x.selesai) b.style.boxShadow = 'inset 4px 0 0 #4ade80';
       var sm = document.createElement('span');
       sm.style.cssText = 'display:block;font-weight:400;font-size:12px;color:var(--redup);margin-top:2px';
       sm.textContent = ringkasDeck(x);
