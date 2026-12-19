@@ -845,6 +845,7 @@ html,body{touch-action:manipulation}
 /* Pratinjau Baca Daftar Kosakata Deck */
 .pratinjau-deck{width:100%;max-width:520px;display:none;flex-direction:column;gap:12px}
 .header-pratinjau{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.aksi-kepala{display:flex;gap:6px;flex:0 0 auto}
 .judul-pratinjau{display:flex;align-items:center;gap:8px;min-width:0}
 .judul-pratinjau h2{margin:0;font-size:20px;color:var(--a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aksi-pratinjau{display:flex;gap:8px}
@@ -1017,7 +1018,10 @@ html,body{touch-action:manipulation}
         <h2 id="judul-pratinjau-deck">Nama Deck</h2>
         <span id="badge-jumlah-pratinjau" class="badge-bank">0 kata</span>
       </div>
-      <button id="btn-kelola-dari-pratinjau" type="button" class="btn-kelola">+ Kelola</button>
+      <div class="aksi-kepala">
+        <button id="btn-pindah-deck" type="button" class="btn-kelola" aria-label="Pindah deck" title="Pindah deck">📂</button>
+        <button id="btn-kelola-dari-pratinjau" type="button" class="btn-kelola">+ Kelola</button>
+      </div>
     </div>
 
     <div class="aksi-pratinjau">
@@ -3408,6 +3412,7 @@ html,body{touch-action:manipulation}
     el('pratinjau-deck').style.display = 'flex';
     el('judul-pratinjau-deck').textContent = d.nama;
     el('btn-kelola-dari-pratinjau').style.display = '';
+    el('btn-pindah-deck').style.display = '';
     el('btn-mulai-kuis-deck').textContent = '▶ Mulai Kuis';
     if (!dariPop) dorongRiwayat('pratinjau_deck', { id: d.id });
     renderDaftarPratinjau();
@@ -3431,6 +3436,7 @@ html,body{touch-action:manipulation}
     el('pratinjau-deck').style.display = 'flex';
     el('judul-pratinjau-deck').textContent = judulKumpulan();
     el('btn-kelola-dari-pratinjau').style.display = 'none';
+    el('btn-pindah-deck').style.display = 'none';
     el('btn-mulai-kuis-deck').textContent = gabunganAktif ? '▶ Mulai Kuis' : '▶ Latihan Kartu Bandel';
     if (!dariPop) dorongRiwayat('pratinjau_bandel');
     renderDaftarPratinjau();
@@ -3780,6 +3786,45 @@ html,body{touch-action:manipulation}
     renderDaftarBankModal();
     tampilModalKelola();
     dorongRiwayat('modal_kelola');
+  });
+  // Pintasan pindah deck: daftar deck lain di folder yang sama
+  el('btn-pindah-deck').addEventListener('click', function() {
+    if (!pratinjauAktif || pratinjauAktif.tipe !== 'deck') return;
+    var sekarang = pratinjauAktif.deck, induk = sekarang.induk || null;
+    var lapis = document.createElement('div');
+    lapis.className = 'dlg-pindah';
+    var kotak = document.createElement('div');
+    var judul = document.createElement('h4');
+    judul.textContent = 'Pindah deck di ' + (induk && cari(induk) ? jalur(cari(induk)) : 'Beranda');
+    kotak.appendChild(judul);
+    function tutup() { lepaskan(lapis); }
+    decks.filter(function(x) { return !x.folder && (x.induk || null) === induk; }).forEach(function(x) {
+      var ini = x.id === sekarang.id;
+      var b = document.createElement('button');
+      b.type = 'button';
+      if (ini) b.className = 'saat-ini';
+      b.appendChild(document.createTextNode(x.nama + (ini ? '  ✓' : '')));
+      var sm = document.createElement('span');
+      sm.style.cssText = 'display:block;font-weight:400;font-size:12px;color:var(--redup);margin-top:2px';
+      sm.textContent = ringkasDeck(x);
+      b.appendChild(sm);
+      b.addEventListener('click', function() {
+        tutup();
+        if (ini) return;
+        bukaPratinjauDeck(x, true);
+        try { history.replaceState({ k: 'pratinjau_deck', id: x.id }, ''); } catch (e) {}
+      });
+      kotak.appendChild(b);
+    });
+    var batal = document.createElement('button');
+    batal.type = 'button'; batal.textContent = 'Tutup';
+    batal.addEventListener('click', tutup);
+    kotak.appendChild(batal);
+    lapis.addEventListener('click', function(e) { if (e.target === lapis) tutup(); });
+    lapis.appendChild(kotak);
+    document.body.appendChild(lapis);
+    var cur = kotak.querySelector('.saat-ini');
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
   });
   el('input-cari-pratinjau').addEventListener('input', renderDaftarPratinjau);
   el('filter-pratinjau').querySelectorAll('.chip-filter').forEach(function(btn) {
