@@ -5064,11 +5064,11 @@ var MONDAI={
  susun:{nama:'Susun kalimat (★)',ins:'Susun kata menjadi kalimat. Pilih kata yang menempati posisi ★.'},
  dokkai:{nama:'Dokkai (読解)',ins:'Baca teksnya, lalu pilih jawaban yang paling tepat.'}
 };
-/* Soal dimuat dari folder soal/ (satu paper = satu file .txt berisi JSON).
-   Tambah paper baru: buat soal/<nama>.txt lalu tulis namanya di BERKAS. */
-var PAPER=[];
+/* Soal bawaan dimuat dari folder soal/ (satu paper = satu file .txt berisi JSON).
+   Paper tambahan bisa diimpor lewat menu JLPT > Impor Paper (disimpan di perangkat). */
+var PAPER=[],PAPER_BAWAAN=[],gagalBawaan=0,infoImpor='';
 var BERKAS=["n4-2012","n4-2013-07","n4-2014-07","n4-2018","n4-2023-07","n4-2024-07","n3-2013-12","n3-2024-07","n3-2010-12","n3-2011-07","n3-2012-07","n3-2013-07","n3-2010-07","n3-2011-12"];
-var CACHE_SOAL='kihongo-soal-v1';
+var CACHE_SOAL='kihongo-soal-v1',KUNCI_SAYA='jlpt_paper_saya';
 function ambilBerkas(n){
   var url='soal/'+n+'.txt';
   return fetch(url,{cache:'no-cache'}).then(function(r){
@@ -5086,11 +5086,80 @@ function ambilBerkas(n){
     }).then(function(t){return JSON.parse(t)});
   });
 }
+function paperSaya(){var a=muat(KUNCI_SAYA,[]);return Array.isArray(a)?a:[]}
+function simpanSaya(a){try{localStorage.setItem(KUNCI_SAYA,JSON.stringify(a));return true}catch(e){return false}}
+function susunPaper(){
+  var saya=paperSaya(),ids=Object.create(null);
+  saya.forEach(function(p){ids[p.id]=1});
+  PAPER=PAPER_BAWAAN.filter(function(p){return !ids[p.id]}).concat(saya);
+}
 var janjiPaper=null;
 function muatPaper(){
-  if(PAPER.length)return Promise.resolve();
-  if(!janjiPaper)janjiPaper=Promise.all(BERKAS.map(ambilBerkas)).then(function(h){PAPER=h}).catch(function(e){janjiPaper=null;throw e});
+  if(janjiPaper)return janjiPaper;
+  janjiPaper=Promise.all(BERKAS.map(function(n){return ambilBerkas(n).catch(function(){return null})})).then(function(h){
+    PAPER_BAWAAN=h.filter(Boolean);gagalBawaan=h.length-PAPER_BAWAAN.length;
+    susunPaper();
+    if(gagalBawaan)janjiPaper=null;
+  });
   return janjiPaper;
+}
+function cekPaper(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))return 'isinya bukan objek paper';
+  if(typeof p.id!=='string'||!p.id)return 'tidak ada "id"';
+  if(typeof p.judul!=='string'||!/^N[34]( |$)/.test(p.judul))return '"judul" harus diawali N3 atau N4';
+  if(!Array.isArray(p.bagian)||!p.bagian.length)return 'tidak ada "bagian"';
+  for(var i=0;i<p.bagian.length;i++){
+    var b=p.bagian[i];
+    if(!b||typeof b.id!=='string'||typeof b.nama!=='string'||!Array.isArray(b.soal)||!b.soal.length)return 'bagian ke-'+(i+1)+' tidak lengkap (perlu id, nama, soal)';
+    for(var k=0;k<b.soal.length;k++){
+      var q=b.soal[k],w=b.nama+' soal ke-'+(k+1);
+      if(!q||!MONDAI[q.m])return w+': jenis "m" tidak dikenal';
+      if(typeof q.s!=='string'||!q.s)return w+': "s" kosong';
+      if(!Array.isArray(q.o)||q.o.length<2||q.o.some(function(x){return typeof x!=='string'}))return w+': "o" harus berisi minimal 2 pilihan teks';
+      if(typeof q.j!=='number'||q.j%1!==0||q.j<0||q.j>=q.o.length)return w+': "j" di luar jumlah pilihan';
+    }
+  }
+  return null;
+}
+function bacaTeks(f){return new Promise(function(ok,gagal){var r=new FileReader();r.onload=function(){ok(String(r.result))};r.onerror=function(){gagal(new Error('file tidak bisa dibaca'))};r.readAsText(f)})}
+function imporBerkas(fs){
+  if(!fs.length)return;
+  var lap=[],baru=[];
+  Promise.all(fs.map(function(f){
+    return bacaTeks(f).then(function(t){
+      var d=JSON.parse(t.replace(/^\uFEFF/,'')),arr=Array.isArray(d)?d:[d];
+      arr.forEach(function(p,i){
+        var e=cekPaper(p);
+        if(e)lap.push('✗ '+f.name+(arr.length>1?' (#'+(i+1)+')':'')+': '+e);else baru.push(p);
+      });
+    }).catch(function(e){
+      lap.push('✗ '+f.name+': '+(e instanceof SyntaxError?'bukan JSON yang valid':e.message));
+    });
+  })).then(function(){
+    var ok=0;
+    if(baru.length){
+      var lama=paperSaya();
+      baru.forEach(function(p){
+        var j=-1;lama.forEach(function(q,k){if(q.id===p.id)j=k});
+        if(j>=0)lama[j]=p;else lama.push(p);
+      });
+      if(simpanSaya(lama))ok=baru.length;
+      else lap.push('✗ Penyimpanan browser penuh, tidak ada yang tersimpan. Hapus paper impor yang tidak dipakai, lalu coba lagi.');
+    }
+    susunPaper();
+    infoImpor=(ok?'✓ '+ok+' paper berhasil diimpor.':'')+(ok&&lap.length?'\n':'')+lap.join('\n');
+    ke('menu');
+  });
+}
+function pilihBerkas(){
+  var inp=document.createElement('input');inp.type='file';inp.multiple=true;
+  inp.accept='.txt,.json,text/*,application/json';
+  inp.onchange=function(){imporBerkas([].slice.call(inp.files))};
+  inp.click();
+}
+function hapusSaya(id){
+  if(!simpanSaya(paperSaya().filter(function(p){return p.id!==id})))infoImpor='✗ Gagal menghapus: penyimpanan browser bermasalah.';
+  susunPaper();ke('menu');
 }
 
 /* ---------- STATE ---------- */
@@ -5172,22 +5241,13 @@ function render(){
 function mintaPaper(){
   tampil='menu';isi.textContent='';
   isi.appendChild(el('div','kecil','Memuat soal…'));
-  muatPaper().then(function(){if(!jl.hidden)ke('menu')}).catch(function(){if(!jl.hidden)vGagal()});
-}
-function vGagal(){
-  isi.textContent='';
-  var a=el('div','atas'),b=el('button','tbk','‹ Beranda');b.type='button';
-  b.onclick=function(){try{history.back()}catch(e){tutupJl()}};
-  a.appendChild(b);a.appendChild(el('b',null,'📝 JLPT'));a.appendChild(el('span','kecil',' '));
-  isi.appendChild(a);
-  isi.appendChild(el('div','kecil','Soal gagal dimuat. Periksa koneksi, lalu coba lagi.'));
-  var u=el('button','kj');u.type='button';u.appendChild(el('b',null,'Coba lagi'));
-  u.onclick=mintaPaper;isi.appendChild(u);
+  janjiPaper=null;
+  muatPaper().then(function(){if(!jl.hidden)ke('menu')});
 }
 function bukaJl(){
   sesi=null;jl.hidden=false;
   try{history.pushState({jl:1},'')}catch(e){}
-  if(PAPER.length){ke('menu');return}
+  if(janjiPaper){ke('menu');return}
   mintaPaper();
 }
 function tutupJl(){stopTimer();sesi=null;jl.hidden=true}
@@ -5214,7 +5274,25 @@ function vMenu(){
   function kartu(j,s,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,s));k.onclick=fn;m.appendChild(k)}
   kartu('📝 Simulasi JLPT','Soal asli per tahun · ada timer seperti ujian · skor per jenis soal',function(){ke('pilih')});
   kartu('🎲 Latihan Acak','10 soal acak dari semua paper · waktu bisa diatur (standar 10 menit) · bunpou atau mojigoi',function(){ke('acakpilih')});
+  kartu('📥 Impor Paper','Pilih file soal .txt dari HP · boleh banyak sekaligus',pilihBerkas);
   isi.appendChild(m);
+  if(infoImpor){var ii=el('div','kecil',infoImpor);ii.style.whiteSpace='pre-line';isi.appendChild(ii);infoImpor=''}
+  var saya=paperSaya();
+  if(gagalBawaan&&(gagalBawaan<BERKAS.length||!saya.length)){
+    isi.appendChild(el('div','kecil',gagalBawaan+' dari '+BERKAS.length+' paper bawaan tidak ditemukan di hosting. Kamu bisa memasukkannya lewat Impor Paper.'));
+    var mu=el('button','kj');mu.type='button';mu.appendChild(el('b',null,'↻ Muat ulang soal bawaan'));mu.onclick=mintaPaper;isi.appendChild(mu);
+  }
+  if(saya.length){
+    isi.appendChild(el('div','kecil','Paper impor kamu:'));
+    saya.forEach(function(p){
+      var n=0;p.bagian.forEach(function(bg){n+=bg.soal.length});
+      var r=el('div');r.style.cssText='display:flex;align-items:center;gap:8px;margin:4px 0';
+      var t=el('span','kecil',p.judul+' · '+n+' soal');t.style.flex='1';
+      var h=el('button','tbk','✕');h.type='button';h.setAttribute('aria-label','Hapus '+p.judul);
+      h.onclick=function(){tanya('Hapus paper impor '+p.judul+'?','Hapus',function(){hapusSaya(p.id)})};
+      r.appendChild(t);r.appendChild(h);isi.appendChild(r);
+    });
+  }
   var r=muat('jlpt_riwayat',[]);
   if(r.length){var l=r[r.length-1];isi.appendChild(el('div','kecil','Terakhir: '+l.jud+' · '+l.skor+' / '+l.total))}
   isi.appendChild(el('div','kecil','Soal diambil dari paper JLPT '+lv+' lama. Teks hasil scan sudah dikoreksi manual, dan beberapa soal yang terlalu rusak tidak disertakan. Paper N4 2023-07 dan 2024-07 serta paper N3 tidak punya kunci resmi: jawabannya dikerjakan AI, jadi kalau ada yang terasa janggal, bisa saja keliru.'));
