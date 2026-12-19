@@ -4901,10 +4901,13 @@ button:not(:disabled):active{transform:none}
 <!-- ===== JLPT N4: Simulasi JLPT + Latihan Bunpou (blok mandiri) ===== -->
 <style>
 #btn-jlpt{margin:0;text-align:left;font:inherit;color:var(--teks);justify-content:flex-start;width:100%;box-sizing:border-box}
-#jl{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box}
+#jl{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box}
 #jl[hidden]{display:none}
 #jl .isi{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-#jl .atas{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#jl .atas{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:8px}
+#jl .atas>:first-child{justify-self:start}
+#jl .atas>:last-child{justify-self:end}
+#jl .atas>b{text-align:center}
 #jl .atas b{font-size:17px}
 #jl .kecil{color:var(--redup);font-size:13px}
 #jl .tbk{font:inherit;color:var(--teks);background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:8px 12px;cursor:pointer;min-width:44px}
@@ -4917,28 +4920,43 @@ button:not(:disabled):active{transform:none}
 #jl .bar i{display:block;height:100%;background:var(--a)}
 #jl .wkt{font-weight:800;font-variant-numeric:tabular-nums}
 #jl .wkt.habis{color:#f87171}
-#jl .stem{font-size:22px;line-height:1.7;text-align:left;white-space:pre-line;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px}
+#jl .stem{font-size:18px;font-weight:700;letter-spacing:0;line-height:1.75;text-align:left;white-space:pre-line;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px}
 #jl .stem u{text-decoration-color:var(--a);text-decoration-thickness:3px;text-underline-offset:5px;color:var(--a2);font-weight:800}
+#jl .stem .kosong{display:inline-block;width:3.2em;height:1.1em;vertical-align:-0.15em;margin:0 .15em;border-bottom:2px solid currentColor;text-align:center;line-height:1;box-sizing:border-box}
 #jl .stem .bintang{color:var(--a);font-weight:800}
 #jl .opsi{display:flex;flex-direction:column;gap:8px}
-#jl .op{font:inherit;font-size:19px;color:var(--teks);text-align:left;background:var(--kartu);border:2px solid var(--garis);border-radius:14px;padding:13px 14px;cursor:pointer;line-height:1.5}
-#jl .op.pilih{border-color:var(--a)}
+#jl .op{font:inherit;font-size:17px;font-weight:500;letter-spacing:0;color:var(--teks);text-align:left;background:var(--kartu);border:2px solid var(--garis);border-radius:14px;padding:13px 14px;cursor:pointer;line-height:1.5}
+#jl .op.pilih{border-color:var(--a);background:var(--a);color:var(--on-a);font-weight:800}
 #jl .op.benar{border-color:#4ade80;background:rgba(74,222,128,.12)}
 #jl .op.salah{border-color:#f87171;background:rgba(248,113,113,.12)}
 #jl .op:disabled{opacity:1;cursor:default}
+#jl .op{transition:transform .12s,background-color .2s,border-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+#jl .op:active:not(:disabled){transform:scale(.97)}
+#jl .op.pilih{box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 25%,transparent)}
+@keyframes jlPop{0%{transform:scale(.95)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes jlBenar{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes jlSalah{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes jlMuncul{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes jlSkor{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+#jl .op.pop{animation:jlPop .3s ease-out}
+#jl .op.benar{animation:jlBenar .4s ease-out}
+#jl .op.salah{animation:jlSalah .38s}
+#jl .opsi+.peng{animation:jlMuncul .3s ease-out}
+#jl .skor{animation:jlSkor .55s cubic-bezier(.2,1.4,.4,1)}
+@media (prefers-reduced-motion:reduce){#jl *{animation:none!important;transition:none!important}}
 #jl .nav{display:flex;gap:8px;margin-top:4px;padding-bottom:24px}
 #jl .nav .utama{flex:1;background:var(--a);color:var(--on-a);font:inherit;font-weight:800;border:0;border-radius:14px;padding:15px;font-size:17px;cursor:pointer}
 #jl .nav .utama:disabled{background:var(--kartu2);color:var(--redup)}
 #jl .nav .tbk{flex:0 0 64px;padding:15px 0}
-#jl .peng{text-align:left;background:var(--kartu2);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55}
+#jl .peng{text-align:left;background:var(--kartu2);border-radius:14px;padding:14px 16px;font-size:16px;font-weight:400;letter-spacing:0;line-height:1.8}
 #jl .peng b{display:block;margin-bottom:2px}
 #jl .skor{font-size:46px;font-weight:800;color:var(--a)}
 #jl .tengah{text-align:center}
 #jl .brs{display:flex;flex-direction:column;gap:4px;text-align:left}
 #jl .brs .r{display:flex;justify-content:space-between;font-size:14px}
 #jl .salahkartu{text-align:left;background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
-#jl .salahkartu .q{white-space:pre-line;font-size:16px}
-#jl .salahkartu .j{font-size:14px}
+#jl .salahkartu .q{white-space:pre-line;font-size:17px;font-weight:700;line-height:1.7}
+#jl .salahkartu .j{font-size:15px;line-height:1.7}
 #jl .salahkartu .j .x{color:#f87171}
 #jl .salahkartu .j .v{color:#4ade80}
 #jl .dlgj{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
@@ -4947,6 +4965,18 @@ button:not(:disabled):active{transform:none}
 #jl .dlgj .bt button{flex:1;font:inherit;font-weight:800;border-radius:12px;padding:13px;cursor:pointer;border:2px solid var(--a);background:transparent;color:var(--a2)}
 #jl .dlgj .bt .ya{background:var(--a);color:var(--on-a)}
 #jl h3{margin:6px 0 0}
+#jl .lengket{position:sticky;top:-16px;z-index:5;background:var(--bg);padding:10px 0}
+#jl .kartuacak{background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:left}
+#jl .kartuacak .stem{padding:0;border:0;background:none;font-size:18px;font-weight:700}
+#jl .kartuacak.ok{border-color:rgba(74,222,128,.5)}
+#jl .kartuacak.no{border-color:rgba(248,113,113,.5)}
+#jl .qh{display:flex;gap:8px;align-items:flex-start}
+#jl .qh .q{font-size:18px;font-weight:700;line-height:1.55;white-space:pre-line}
+#jl .ro{font-size:16px;color:var(--redup);padding-left:4px}
+#jl .ro.v{color:#4ade80;font-weight:700}
+#jl .ro.x{color:#f87171;font-weight:700}
+#jl .peng{white-space:pre-line;line-height:1.85;font-size:16px;padding:14px 16px}
+#jl .stem,#jl .qh .q{line-height:1.8;letter-spacing:.02em}
 </style>
 <div id="jl" hidden><div class="isi" id="jl-isi"></div></div>
 <script>
@@ -4970,7 +5000,7 @@ var MONDAI={
  susun:{nama:'Susun kalimat (★)',ins:'Susun kata menjadi kalimat. Pilih kata yang menempati posisi ★.'}
 };
 var PAPER=[{id:'2012',judul:'N4 · 2012',bagian:[
- {id:'kosakata',nama:'Kosakata (文字・語彙)',menit:25,soal:[
+ {id:'kosakata',nama:'Mojigoi (文字・語彙)',menit:25,soal:[
   {m:'baca',s:'くつに 【石】が 入って いました。',o:['いし','すな','くき','えだ'],j:0,p:'石 = いし (batu). 砂 すな = pasir, 茎 くき = batang, 枝 えだ = ranting.'},
   {m:'baca',s:'にほんで いろいろな 【経験】を しました。',o:['けいけん','けいげん','けけん','けげん'],j:0,p:'経験 = けいけん (pengalaman). Bacaannya けい + けん, bukan げん.'},
   {m:'baca',s:'【店員】に トイレが どこに あるか 聞きました。',o:['てにん','てんにん','ていん','てんいん'],j:3,p:'店員 = てんいん (pegawai toko). 店 てん + 員 いん.'},
@@ -5004,7 +5034,7 @@ var PAPER=[{id:'2012',judul:'N4 · 2012',bagian:[
   {m:'pakai',s:'【わる】',o:['おさらを おとして わって しまいました。','しんぶんを わって、かばんに 入れました。','ようふくを わって、母に おこられました。','この ジャムを 三本の びんに わって ください。'],j:0,p:'わる = memecahkan (piring, gelas). 割って しまいました = (tidak sengaja) memecahkannya.'},
   {m:'pakai',s:'【ちこく】',o:['あの とけいは ちょっと ちこくして います。','じゅぎょうに ちこくして すみません。','10 時の でんしゃに ちこくして しまいました。','れんらくが ちこくして すみません。'],j:1,p:'ちこく する = terlambat datang ke tempat/acara yang berjadwal, misalnya じゅぎょうに ちこく.'}
  ]},
- {id:'bunpou',nama:'Tata bahasa (文法)',menit:20,soal:[
+ {id:'bunpou',nama:'Bunpou (文法)',menit:20,soal:[
   {m:'bunpou',s:'わたしの 父は 中国語も 英語( ) 話せます。',o:['を','が','も','で'],j:2,p:'Pola 「AもBも」 = A maupun B. Ayah bisa bahasa Mandarin dan juga bahasa Inggris.'},
   {m:'bunpou',s:'男の子の 顔は 父親より 母親( )似ると いう 話を 聞いた。',o:['に','へ','も','を'],j:0,p:'似る (mirip) memakai に: 母親に 似る = mirip ibunya.'},
   {m:'bunpou',s:'妹は おしゃべりだ。 静かなのは、食事の とき( )だ。',o:['しか','だけ','は','の'],j:1,p:'だけ = hanya. Hanya saat makan adiknya diam.'},
@@ -5022,11 +5052,160 @@ var PAPER=[{id:'2012',judul:'N4 · 2012',bagian:[
   {m:'susun',s:'今日は 風が ＿＿ ＿＿ ★ ＿＿ 出かけたくない。',o:['し','だから','寒そう','強い'],j:2,p:'Urutan benar: 強い し 寒そう だから. Posisi ketiga (★) diisi 寒そう.'},
   {m:'susun',s:'田中「山田さん。 東京の 大学に 行く ことを、もう ご両親に 話しましたか。」\n山田「いいえ。 でも、もし 両親に ＿＿ ＿＿ ★ ＿＿ つもりです。」',o:['反対','する','東京で 勉強','されても'],j:2,p:'Urutan benar: 反対 されても 東京で 勉強 する つもりです. Posisi ketiga (★) diisi 東京で 勉強.'}
  ]}
-]}];
+]},
+ {id:"2013-07",judul:"N4 \u00b7 2013-07",bagian:[
+ {id:'kosakata',nama:'Mojigoi (文字・語彙)',menit:25,soal:[
+  {m:"baca",s:"ちょっと 【味】が へんですよ。",o:["こえ", "あじ", "おと", "におい"],j:1,p:"味 = あじ (rasa). 声 こえ = suara, 音 おと = bunyi, 匂い におい = bau."},
+  {m:"baca",s:"この ビルは 【世界】で いちばん 高いです。",o:["せいがい", "せいかい", "せがい", "せかい"],j:3,p:"世界 = せかい (dunia)."},
+  {m:"baca",s:"それは たなかさんが 【考えて】 くれました。",o:["かぞえて", "こたえて", "かんがえて", "つたえて"],j:2,p:"考える = かんがえる (memikirkan). 数える = menghitung, 答える = menjawab, 伝える = menyampaikan."},
+  {m:"baca",s:"じしょが 買いたかった のに、お金が 【足りません】でした。",o:["たりません", "あしりません", "たしりません", "ありません"],j:0,p:"足りる = たりる (cukup)."},
+  {m:"baca",s:"わたしの かぞくは みんな 【体】が じょうぶです。",o:["かたら", "からた", "かだら", "からだ"],j:3,p:"体 = からだ (tubuh)."},
+  {m:"baca",s:"【今度】の 日よう日に きこくします。",o:["こんどう", "こんど", "こんと", "こんとう"],j:1,p:"今度 = こんど (kali ini / yang akan datang)."},
+  {m:"baca",s:"あしたの 【営業】は あさ 9時からです。",o:["じゅぎょう", "えいきょう", "えいぎょう", "じゅきょう"],j:2,p:"営業 = えいぎょう (jam buka usaha). 影響 えいきょう = pengaruh."},
+  {m:"baca",s:"ずっと まどから 【雲】を 見ていました。",o:["くも", "ほし", "つき", "そら"],j:0,p:"雲 = くも (awan). 星 ほし, 月 つき, 空 そら."},
+  {m:"baca",s:"まいあさ 【近所】の こうえんで ジョギングを しています。",o:["きんじょ", "ちかじょ", "きんじょう", "ちかじょう"],j:0,p:"近所 = きんじょ (sekitar rumah)."},
+  {m:"tulis",s:"この 【くすり】は いくらですか。",o:["果", "楽", "菓", "薬"],j:3,p:"くすり = 薬 (obat)."},
+  {m:"tulis",s:"【だんせい】の おてあらいは あちらです。",o:["男姓", "女性", "男性", "女姓"],j:2,p:"だんせい = 男性 (laki-laki). 女性 じょせい = perempuan."},
+  {m:"tulis",s:"この スイッチを 【おせば】、電気が つきます。",o:["伸せば", "挿せば", "押せば", "電せば"],j:2,p:"押す = おす (menekan)."},
+  {m:"tulis",s:"国の りょうしんに にもつを 【おくりました】。",o:["込りました", "返りました", "速りました", "送りました"],j:3,p:"送る = おくる (mengirim)."},
+  {m:"pilih",s:"とても 行きたかったのに、りょこうが ちゅうしに なって、( )です。",o:["ざんねん", "ふべん", "だめ", "しんぱい"],j:0,p:"ざんねん (残念) = sayang sekali."},
+  {m:"pilih",s:"なくした かぎを ( )けど、どこにも ないんです。",o:["しらべた", "さがした", "みつけた", "あつめた"],j:1,p:"さがす = mencari. みつける = menemukan (tidak cocok karena \"tidak ada di mana pun\")."},
+  {m:"pilih",s:"スポーツの あとで シャワーを あびるのは ( )がいいです。",o:["ぐあい", "こころ", "きもち", "げんき"],j:2,p:"きもちが いい = terasa nyaman."},
+  {m:"pilih",s:"日本へ りょこうに 行った とき、いろいろな ( )を しました。",o:["けいけん", "おもいで", "おみやげ", "きょうみ"],j:0,p:"けいけんを する = mendapat pengalaman."},
+  {m:"pilih",s:"雨が ふっているので、さんぽに 行くのは ( )。",o:["とじました", "すてました", "しめました", "やめました"],j:3,p:"〜のは やめる = membatalkan / berhenti melakukan."},
+  {m:"pilih",s:"にもつが 多いので、やまださんが ひっこしを ( )くれました。",o:["はこんで", "てつだって", "かたづけて", "つつんで"],j:1,p:"ひっこしを てつだう = membantu pindahan."},
+  {m:"pilih",s:"もりさんに、先週 学校に 来なかった ( )を 聞きました。",o:["れんらく", "りゆう", "いけん", "そうだん"],j:1,p:"りゆう (理由) = alasan."},
+  {m:"pilih",s:"どうぞ ( )しないで、たくさん 食べて ください。",o:["しつれい", "えんりょ", "ちゅうい", "はんたい"],j:1,p:"えんりょ しないで = jangan sungkan."},
+  {m:"pilih",s:"ねつが あるので、びょういんに ( ) から 会社に 行きます。",o:["もどって", "よって", "まがって", "かよって"],j:1,p:"よる (寄る) = mampir. びょういんに よってから = mampir ke rumah sakit dulu."},
+  {m:"sinonim",s:"おとうとは あそこで アルバイトを しています。",o:["おとうとは あそこで まっています。", "おとうとは あそこで やすんでいます。", "おとうとは あそこで あそんでいます。", "おとうとは あそこで はたらいています。"],j:3,p:"アルバイトを する = bekerja paruh waktu = はたらく."},
+  {m:"sinonim",s:"あの 人は ほんとうに うつくしいですね。",o:["あの 人は ほんとうに きれいですね。", "あの 人は ほんとうに おもしろいですね。", "あの 人は ほんとうに わかいですね。", "あの 人は ほんとうに かわいいですね。"],j:0,p:"うつくしい = indah / cantik = きれい."},
+  {m:"sinonim",s:"あの 店は すいて います。",o:["あの 店は しなものが 少ないです。", "あの 店は おきゃくさんが 多いです。", "あの 店は おきゃくさんが 少ないです。", "あの 店は しなものが 多いです。"],j:2,p:"すく (空く) = lengang, pelanggannya sedikit."},
+  {m:"sinonim",s:"この シャワーは ぬるいです。",o:["この シャワーは あつくないです。", "この シャワーは あついです。", "この シャワーは つよいです。", "この シャワーは つよくないです。"],j:0,p:"ぬるい = suam-suam kuku, tidak panas."},
+  {m:"sinonim",s:"友だちに 日本の りょうりを おそわりました。",o:["友だちに 日本の りょうりを もらいました。", "友だちに 日本の りょうりを おしえました。", "友だちに 日本の りょうりを あげました。", "友だちに 日本の りょうりを ならいました。"],j:3,p:"おそわる = belajar dari seseorang = ならう."},
+  {m:"pakai",s:"【けしき】",o:["先週 えきまえに できた 店は、中の けしきが とても あかるいです。", "わたしは かぞくの たのしそうな けしきを いつも ビデオで とっています。", "この まちは 山も 川も あって、けしきが とても いいです。", "子どもの けしきが へんだったので、びょういんに つれて いきました。"],j:2,p:"けしき = pemandangan. Untuk suasana toko / keadaan anak dipakai ようす."},
+  {m:"pakai",s:"【おどろく】",o:["みんなの 前で 話す とき、いつも おどろいて じょうずに 話せません。", "やまださんの おにいさんが ゆうめいな かしゅだと 聞いて、おどろきました。", "ねる 前に コーヒーを 飲むと、おどろいて ねむれません。", "あしたは はじめての デートなので、いまから おどろいて います。"],j:1,p:"おどろく = terkejut. Untuk gugup / berdebar dipakai きんちょう / どきどき."},
+  {m:"pakai",s:"【ひろう】",o:["みちが わからなく なったので、かばんから ちずを ひろいました。", "すみません、たなの 上の はこを ひろって くれませんか。", "木から りんごを ひろって、ふくろに 入れました。", "小学生が ごみを ひろって、こうえんを そうじして います。"],j:3,p:"ひろう = memungut sesuatu yang ada di tanah / jalan."},
+  {m:"pakai",s:"【しょうたい】",o:["119ばんに 電話して、きゅうきゅうしゃを いえに しょうたいして ください。", "ぶちょうに しょうたいされて、休みの 日に 会社に 行きました。", "大学の こうはいを けっこんしきに しょうたいする つもりです。", "いしゃに しょうたいされて、あしたから にゅういんする ことに なりました。"],j:2,p:"しょうたい (招待) = mengundang ke pesta / acara."},
+  {m:"pakai",s:"【わたす】",o:["毎日 にわの 花に 水を わたして います。", "この きっぷは、かいさつぐちを 出る とき、えきいんに わたして ください。", "この てがみを ポストに わたして きて ください。", "わたしは いつも こうちゃに さとうと ぎゅうにゅうを わたします。"],j:1,p:"わたす = menyerahkan / memberikan langsung kepada seseorang."}
+  ]},
+ {id:'bunpou',nama:'Bunpou (文法)',menit:20,soal:[
+  {m:"bunpou",s:"母が 育てた トマト( )ジュースを 作りました。",o:["で", "に", "へ", "や"],j:0,p:"Nで = bahan / cara. トマトで ジュースを 作る = membuat jus dari tomat."},
+  {m:"bunpou",s:"(教室で)\n先生「じゃあ、一人( )じこしょうかいを して ください。」",o:["など", "ずつ", "しか", "も"],j:1,p:"ずつ = masing-masing. 一人ずつ = satu per satu."},
+  {m:"bunpou",s:"(料理教室で)\n先生「今日は だれ( )かんたんに 作れる ケーキの 作り方を 教えます。」",o:["で", "は", "でも", "なら"],j:2,p:"だれでも = siapa pun."},
+  {m:"bunpou",s:"いっしょうけんめい 勉強して、( )外国の 大学に 行きたいです。",o:["すっかり", "たぶん", "やっと", "いつか"],j:3,p:"いつか = suatu hari nanti."},
+  {m:"bunpou",s:"今朝、ねぼうして しまったので、学校まで 走って いったが、( )ちこくした。",o:["かならず", "ときどき", "そろそろ", "やはり"],j:3,p:"やはり = ternyata tetap / seperti dugaan."},
+  {m:"bunpou",s:"(電話で)\nA「もしもし、これから ( )に 行くよ。」\nB「じゃあ、駅に 着いたら、電話を ください。私の 家は 駅から 遠いので、車で むかえに 行きます。」",o:["こっち", "そっち", "あっち", "どっち"],j:1,p:"そっち = sana (dekat lawan bicara). Si A pergi ke tempat B."},
+  {m:"bunpou",s:"あしたは 朝、会議が あるから、( )家を 出ます。",o:["早くて", "早く", "早い", "早いと"],j:1,p:"Kata sifat い + kata kerja: い → く. 早く 出る = berangkat lebih awal."},
+  {m:"bunpou",s:"田中さんは 体が 大きくて こわそう( )、本当は こわくありません。",o:["し", "だし", "だけれど", "けれど"],j:3,p:"けれど = tetapi (menyambung dua hal yang berlawanan)."},
+  {m:"bunpou",s:"インターネットラジオを ( )ために、パソコンを 買いました。",o:["聞きます", "聞こう", "聞く", "聞ける"],j:2,p:"V bentuk kamus + ために = untuk (tujuan)."},
+  {m:"bunpou",s:"もらった りんごを ジャムに( )食べました。",o:["して", "されて", "なって", "なれて"],j:0,p:"Nに する = membuat jadi N (atas kehendak sendiri). Subjeknya \"saya\"."},
+  {m:"bunpou",s:"最近、私は 仕事が いそがしくて、なかなか ともだちと ( )。",o:["会える", "会えない", "会う", "会った"],j:1,p:"なかなか + bentuk negatif = sulit / tidak kunjung. 会えない."},
+  {m:"bunpou",s:"山本「田中さん、元気が ありませんね。どう( )か。」\n田中「ええ、かぜを ひきました。」",o:["でしょう", "なります", "します", "したんです"],j:3,p:"どう したんですか = ada apa?"},
+  {m:"bunpou",s:"こども「ご飯 まだ?」\n母「うん。今から ( )。」",o:["作るところ", "作って いるところ", "作るとき", "作って いるとき"],j:0,p:"Vる + ところ = baru akan melakukan."},
+  {m:"bunpou",s:"田中「木村さん、荷物が 重そうだね。( )。」\n木村「ありがとうございます。」",o:["てつだいたいんですか", "てつだって くださいよ", "てつだったよ", "てつだおうか"],j:3,p:"Vよう + か = tawaran \"mau kubantu?\" → てつだおうか."},
+  {m:"susun",s:"れいぞうこに ＿＿ ＿＿ ★ ＿＿ ので、食べました。",o:["ケーキが", "父が", "買って きた", "残って いた"],j:0,p:"Urutan benar: 父が 買って きた ケーキが 残って いた. Posisi ketiga (★) diisi ケーキが."},
+  {m:"susun",s:"大事な ＿＿ ＿＿ ★ ＿＿ が かかって きた。",o:["電話", "とちゅう", "仕事の", "で"],j:3,p:"Urutan benar: 仕事の とちゅう で 電話 が かかって きた. Posisi ketiga (★) diisi で."},
+  {m:"susun",s:"先生「ろうかが ぬれて います。歩く ＿＿ ＿＿ ★ ＿＿ して ください。」",o:["ように", "注意", "ときは", "すべらない"],j:0,p:"Urutan benar: 歩く ときは すべらない ように 注意 して ください. Posisi ketiga (★) diisi ように."},
+  {m:"susun",s:"来週、会社の ＿＿ ＿＿ ★ ＿＿ しました。",o:["近くに", "する", "ことに", "ひっこしを"],j:1,p:"Urutan benar: 近くに ひっこしを する ことに しました. Posisi ketiga (★) diisi する."}
+  ]}
+ ]},
+ {id:"2014-07",judul:"N4 \u00b7 2014-07",bagian:[
+ {id:'kosakata',nama:'Mojigoi (文字・語彙)',menit:25,soal:[
+  {m:"baca",s:"きょうは とても 【楽しかった】です。",o:["うれしかった", "いそがしかった", "はずかしかった", "たのしかった"],j:3,p:"楽しい = たのしい (menyenangkan)."},
+  {m:"baca",s:"この パソコンは 【軽い】ですね。",o:["かるい", "おもい", "はやい", "おそい"],j:0,p:"軽い = かるい (ringan). 重い おもい = berat."},
+  {m:"baca",s:"この スーパーは 【食料品】が 安いです。",o:["しょくりゅうひん", "しょくりょうひん", "しゅくりょうひん", "しゅくりゅうひん"],j:1,p:"食料品 = しょくりょうひん (bahan makanan)."},
+  {m:"baca",s:"けさは 天気【予報】を 見ませんでした。",o:["よほう", "ようほう", "ようぼう", "よぼう"],j:0,p:"予報 = よほう (ramalan). Tanpa vokal panjang."},
+  {m:"baca",s:"やまもとさん、【動かないで】 ください。",o:["あるかないで", "うごかないで", "なかないで", "はたらかないで"],j:1,p:"動く = うごく (bergerak)."},
+  {m:"baca",s:"うちでは 子どもが 犬の 【世話】を します。",o:["せいわ", "せわ", "せはなし", "せいはなし"],j:1,p:"世話 = せわ (mengurus / merawat)."},
+  {m:"baca",s:"もうすぐ 【特急】電車が 来ます。",o:["とっきゅ", "ときゅう", "とっきゅう", "ときゅ"],j:2,p:"特急 = とっきゅう (kereta ekspres khusus). Ada っ kecil dan vokal panjang."},
+  {m:"tulis",s:"魚が たくさん 【およいで】います。",o:["海いで", "泳いで", "港いで", "注いで"],j:1,p:"およぐ = 泳ぐ (berenang)."},
+  {m:"tulis",s:"コンサートは 4時に 【おわります】。",o:["関わります", "始わります", "閉わります", "終わります"],j:3,p:"おわる = 終わる (selesai)."},
+  {m:"tulis",s:"この あたりに 【ほんや】は ありますか。",o:["本室", "本店", "本屋", "本家"],j:2,p:"ほんや = 本屋 (toko buku)."},
+  {m:"tulis",s:"【かかり】の 人に 聞いてみましょう。",o:["系り", "係り", "員り", "損り"],j:1,p:"かかり = 係 (petugas yang bertanggung jawab)."},
+  {m:"pilih",s:"二つめの えきで 電車から バスに ( ) ください。",o:["おりて", "のりかえて", "ひっこして", "でて"],j:1,p:"のりかえる = berganti kendaraan (transit)."},
+  {m:"pilih",s:"あの レストランの ( )には、英語の せつめいも 書いてあります。",o:["サービス", "チップ", "アルバイト", "メニュー"],j:3,p:"メニュー = daftar menu."},
+  {m:"pilih",s:"先月 大学を ( )して、今は 日本で しごとを しています。",o:["ふくしゅう", "きょういく", "けんきゅう", "そつぎょう"],j:3,p:"そつぎょう = lulus. 大学を そつぎょうする = lulus kuliah."},
+  {m:"pilih",s:"この みちは ( )を している ので、とおれません。",o:["こしょう", "こうじ", "はんたい", "しっぱい"],j:1,p:"こうじ (工事) = pekerjaan konstruksi. こしょう = kerusakan mesin."},
+  {m:"pilih",s:"きょう、( )を 1まい わって しまいました。",o:["タオル", "ふくろ", "さら", "ポスター"],j:2,p:"わる = memecahkan. Yang bisa dipecahkan: さら (piring)."},
+  {m:"pilih",s:"日本語が ただしい かどうか、もういちど ( )して ください。",o:["チェック", "コピー", "スタート", "サイン"],j:0,p:"チェック = memeriksa."},
+  {m:"pilih",s:"どこに りょこうに 行くか、クラスの みんなに ( )を 聞いて、きめました。",o:["そうだん", "さんせい", "しつもん", "いけん"],j:3,p:"いけんを 聞く = menanyakan pendapat."},
+  {m:"pilih",s:"国から りょうしんが 来るので、くうこうへ ( )に 行きます。",o:["むかえ", "さそい", "あんない", "じゅんび"],j:0,p:"むかえに 行く = pergi menjemput."},
+  {m:"pilih",s:"この にくは かたいので、よく ( ) たべて ください。",o:["かんで", "こわして", "ふんで", "おして"],j:0,p:"かむ = mengunyah. かたい にくは よく かんで = daging keras dikunyah baik-baik."},
+  {m:"pilih",s:"きょうは パーティーが あるので、テーブルに 花を( )。",o:["かけました", "おくりました", "かざりました", "たてました"],j:2,p:"かざる = menghias / memajang."},
+  {m:"sinonim",s:"きのう 父に しかられました。",o:["きのう 父に わらわれました。", "きのう 父に ほめられました。", "きのう 父に たのまれました。", "きのう 父に おこられました。"],j:3,p:"しかる = memarahi (pasif: しかられる) = おこられる."},
+  {m:"sinonim",s:"あしたの 9時に そちらに とどけます。",o:["あしたの 9時に そちらに もっていきます。", "あしたの 9時に そちらに かえします。", "あしたの 9時に そちらに つきます。", "あしたの 9時に そちらに かえります。"],j:0,p:"とどける = mengantarkan / mengirimkan ke tempat tujuan = もっていく."},
+  {m:"sinonim",s:"ここは 車を せいさんする ところです。",o:["ここは 車を かりる ところです。", "ここは 車を とめる ところです。", "ここは 車を つくる ところです。", "ここは 車を あらう ところです。"],j:2,p:"せいさん (生産) = memproduksi = つくる."},
+  {m:"pakai",s:"【おれい】",o:["おみやげを もらったので、おれいを 言いました。", "にゅういんした とき、友だちが おれいに 来て くれました。", "きょうは 母の たんじょうびの おれいを 買いに 行きます。", "「しつれいします」と 言って、おれいを してから へやに 入ります。"],j:0,p:"おれい = ucapan / tanda terima kasih."},
+  {m:"pakai",s:"【ていねい】",o:["デパートや ホテルの 人は ていねいな ことばを つかいます。", "父の たんじょうびに ていねいな レストランに 行きました。", "女の人に 年を 聞くのは ていねいではありません。", "この おかしは あじが とても ていねいですね。"],j:0,p:"ていねい = sopan / hormat. Dipakai untuk cara bicara dan sikap orang."},
+  {m:"pakai",s:"【ぬれる】",o:["チョコレートで 手が ぬれて しまいました。", "もりの 中の 空気は いつも ぬれて います。", "雨で せんたくものが ぬれて しまいました。", "この メロンは ぬれて いて、おいしいですね。"],j:2,p:"ぬれる = basah (terkena air). Cokelat → よごれる."},
+  {m:"pakai",s:"【わかす】",o:["はしる前に、少し うんどうを して、からだを わかしました。", "わかした たまごを 半分にして、サラダに 入れました。", "さむいので、ストーブで へやを わかしましょう。", "おちゃを 入れるから、おゆを わかして ください。"],j:3,p:"わかす = merebus / memanaskan air sampai mendidih."}
+  ]},
+ {id:'bunpou',nama:'Bunpou (文法)',menit:20,soal:[
+  {m:"bunpou",s:"この レストランでは、料理( )使う 野菜を 自分で 育てています。",o:["は", "に", "や", "の"],j:1,p:"Nに 使う = dipakai untuk N. 料理に 使う 野菜 = sayuran untuk memasak."},
+  {m:"bunpou",s:"きのう( )違って、今日は いい天気です。",o:["と", "の", "に", "まで"],j:0,p:"Aと 違って = berbeda dengan A."},
+  {m:"bunpou",s:"A「この カレーは からいですね。」\nB「えっ? そうですか。私( )からくないですよ。」",o:["では", "には", "と", "へ"],j:1,p:"Nには = bagi N / menurut N."},
+  {m:"bunpou",s:"A「台所から いいにおい( )しますね。」\nB「クッキーを 焼いているんです。」",o:["で", "に", "を", "が"],j:3,p:"においが する = tercium bau."},
+  {m:"bunpou",s:"インターネットを 使えば、( )買い物が できて、便利です。",o:["いつでも", "いつまで", "どこから", "どこにも"],j:0,p:"いつでも = kapan saja."},
+  {m:"bunpou",s:"明日から 三日間 京都へ 行く 予定だが、泊まる ホテルが ( )決まって いない。",o:["もう", "まだ", "そろそろ", "もうすぐ"],j:1,p:"まだ + bentuk negatif = belum."},
+  {m:"bunpou",s:"田中「森さん、先週は かぜで お休みでしたね。具合は どうですか。」\n森「はい、( )元気に なりました。」",o:["よく", "あまり", "すっかり", "かならず"],j:2,p:"すっかり = sepenuhnya, sudah benar-benar."},
+  {m:"bunpou",s:"この 神社の 祭りは、長い間 村の人たち( )続けられている。",o:["から", "より", "によって", "について"],j:2,p:"Nによって + bentuk pasif = oleh N."},
+  {m:"bunpou",s:"入学式の 間、子どもたちは 先生の 話を ( )聞いて いました。",o:["熱心", "熱心な", "熱心で", "熱心に"],j:3,p:"Kata sifat な + に + kata kerja: 熱心に 聞く = mendengarkan dengan tekun."},
+  {m:"bunpou",s:"(駅で)\n客「あのう、この さいふが 落ちて( )。」\n駅員「ありがとうございます。どこに ありましたか。」\n客「トイレの 前です。」",o:["いました", "しました", "みました", "おきました"],j:0,p:"Vて いる = keadaan berlangsung. 落ちて いました = tergeletak / terjatuh."},
+  {m:"bunpou",s:"私は 朝は いつも バナナしか( )。",o:["食べます", "食べません", "食べることが できます", "食べる かもしれません"],j:1,p:"しか + bentuk negatif = hanya. 食べません."},
+  {m:"bunpou",s:"山下「森さんの たんじょうびに 何を あげましょうか。」\n田中「花は どうですか。」\n山下「いいですね。森さんは 花が 好きだから、きっと( )。」",o:["よろこぶそうです", "よろこんだんです", "よろこぶでしょう", "よろこんだようです"],j:2,p:"きっと 〜でしょう = pasti / kemungkinan besar (dugaan)."},
+  {m:"bunpou",s:"(駅で)\nA「飲み物が ほしいので、急いで 買ってきますね。」\nB「わかりました。出発まで 時間は ありますから、( )よ。」",o:["急がなくなります", "急がなければなりません", "急いだほうが いいです", "急がなくても いいです"],j:3,p:"Vなくても いい = tidak perlu V. Waktu berangkat masih lama."},
+  {m:"susun",s:"中川「山下さん、駅から ホテルまで 行き方が わかりますか。」\n山下「いいえ、わかりません。＿＿ ＿＿ ★ ＿＿ に 聞きましょう。」",o:["で", "だれ", "駅", "か"],j:1,p:"Urutan benar: 駅 で だれ か に 聞きましょう. Posisi ketiga (★) diisi だれ."},
+  {m:"susun",s:"最近、仕事が いそがしくて、＿＿ ＿＿ ★ ＿＿ 日が 多い。",o:["帰る", "なる", "遅く", "のが"],j:2,p:"Urutan benar: 帰る のが 遅く なる 日が 多い. Posisi ketiga (★) diisi 遅く."},
+  {m:"susun",s:"明日は 朝早く 出かけない ＿＿ ＿＿ ★ ＿＿ かどうか 心配です。",o:["が", "と", "早起きできる", "いけないのです"],j:0,p:"Urutan benar: と いけないのです が 早起きできる かどうか. Posisi ketiga (★) diisi が."},
+  {m:"susun",s:"きのう パーティーで 丸い ＿＿ ＿＿ ★ ＿＿ くだものを 食べました。",o:["あまい", "の", "赤くて", "形"],j:2,p:"Urutan benar: 丸い 形 の 赤くて あまい くだもの. Posisi ketiga (★) diisi 赤くて."}
+  ]}
+ ]},
+ {id:"2018",judul:"N4 \u00b7 2018",bagian:[
+ {id:'kosakata',nama:'Mojigoi (文字・語彙)',menit:25,soal:[
+  {m:"baca",s:"きょうは とても 【楽しかった】ですね。",o:["いそがしかった", "すずしかった", "たのしかった", "かなしかった"],j:2,p:"楽しい = たのしい (menyenangkan)."},
+  {m:"baca",s:"わたしは この 【味】が すきです。",o:["かたち", "いろ", "におい", "あじ"],j:3,p:"味 = あじ (rasa). 形 かたち = bentuk, 色 いろ = warna, 匂い におい = bau."},
+  {m:"baca",s:"やさいを 【切って】 ください。",o:["とって", "きって", "あらって", "もって"],j:1,p:"切る = きる (memotong). 切って = きって."},
+  {m:"baca",s:"ずっと まどから 【雲】を 見て いました。",o:["ほし", "ゆき", "くも", "そら"],j:2,p:"雲 = くも (awan)."},
+  {m:"baca",s:"この 電車は 【急行】ですよ。",o:["きゅこ", "きゅこう", "きゅうこ", "きゅうこう"],j:3,p:"急行 = きゅうこう (kereta cepat). Ada dua vokal panjang."},
+  {m:"baca",s:"これは 【写さないで】 ください。",o:["おさないで", "うつさないで", "けさないで", "おとさないで"],j:1,p:"写す = うつす (memotret / menyalin)."},
+  {m:"baca",s:"その いけんには 【反対】です。",o:["はんたい", "ほんたい", "はんだい", "ほんだい"],j:0,p:"反対 = はんたい (menentang)."},
+  {m:"tulis",s:"【くろい】 くつしたが ほしいです。",o:["白い", "黒い", "赤い", "青い"],j:1,p:"くろい = 黒い (hitam)."},
+  {m:"pilih",s:"さとうさんが けがを したと 聞いて、みんなが ( ) して います。",o:["しんぱい", "けいけん", "しつれい", "おじぎ"],j:0,p:"しんぱいする (心配) = khawatir."},
+  {m:"pilih",s:"わたしには しょうらい かしゅに なるという ( )が あります。",o:["けしき", "ゆめ", "おもいで", "せわ"],j:1,p:"ゆめ (夢) = impian."},
+  {m:"pilih",s:"リーさんも こんどの パーティーに ( ) 来て くださいね。",o:["ひじょうに", "ぜひ", "じゅうぶん", "いつも"],j:1,p:"ぜひ = pasti / harus (ajakan kuat)."},
+  {m:"pilih",s:"これから きかいの つかいかたを ( )しますから、よく 聞いて ください。",o:["じゅんび", "りよう", "せつめい", "せいさん"],j:2,p:"せつめい = penjelasan."},
+  {m:"pilih",s:"わたしの むすこは 1年で 5( )くらい せが 高く なりました。",o:["グラム", "ばん", "けん", "センチ"],j:3,p:"センチ = cm. Satuan untuk tinggi badan."},
+  {m:"pilih",s:"お店で 3だいの パソコンを ( )、いちばん かるい パソコンを えらびました。",o:["かたづけて", "かぞえて", "くらべて", "はらって"],j:2,p:"くらべる = membandingkan."},
+  {m:"pilih",s:"へやの かぎを さがして いますが、まだ( )。",o:["みつかりません", "つかまえません", "しりません", "さわりません"],j:0,p:"みつかる = ditemukan. まだ みつかりません = belum ketemu."},
+  {m:"sinonim",s:"おとうとは あの きっさてんで アルバイトを して います。",o:["おとうとは あの きっさてんで まって います。", "おとうとは あの きっさてんで はたらいて います。", "おとうとは あの きっさてんで コーヒーを 飲んで います。", "おとうとは あの きっさてんで 友だちと あそんで います。"],j:1,p:"アルバイトを する = bekerja paruh waktu = はたらく."},
+  {m:"sinonim",s:"わたしは すいえいが すきです。",o:["わたしは はしるのが すきです。", "わたしは およぐのが すきです。", "わたしは ごはんを 食べるのが すきです。", "わたしは 本を 読むのが すきです。"],j:1,p:"すいえい (水泳) = renang = およぐ."},
+  {m:"sinonim",s:"それを 聞いて びっくりしました。",o:["それを 聞いて わらいました。", "それを 聞いて こまりました。", "それを 聞いて おこりました。", "それを 聞いて おどろきました。"],j:3,p:"びっくりする = terkejut = おどろく."},
+  {m:"sinonim",s:"あの 人は うつくしいですね。",o:["あの 人は きれいですね。", "あの 人は 元気ですね。", "あの 人は おもしろいですね。", "あの 人は わかいですね。"],j:0,p:"うつくしい = indah / cantik = きれい."},
+  {m:"pakai",s:"【さいきん】",o:["さいきん りょうりが できたので、いっしょに 食べましょう。", "さいきん しゅくだいを 出して ください。", "きむらさんは さいきん けっこんした そうです。", "さいきん 電車が 来ますから、いそいで えきに 行きましょう。"],j:2,p:"さいきん = akhir-akhir ini / belum lama ini."},
+  {m:"pakai",s:"【おと】",o:["ラジオの おとが 大きいので、もう 少し 小さく して ください。", "日本語の おとが じょうずに なりたいので、毎日 たくさん 話します。", "店の 人に 大きな おとで 名前を よばれました。", "すずきさんが ギターで ゆうめいな おとを ひいて くれました。"],j:0,p:"おと = bunyi / suara benda. Suara orang = こえ."},
+  {m:"pakai",s:"【けんがく】",o:["かばんが ほしいので、デパートに 行って けんがくします。", "わからない かんじは じしょで けんがくして ください。", "先生や 友だちと こうじょうを けんがくしました。", "まいばん テレビで ニュースを けんがくして います。"],j:2,p:"けんがく (見学) = kunjungan belajar / observasi, mis. ke pabrik."}
+  ]},
+ {id:'bunpou',nama:'Bunpou (文法)',menit:20,soal:[
+  {m:"bunpou",s:"この ロボットは 人( )会話することが できます。",o:["や", "を", "へ", "と"],j:3,p:"Nと 会話する = bercakap-cakap dengan N."},
+  {m:"bunpou",s:"私は 小さいとき よく けがを して、両親( )心配させました。",o:["で", "を", "の", "や"],j:1,p:"Nを 心配させる = membuat N khawatir (kausatif)."},
+  {m:"bunpou",s:"ホテルの 朝ご飯の パンが とても おいしかったので、八つ( )食べました。",o:["も", "に", "が", "で"],j:0,p:"Jumlah + も = sampai sebanyak (menekankan jumlah banyak)."},
+  {m:"bunpou",s:"日本語の じしょは、150年前に 外国人( )作られました。",o:["から", "を", "について", "によって"],j:3,p:"Nによって + pasif = oleh N."},
+  {m:"bunpou",s:"A市の 運動場は ( )使えますが、予約が ひつようです。",o:["だれでも", "だれを", "だれに", "だれが"],j:0,p:"だれでも = siapa pun."},
+  {m:"bunpou",s:"今朝は 駅に 行く バスが ( )来なかったので、タクシーで 行きました。",o:["やっと", "なかなか", "きっと", "いつか"],j:1,p:"なかなか + negatif = lama tidak datang."},
+  {m:"bunpou",s:"山下「南さん、あしたか あさって、カラオケに 行かない?」\n南「ええ、いいね。あしたは 都合が 悪いけど、あさって( )だいじょうぶだよ。」",o:["なのに", "だから", "でも", "なら"],j:3,p:"Nなら = kalau N (kalau lusa, bisa)."},
+  {m:"bunpou",s:"私は ( )間、スーパーで アルバイトを して いました。",o:["夏休みに", "夏休みで", "夏休みの", "夏休み"],j:2,p:"N + の + 間 = selama N. 夏休みの 間."},
+  {m:"bunpou",s:"木村「山田さん、あしたの 午後、サッカーの 練習に 行きますか。」\n山田「ええ、行きます。でも、午前中に 用事が あるので、( )。」",o:["遅れないで ください", "遅れないほうが いいです", "遅れるかもしれません", "遅れては いけません"],j:2,p:"〜かもしれません = mungkin. Karena ada urusan pagi, mungkin terlambat."},
+  {m:"susun",s:"先月まで 花屋が あった ＿＿ ＿＿ ★ ＿＿ おいしいです。",o:["できた", "りんごの ケーキが", "きっさてんは", "場所に"],j:2,p:"Urutan benar: 場所に できた きっさてんは りんごの ケーキが. Posisi ketiga (★) diisi きっさてんは."},
+  {m:"susun",s:"きのうの 夜 家に 帰ってから、かぎを ＿＿ ＿＿ ★ ＿＿ 覚えて いません。",o:["どこ", "置いた", "に", "か"],j:1,p:"Urutan benar: どこ に 置いた か 覚えて いません. Posisi ketiga (★) diisi 置いた."}
+  ]}
+ ]},
+ {"id": "2023-07", "judul": "N4 · 2023-07", "bagian": [{"id": "kosakata", "nama": "Mojigoi (文字・語彙)", "menit": 25, "soal": [{"m": "baca", "s": "わたしの車はあの【白い】のです。", "o": ["しろい", "くろい", "あおい", "あかい"], "j": 0, "p": "白い = しろい (putih)."}, {"m": "baca", "s": "【最近】、とても忙しいです。", "o": ["さいしん", "すいきん", "さいきん", "すいしん"], "j": 2, "p": "最近 = さいきん (akhir-akhir ini)."}, {"m": "baca", "s": "とてもきれいな【色】ですね。", "o": ["いろ", "おと", "とり", "ほし"], "j": 0, "p": "色 = いろ (warna). 音 おと = bunyi, 鳥 とり = burung."}, {"m": "baca", "s": "少しお金が【足りません】でした。", "o": ["あしりません", "たりません", "だりません", "あじりません"], "j": 1, "p": "足りる = たりる (cukup). 足りません = たりません."}, {"m": "baca", "s": "あしたはちょっと【都合】が悪いです。", "o": ["つあい", "つごう", "とごう", "とあい"], "j": 1, "p": "都合 = つごう (kondisi/waktu luang)."}, {"m": "baca", "s": "わたしは8時に【着きました】。", "o": ["ききました", "ひきました", "おきました", "つきました"], "j": 3, "p": "着く = つく (tiba). 着きました = つきました."}, {"m": "baca", "s": "その【糸】をとってください。", "o": ["はり", "しお", "いと", "さら"], "j": 2, "p": "糸 = いと (benang). 針 はり = jarum, 塩 しお = garam."}, {"m": "tulis", "s": "たなかさんは友だちを【まっています】。", "o": ["侍って", "持って", "特って", "待って"], "j": 3, "p": "まつ = 待つ (menunggu). 持つ もつ = membawa/memegang."}, {"m": "tulis", "s": "あそこにいるのはわたしの【あに】です。", "o": ["姉", "兄", "弟", "妹"], "j": 1, "p": "あに = 兄 (kakak laki-laki). 姉 あね = kakak perempuan."}, {"m": "tulis", "s": "あしたは【こうじょう】を見学します。", "o": ["公場", "公湯", "工湯", "工場"], "j": 3, "p": "こうじょう = 工場 (pabrik)."}, {"m": "tulis", "s": "前より少し【よわく】なりました。", "o": ["弱く", "強く", "軽く", "重く"], "j": 0, "p": "よわい = 弱い (lemah). Lawannya 強い つよい."}, {"m": "tulis", "s": "わたしはアルバイトの【けいけん】がありません。", "o": ["径験", "経検", "経験", "径検"], "j": 2, "p": "けいけん = 経験 (pengalaman)."}, {"m": "pilih", "s": "きのうつくったカレーを( )であたためてたべました。", "o": ["レンジ", "エプロン", "ペットボトル", "メニュー"], "j": 0, "p": "レンジ = microwave/oven. Dipakai untuk menghangatkan makanan."}, {"m": "pilih", "s": "どこにりょこうに行くか、クラスのみんなに( )を聞いて、決めました。", "o": ["そうだん", "さんせい", "しつもん", "いけん"], "j": 3, "p": "いけんを 聞く = menanyakan pendapat."}, {"m": "pilih", "s": "先週買ったベッドが今日いえに( )。", "o": ["むかいました", "うごきました", "とどきました", "よりました"], "j": 2, "p": "とどく = sampai/tiba (barang kiriman)."}, {"m": "pilih", "s": "12時を( )ので、ひるやすみにしましょう。", "o": ["わたった", "とおった", "すすんだ", "すぎた"], "j": 3, "p": "時間を すぎる = lewat jam. 12時を すぎた = sudah lewat jam 12."}, {"m": "pilih", "s": "今日は人が少ないので、10こあれば( )です。", "o": ["じゅう", "じゅうぶん", "だいじ", "ひつよう"], "j": 1, "p": "じゅうぶん = cukup."}, {"m": "pilih", "s": "子どものころおとうととけんかしてよく父に( )。", "o": ["たのまれました", "ほめられました", "しかられました", "さそわれました"], "j": 2, "p": "しかる = memarahi. Bentuk pasif しかられる = dimarahi."}, {"m": "pilih", "s": "たくさん買い物をしたので、さいふに500円しか( )いません。", "o": ["ふりこんで", "のこって", "はらって", "ひきだして"], "j": 1, "p": "のこる = tersisa. 500円しか のこって いません = hanya tersisa 500 yen."}, {"m": "pilih", "s": "えさをやったり、さんぽにつれていったり、毎日犬の( )をしています。", "o": ["せわ", "うんどう", "ようい", "しゅうかん"], "j": 0, "p": "せわを する = mengurus/merawat."}, {"m": "sinonim", "s": "このテーブルはよごれていますね。", "o": ["このテーブルはふるいですね。", "このテーブルはきたないですね。", "このテーブルはきれいですね。", "このテーブルはあたらしいですね。"], "j": 1, "p": "よごれている = kotor = きたない."}, {"m": "sinonim", "s": "今日はしょくじをする時間がありませんでした。", "o": ["今日は本をかりる時間がありませんでした。", "今日はごはんをつくる時間がありませんでした。", "今日は本を読む時間がありませんでした。", "今日はごはんを食べる時間がありませんでした。"], "j": 3, "p": "しょくじ = makan = ごはんを食べる."}, {"m": "sinonim", "s": "それはひえていますよ。", "o": ["それはあついですよ。", "それはあまいですよ。", "それはつめたいですよ。", "それはからいですよ。"], "j": 2, "p": "ひえる = menjadi dingin = つめたい."}, {"m": "sinonim", "s": "きそくがたくさんあります。", "o": ["ルールがたくさんあります。", "アイデアがたくさんあります。", "チャンスがたくさんあります。", "アルバイトがたくさんあります。"], "j": 0, "p": "きそく = peraturan = ルール."}, {"m": "pakai", "s": "【ねつ】", "o": ["今日は天気がいいので、外はとてもねつがあります。", "あさからあたまがいたくて、ねつもあります。", "今日はさむいので、ねつがあるものを食べたいです。", "コップはねつがあるので、飲むとき気をつけてください。"], "j": 1, "p": "ねつ = demam (ねつがある = demam). Panas benda = あつい."}, {"m": "pakai", "s": "【わかす】", "o": ["出かけるとき、コートやマフラーでからだをわかします。", "エアコンをつけて、へやをわかします。", "みんなでにくや魚をわかして食べました。", "おゆをわかして、お茶を入れてください。"], "j": 3, "p": "わかす = mendidihkan/memanaskan air."}, {"m": "pakai", "s": "【しょうたい】", "o": ["木村さんをけっこんしきにしょうたいしました。", "ねこをかぞくにしょうたいしました。", "すずしいかぜをへやにしょうたいしました。", "本に書いてあったことをレポートにしょうたいしました。"], "j": 0, "p": "しょうたい (招待) = mengundang."}, {"m": "pakai", "s": "【やむ】", "o": ["としょかんがもうやんでいて、本がかりられませんでした。", "かいぎがやんだら、わたしにしらせてください。", "雨はおひるごろにやんで、今ははれています。", "なつやすみがやんだら、すぐにテストがあります。"], "j": 2, "p": "やむ = berhenti (hujan, angin, salju). Rapat/libur tidak pakai やむ."}]}, {"id": "bunpou", "nama": "Bunpou (文法)", "menit": 20, "soal": [{"m": "bunpou", "s": "わたしはよく仕事( )飛行機に乗ります。", "o": ["と", "で", "が", "を"], "j": 1, "p": "で = tujuan/alasan. 仕事で = karena urusan kerja."}, {"m": "bunpou", "s": "今朝、いなかにいる母( )荷物がとどきました。", "o": ["で", "と", "を", "から"], "j": 3, "p": "Dari siapa: 母から (dari ibu)."}, {"m": "bunpou", "s": "（教室で）先生「じゃあ、一人( )じこしょうかいをしてください。」", "o": ["など", "ずつ", "しか", "も"], "j": 1, "p": "一人ずつ = satu per satu."}, {"m": "bunpou", "s": "「え、1週間に3回( )食べるんですか。大好きなんですね。」", "o": ["も", "で", "を", "が"], "j": 0, "p": "数 + も = sampai sebanyak itu (jumlah dirasa banyak)."}, {"m": "bunpou", "s": "いっしょうけんめい勉強して、( )外国の大学に行きたいです。", "o": ["すっかり", "たぶん", "やっと", "いつか"], "j": 3, "p": "いつか = suatu hari nanti."}, {"m": "bunpou", "s": "青木「林さんはいつも会社まで( )行っていますか。」林「バスと地下鉄で行っています。」", "o": ["どれを", "どこに", "どうやって", "どのぐらい"], "j": 2, "p": "どうやって = dengan cara apa."}, {"m": "bunpou", "s": "毎日じゅぎょうは( )ごろ終わります。", "o": ["3時", "3時に", "3時間", "3時間に"], "j": 0, "p": "ごろ dipakai dengan waktu jam: 3時ごろ."}, {"m": "bunpou", "s": "庭のさくらは去年より( )さきました。", "o": ["早く", "早い", "早くて", "早かった"], "j": 0, "p": "Kata sifat-い + さきました: 早く (bentuk adverbia)."}, {"m": "bunpou", "s": "わたしは本当に虫がきらいで、( )いやです。", "o": ["見るし", "見るのに", "見るなら", "見るのも"], "j": 3, "p": "V + のも いやです = bahkan melihatnya pun tidak suka."}, {"m": "bunpou", "s": "れいぞうこから変な音が( )。こしょうしたのかもしれない。", "o": ["いる", "ある", "する", "聞く"], "j": 2, "p": "音が する = ada bunyi."}, {"m": "bunpou", "s": "花が好きなそぼのへやには、いつもいろいろな花が( )。", "o": ["かざらせます", "かざります", "かざっておきます", "かざられています"], "j": 3, "p": "Pasif keadaan: かざられている = (bunga) dipajang."}, {"m": "bunpou", "s": "アン「今年は日本でアルバイトをするので、( )。」", "o": ["帰っていません", "帰られないといけません", "帰らないことにしました", "帰ったことがあります"], "j": 2, "p": "V-ない + ことにする = memutuskan untuk tidak."}, {"m": "bunpou", "s": "姉「じゃあ、トマトを( )？」弟「うん、わかった。」", "o": ["切ってある", "切ってもらえる", "切ってもいい", "切ったほうがいい"], "j": 1, "p": "V-てもらえる？ = bisa tolong (kamu) ...? Permintaan."}, {"m": "susun", "s": "今日は、一年で ＿＿ ＿＿ ★ ＿＿ です。", "o": ["日", "が", "夜", "最も長い"], "j": 3, "p": "Urutan: 夜 が 最も長い 日. Posisi ★ (ketiga) = 最も長い."}, {"m": "susun", "s": "私は、日本に ＿＿ ＿＿ ★ ＿＿ 写真をたくさんとりたいです。", "o": ["いろいろな町へ", "行って", "間に", "いる"], "j": 0, "p": "Urutan: いる 間に いろいろな町へ 行って. ★ = いろいろな町へ."}, {"m": "susun", "s": "＿＿ ＿＿ ★ ＿＿ 、私は小さいとき、この絵本が大好きだったそうだ。", "o": ["によると", "話", "母", "の"], "j": 1, "p": "Urutan: 母 の 話 によると. ★ = 話."}, {"m": "susun", "s": "今日、学校に木村さんは明るい青色のシャツを着て来た。＿＿ ＿＿ ★ ＿＿ のシャツがほしい。", "o": ["あんな色", "木村さんが", "着ていた", "私も"], "j": 2, "p": "Urutan: 私も 木村さんが 着ていた あんな色. ★ = 着ていた."}]}]},
+ {"id": "2024-07", "judul": "N4 · 2024-07", "bagian": [{"id": "kosakata", "nama": "Mojigoi (文字・語彙)", "menit": 25, "soal": [{"m": "baca", "s": "ちょっと【待って】ください。", "o": ["さわって", "のこって", "たって", "まって"], "j": 3, "p": "待つ = まつ. 待って = まって (tunggu)."}, {"m": "baca", "s": "そこの【薬】をとってください。", "o": ["しお", "いと", "くすり", "ふくろ"], "j": 2, "p": "薬 = くすり (obat)."}, {"m": "baca", "s": "もう少し【早い】ほうがいいです。", "o": ["ながい", "おそい", "はやい", "みじかい"], "j": 2, "p": "早い = はやい (cepat/awal)."}, {"m": "baca", "s": "きれいな【海】ですね。", "o": ["そら", "うみ", "ほし", "とり"], "j": 1, "p": "海 = うみ (laut). 空 そら = langit."}, {"m": "baca", "s": "とうきょうに【一度】行ったことがあります。", "o": ["いっか", "いっかい", "いちどう", "いちど"], "j": 3, "p": "一度 = いちど (satu kali)."}, {"m": "baca", "s": "あとで【教えて】ください。", "o": ["かぞえて", "おしえて", "かんがえて", "こたえて"], "j": 1, "p": "教える = おしえる (mengajar/memberi tahu)."}, {"m": "baca", "s": "けさは天気【予報】を見ませんでした。", "o": ["よほう", "ようほう", "ようぼう", "よぼう"], "j": 0, "p": "予報 = よほう (prakiraan). Vokal pendek."}, {"m": "tulis", "s": "このへやは【あつい】ですね。", "o": ["寒い", "暑い", "明い", "暗い"], "j": 1, "p": "あつい (cuaca/ruangan) = 暑い. 寒い さむい = dingin."}, {"m": "tulis", "s": "ロボットがこわれて【うごかなく】なった。", "o": ["動かなく", "働かなく", "助かなく", "勤かなく"], "j": 0, "p": "うごく = 動く (bergerak). 働く はたらく = bekerja."}, {"m": "tulis", "s": "100グラム【いか】ならだいじょうぶです。", "o": ["意上", "以上", "意下", "以下"], "j": 3, "p": "いか = 以下 (di bawah/sama dengan). 以上 いじょう = di atas."}, {"m": "tulis", "s": "どんな【おと】でしたか。", "o": ["音", "色", "声", "味"], "j": 0, "p": "おと = 音 (bunyi)."}, {"m": "tulis", "s": "このまちは【こうつう】がふべんです。", "o": ["交道", "公通", "交通", "公道"], "j": 2, "p": "こうつう = 交通 (lalu lintas/transportasi)."}, {"m": "pilih", "s": "なくしたかぎを( )けど、どこにもないんです。", "o": ["しらべた", "さがした", "みつけた", "あつめた"], "j": 1, "p": "さがす = mencari. さがしたけど ない = sudah dicari tapi tidak ada."}, {"m": "pilih", "s": "父は( )のでわたしがべんきょうをしないときは、いつもおこります。", "o": ["にがい", "きびしい", "はずかしい", "めずらしい"], "j": 1, "p": "きびしい = tegas/keras."}, {"m": "pilih", "s": "外国に行くときはパスポートが( )です。", "o": ["ひつよう", "あんぜん", "じゅうぶん", "ていねい"], "j": 0, "p": "ひつよう = perlu/dibutuhkan."}, {"m": "pilih", "s": "このまんがは、わたしの国でもわかい人に( )があります。", "o": ["きぶん", "しゅみ", "きょうみ", "にんき"], "j": 3, "p": "にんきが ある = populer."}, {"m": "pilih", "s": "ふうとうが小さいので、しりょうのかみは半分に( )いれてください。", "o": ["わって", "かえて", "おって", "こわして"], "j": 2, "p": "かみを おる = melipat kertas."}, {"m": "pilih", "s": "このレストランはりょうりの( )が多いので、いろいろたべられます。", "o": ["ぎじゅつ", "かんけい", "しゅるい", "けいけん"], "j": 2, "p": "しゅるい = jenis/macam."}, {"m": "pilih", "s": "サッカーをしたいのに、一人( )、できません。", "o": ["くらべなくて", "すぎなくて", "つづかなくて", "たりなくて"], "j": 3, "p": "人が たりない = orangnya kurang."}, {"m": "pilih", "s": "としょかんでさわいでいる子どもたちを( )しました。", "o": ["ちゅうい", "こうじ", "じゅんび", "そうだん"], "j": 0, "p": "ちゅういする = menegur/memperingatkan."}, {"m": "sinonim", "s": "いつぬすまれたんですか。", "o": ["いつわたされたんですか。", "いつおされたんですか。", "いつよばれたんですか。", "いつとられたんですか。"], "j": 3, "p": "ぬすまれる = dicuri = とられる."}, {"m": "sinonim", "s": "じょせいは一人もいませんでした。", "o": ["おとこのひとは一人もいませんでした。", "おんなのひとは一人もいませんでした。", "おとなは一人もいませんでした。", "子どもは一人もいませんでした。"], "j": 1, "p": "じょせい = perempuan = おんなのひと."}, {"m": "sinonim", "s": "おしゃべりはやめてください。", "o": ["話をするのはやめてください。", "しゃしんをとるのはやめてください。", "ものを食べるのはやめてください。", "たばこをすうのはやめてください。"], "j": 0, "p": "おしゃべり = mengobrol = 話をする."}, {"m": "sinonim", "s": "ここではいろいろなものをせいさんしています。", "o": ["ここではいろいろなものをかしています。", "ここではいろいろなものをうっています。", "ここではいろいろなものをつくっています。", "ここではいろいろなものをつかっています。"], "j": 2, "p": "せいさん (生産) = produksi = つくる."}, {"m": "pakai", "s": "【じんこう】", "o": ["日よう日のどうぶつえんはじんこうがとても多いです。", "わたしの会社は大きくて、じんこうがとても多いです。", "このまちは、マンションがたくさんあって、じんこうが多いです。", "わたしのかぞくはじんこうが多くて、いつもにぎやかです。"], "j": 2, "p": "じんこう = jumlah penduduk (kota/negara). Bukan jumlah pengunjung atau karyawan."}, {"m": "pakai", "s": "【こむ】", "o": ["みちがこんでいたので、時間がかかります。", "りょこうのにもつが多くて、かばんがこんでいます。", "いろいろないけんを聞いたので、あたまがこんでいます。", "おかしを食べすぎて、おなかがこんでいます。"], "j": 0, "p": "こむ = padat/macet. みちが こむ = jalan macet."}, {"m": "pakai", "s": "【にげる】", "o": ["かぜがふいて、ぼうしがにげてしまいました。", "けいさつが来ましたが、どろぼうはにげてしまいました。", "コップがたおれて、なかの水がにげてしまいました。", "バスていについたとき、バスはにげてしまいました。"], "j": 1, "p": "にげる = kabur/melarikan diri (orang/hewan)."}, {"m": "pakai", "s": "【ふべん】", "o": ["このスポーツはルールがふべんで、おぼえられません。", "しゅくだいがたくさんありましたから、ふべんです。", "先生の話はせんもんのことばが多くて、ふべんで、わかりにくいです。", "ぎんこうはいえからとおいので、いくのはふべんです。"], "j": 3, "p": "ふべん = tidak praktis/tidak nyaman. Dipakai untuk akses atau fasilitas."}]}, {"id": "bunpou", "nama": "Bunpou (文法)", "menit": 20, "soal": [{"m": "bunpou", "s": "うでにつける時計を「うでどけい」( )いいます。", "o": ["が", "に", "で", "と"], "j": 3, "p": "〜を〜と いいます = menyebut ... dengan ..."}, {"m": "bunpou", "s": "このかばんは軽いから、旅行( )便利です。", "o": ["と", "を", "に", "の"], "j": 2, "p": "Nに 便利です = praktis untuk N."}, {"m": "bunpou", "s": "父はネクタイを30本以上持っていますが、私は2本( )持っていません。", "o": ["が", "ずつ", "しか", "ぐらい"], "j": 2, "p": "しか + negatif = hanya."}, {"m": "bunpou", "s": "きのう読んだ本( )、赤は元気が出る色だそうです。", "o": ["について", "からは", "より", "によると"], "j": 3, "p": "によると 〜そうだ = menurut ..., katanya."}, {"m": "bunpou", "s": "毎週日曜日の朝は、( )10時ごろまで寝ています。", "o": ["だいたい", "だんだん", "なかなか", "ひじょうに"], "j": 0, "p": "だいたい = pada umumnya/kira-kira."}, {"m": "bunpou", "s": "青木「石川さん、きのう( )パーティーにこなかったんですか。」", "o": ["どの", "どうして", "どのぐらい", "どうやって"], "j": 1, "p": "どうして = kenapa."}, {"m": "bunpou", "s": "うちのむすこはいつもそうじ( )ほかのことを始めてしまう。", "o": ["あいだ", "ときに", "のとちゅうで", "のあと"], "j": 2, "p": "のとちゅうで = di tengah-tengah."}, {"m": "bunpou", "s": "山下「チンさんは京都に( )ことがありますか。」", "o": ["行き", "行った", "行こう", "行って"], "j": 1, "p": "V-たことが ある = pernah."}, {"m": "bunpou", "s": "私が山田さんに初めて( )3年前です。", "o": ["会って", "会ってから", "会ったまま", "会ったのは"], "j": 3, "p": "〜のは 3年前です = (hal) ... terjadi 3 tahun lalu."}, {"m": "bunpou", "s": "B「ごめん。あした中に( )しゅくだいがまだ終わっていないから、行けない。」", "o": ["出してはいない", "出さないといけない", "出さなくてもいい", "出さないほうがいい"], "j": 1, "p": "V-ないといけない = harus."}, {"m": "bunpou", "s": "田中さんは花をプレゼントして、かのじょを( )。", "o": ["よろこんだ", "よろこべた", "よろこばせた", "よろこばれた"], "j": 2, "p": "Kausatif: よろこばせる = membuat senang."}, {"m": "bunpou", "s": "西川「遅れてすみません。」中田「いいえ、私も今( )。」", "o": ["来たところです", "来るところです", "来ていました", "来ています"], "j": 0, "p": "V-たところ = baru saja ... (baru sampai)."}, {"m": "bunpou", "s": "（レストランで）木村「私はカレーに( )。」", "o": ["する", "いい", "ください", "食べよう"], "j": 0, "p": "Nに する = memutuskan memilih N."}, {"m": "susun", "s": "ともだちに ＿＿ ＿＿ ★ ＿＿ のに、家に忘れてきてしまった。", "o": ["借りた", "と思っていた", "返そう", "本を"], "j": 2, "p": "Urutan: 借りた 本を 返そう と思っていた. ★ = 返そう."}, {"m": "susun", "s": "電車が遅れて、コンサートが始まる ＿＿ ＿＿ ★ ＿＿ が、間に合った。", "o": ["までに", "かどうか", "心配した", "会場に着く"], "j": 1, "p": "Urutan: までに 会場に着く かどうか 心配した. ★ = かどうか."}, {"m": "susun", "s": "最近、弟は、私が ＿＿ ＿＿ ★ ＿＿ なりました。", "o": ["ように", "アニメに", "きょうみをもつ", "見ている"], "j": 2, "p": "Urutan: 見ている アニメに きょうみをもつ ように. ★ = きょうみをもつ."}]}]}
+];
 
 /* ---------- STATE ---------- */
 var jl=$('jl'),isi=$('jl-isi');
-var tampil='menu',sesi=null,timer=null;
+var tampil='menu',sesi=null,timer=null,thn=null;
 
 function tanya(pesan,labelYa,fn){
   var o=el('div','dlgj'),k=el('div'),bt=el('div','bt');
@@ -5040,13 +5219,15 @@ function sisaDetik(){return Math.max(0,Math.ceil(sesi.batas-(Date.now()-sesi.t0)
 function semuaBunpou(){var o=[];PAPER.forEach(function(p){p.bagian.forEach(function(b){if(b.id==='bunpou')o=o.concat(b.soal)})});return o}
 
 function isiStem(w,s){
-  s.split(/(【[^】]*】|★)/g).forEach(function(p){
+  s.split(/(【[^】]*】|★|＿+|[(（]\s*[)）])/g).forEach(function(p){
     if(!p)return;
     if(p.charAt(0)==='【')w.appendChild(el('u',null,p.slice(1,-1)));
-    else if(p==='★')w.appendChild(el('span','bintang','★'));
+    else if(p==='★')w.appendChild(el('span','kosong bintang','★'));
+    else if(/^＿+$/.test(p)||/^[(（]\s*[)）]$/.test(p))w.appendChild(el('span','kosong',' '));
     else w.appendChild(document.createTextNode(p));
   });
 }
+function getar(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function catat(i){
   if(!sesi||sesi.dc[i])return;sesi.dc[i]=1;
   var d=(Date.now()-sesi.tS)/1000;
@@ -5062,6 +5243,8 @@ function render(){
   isi.textContent='';
   if(tampil==='menu')vMenu();
   else if(tampil==='pilih')vPilih();
+  else if(tampil==='acakpilih')vAcakPilih();
+  else if(tampil==='tahun')vTahun();
   else if(tampil==='soal')vSoal();
   else if(tampil==='hasil')vHasil();
 }
@@ -5076,6 +5259,7 @@ window.addEventListener('popstate',function(e){
   if(tampil==='menu'){tutupJl();return}
   try{history.pushState({jl:1},'')}catch(x){}
   if(tampil==='soal'){tanya('Keluar dari sesi ini? Hasilnya tidak disimpan.','Keluar',function(){ke('menu')});return}
+  if(tampil==='tahun'){ke('pilih');return}
   ke('menu');
 },true);
 
@@ -5088,13 +5272,11 @@ function vMenu(){
   var m=el('div','menu');
   function kartu(j,s,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,s));k.onclick=fn;m.appendChild(k)}
   kartu('📝 Simulasi JLPT','Soal asli per tahun · ada timer seperti ujian · skor per jenis soal',function(){ke('pilih')});
-  kartu('✏️ Latihan Bunpou',semuaBunpou().length+' soal tata bahasa · acak · langsung ada penjelasan',function(){
-    mulai('lat','Latihan Bunpou',acak(semuaBunpou()),0);
-  });
+  kartu('🎲 Latihan Acak','10 soal acak dari semua paper · batas 10 menit · bunpou atau mojigoi',function(){ke('acakpilih')});
   isi.appendChild(m);
   var r=muat('jlpt_riwayat',[]);
   if(r.length){var l=r[r.length-1];isi.appendChild(el('div','kecil','Terakhir: '+l.jud+' · '+l.skor+' / '+l.total))}
-  isi.appendChild(el('div','kecil','Soal diambil dari paper JLPT N4 lama. Teks hasil scan sudah dikoreksi manual, dan beberapa soal yang terlalu rusak tidak disertakan.'));
+  isi.appendChild(el('div','kecil','Soal diambil dari paper JLPT N4 lama. Teks hasil scan sudah dikoreksi manual, dan beberapa soal yang terlalu rusak tidak disertakan. Paper 2023-07 dan 2024-07 tidak punya kunci resmi: jawabannya dikerjakan AI, jadi kalau ada yang terasa janggal, bisa saja keliru.'));
 }
 function vPilih(){
   var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('menu')};
@@ -5102,16 +5284,30 @@ function vPilih(){
   isi.appendChild(a);
   var m=el('div','menu');
   PAPER.forEach(function(p){
-    p.bagian.forEach(function(bg){
-      var k=el('button','kj');k.type='button';
-      k.appendChild(el('b',null,p.judul+' · '+bg.nama));
-      k.appendChild(el('span',null,bg.soal.length+' soal · '+bg.menit+' menit'));
-      k.onclick=function(){mulai('sim',p.judul+' · '+bg.nama.split(' (')[0],bg.soal,bg.menit)};
-      m.appendChild(k);
-    });
+    var k=el('button','kj');k.type='button';
+    var tot=0;p.bagian.forEach(function(bg){tot+=bg.soal.length});
+    k.appendChild(el('b',null,p.judul));
+    k.appendChild(el('span',null,tot+' soal · '+p.bagian.map(function(bg){return bg.nama.split(' (')[0]}).join(' + ')));
+    k.onclick=function(){thn=p;ke('tahun')};
+    m.appendChild(k);
   });
   isi.appendChild(m);
-  isi.appendChild(el('div','kecil','Timer jalan terus sampai kamu menekan Selesai atau waktu habis.'));
+  isi.appendChild(el('div','kecil','Pilih tahun dulu, lalu pilih Mojigoi atau Bunpou. Semua soal tampil sekaligus (scroll) dengan timer seperti ujian.'));
+}
+function vTahun(){
+  var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('pilih')};
+  a.appendChild(b);a.appendChild(el('b',null,thn.judul));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var m=el('div','menu');
+  thn.bagian.forEach(function(bg){
+    var k=el('button','kj');k.type='button';
+    k.appendChild(el('b',null,bg.nama));
+    k.appendChild(el('span',null,bg.soal.length+' soal · '+bg.menit+' menit'));
+    k.onclick=function(){mulai('sim',thn.judul+' · '+bg.nama.split(' (')[0],bg.soal,bg.menit)};
+    m.appendChild(k);
+  });
+  isi.appendChild(m);
+  isi.appendChild(el('div','kecil','Timer jalan terus sampai kamu menekan Selesai atau waktu habis. Hasil dan penjelasan muncul di akhir.'));
 }
 
 /* ---------- SESI SOAL ---------- */
@@ -5119,7 +5315,7 @@ function mulai(mode,judul,soal,menit){
   if(!soal.length)return;
   sesi={mode:mode,judul:judul,soal:soal,i:0,
     jaw:soal.map(function(){return -1}),
-    urut:soal.map(function(){var a=[0,1,2,3];return mode==='lat'?acak(a):a}),
+    urut:soal.map(function(){var a=[0,1,2,3];return mode==='sim'?a:acak(a)}),
     kunci:soal.map(function(){return false}),
     dc:{},t0:Date.now(),tS:Date.now(),batas:(menit||0)*60};
   ke('soal');
@@ -5131,6 +5327,7 @@ function mulai(mode,judul,soal,menit){
 }
 function benar(i){var s=sesi.soal[i],p=sesi.jaw[i];return p>=0&&sesi.urut[i][p]===s.j}
 function vSoal(){
+  if(sesi.mode==='acak'||sesi.mode==='sim')return vAcak();
   var st=jl.scrollTop;
   var i=sesi.i,s=sesi.soal[i],n=sesi.soal.length,sim=sesi.mode==='sim',u=sesi.urut[i];
   var a=el('div','atas'),x=el('button','tbk','✕');x.type='button';
@@ -5153,7 +5350,7 @@ function vSoal(){
     }
     b.onclick=function(){
       if(sim){sesi.jaw[i]=pos;vSoal()}
-      else if(!sesi.kunci[i]){sesi.jaw[i]=pos;sesi.kunci[i]=true;catat(i);vSoal()}
+      else if(!sesi.kunci[i]){sesi.jaw[i]=pos;sesi.kunci[i]=true;catat(i);getar(orig===s.j?15:[25,50,25]);vSoal()}
     };
     ow.appendChild(b);
   });
@@ -5186,23 +5383,29 @@ function vRe(atas){sesi._baru=true;render();jl.scrollTop=0}
 
 /* ---------- HASIL ---------- */
 function selesai(habis){
+  if(!sesi||sesi.hasil)return;
   stopTimer();
+  jl.querySelectorAll('.dlgj').forEach(function(d){d.remove()});
   var n=sesi.soal.length,ok=0,per={},salah=[];
   sesi.soal.forEach(function(s,i){
     var t=per[s.m]||(per[s.m]={b:0,n:0});t.n++;
     if(benar(i)){ok++;t.b++}else salah.push(i);
   });
   var durasi=Math.round((Date.now()-sesi.t0)/1000);
+  if(sesi.mode!=='lat'){try{window.catatModul&&window.catatModul('📝 JLPT N4',durasi,60*sesi.soal.length)}catch(e){}}
   var stat=muat('jlpt_stat',{});
   Object.keys(per).forEach(function(k){var t=stat[k]||(stat[k]={b:0,n:0});t.b+=per[k].b;t.n+=per[k].n});
   simpan('jlpt_stat',stat);
-  var r=muat('jlpt_riwayat',[]);
-  r.push({t:new Date().toISOString(),jud:sesi.judul,skor:ok,total:n});
-  simpan('jlpt_riwayat',r.slice(-20));
+  if(sesi.mode!=='lat'){
+    var r=muat('jlpt_riwayat',[]);
+    r.push({t:new Date().toISOString(),jud:sesi.judul,skor:ok,total:n});
+    simpan('jlpt_riwayat',r.slice(-20));
+  }
   sesi.hasil={ok:ok,n:n,per:per,salah:salah,durasi:durasi,habis:!!habis};
   ke('hasil');
 }
 function vHasil(){
+  if(sesi.mode==='acak'||sesi.mode==='sim')return vHasilAcak();
   var h=sesi.hasil;
   var a=el('div','atas'),b=el('button','tbk','‹ Menu');b.type='button';b.onclick=function(){ke('menu')};
   a.appendChild(b);a.appendChild(el('b',null,sesi.judul));a.appendChild(el('span','kecil',' '));
@@ -5244,6 +5447,91 @@ function vHasil(){
   var sl=el('button',h.salah.length?'tbk':'utama','Selesai');sl.type='button';
   if(h.salah.length)sl.style.flex='0 0 110px';
   sl.onclick=function(){ke('menu')};nv.appendChild(sl);
+  isi.appendChild(nv);
+}
+
+/* ---------- LATIHAN ACAK ---------- */
+function semuaBagian(id){var o=[];PAPER.forEach(function(p){p.bagian.forEach(function(b){if(b.id===id)o=o.concat(b.soal)})});return o}
+function mulaiAcak(kind){
+  var pool=semuaBagian(kind==='bunpou'?'bunpou':'kosakata');
+  mulai('acak',kind==='bunpou'?'Latihan Acak Bunpou':'Latihan Acak Mojigoi',acak(pool).slice(0,10),10);
+  sesi.kind=kind;
+}
+function vAcakPilih(){
+  var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('menu')};
+  a.appendChild(b);a.appendChild(el('b',null,'🎲 Latihan Acak'));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var m=el('div','menu');
+  function kartu(j,sb,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,sb));k.onclick=fn;m.appendChild(k)}
+  kartu('文法 Latihan Acak Bunpou','10 soal dari '+semuaBagian('bunpou').length+' soal tata bahasa',function(){mulaiAcak('bunpou')});
+  kartu('文字・語彙 Latihan Acak Mojigoi','10 soal dari '+semuaBagian('kosakata').length+' soal kanji & kosakata',function(){mulaiAcak('kosakata')});
+  isi.appendChild(m);
+  isi.appendChild(el('div','kecil','Soal diambil acak dari semua paper. Semua soal tampil sekaligus (scroll), waktu 10 menit. Penjelasan muncul setelah kamu menekan Selesai.'));
+}
+function vAcak(){
+  var n=sesi.soal.length;
+  var a=el('div','atas lengket'),x=el('button','tbk','✕');x.type='button';
+  x.onclick=function(){tanya('Keluar dari sesi ini? Hasilnya tidak disimpan.','Keluar',function(){ke('menu')})};
+  var done=sesi.jaw.filter(function(v){return v>=0}).length;
+  var cnt=el('b',null,done+' / '+n+' terjawab');a.appendChild(x);a.appendChild(cnt);
+  var w=el('span','wkt'+(sisaDetik()<=60?' habis':''),fm(sisaDetik()));w.id='jl-wkt';a.appendChild(w);
+  isi.appendChild(a);
+  isi.appendChild(el('div','kecil',sesi.judul));
+  sesi.soal.forEach(function(s,i){
+    var k=el('div','kartuacak');
+    k.appendChild(el('div','kecil',MONDAI[s.m].nama+' · '+MONDAI[s.m].ins));
+    var sw=el('div','stem');isiStem(sw,(i+1)+'. '+s.s);k.appendChild(sw);
+    var ow=el('div','opsi');
+    sesi.urut[i].forEach(function(orig,pos){
+      var b=el('button','op',(pos+1)+'. '+s.o[orig]);b.type='button';
+      if(sesi.jaw[i]===pos)b.classList.add('pilih');
+      b.onclick=function(){
+        sesi.jaw[i]=pos;
+        Array.prototype.forEach.call(ow.children,function(c,ix){c.classList.toggle('pilih',ix===pos)});
+        b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+        cnt.textContent=sesi.jaw.filter(function(v){return v>=0}).length+' / '+n+' terjawab';
+        getar(12);
+      };
+      ow.appendChild(b);
+    });
+    k.appendChild(ow);isi.appendChild(k);
+  });
+  var nv=el('div','nav'),sl=el('button','utama','Selesai');sl.type='button';
+  sl.onclick=function(){
+    var kosong=sesi.jaw.filter(function(v){return v<0}).length;
+    if(kosong)tanya('Masih ada '+kosong+' soal belum dijawab. Selesai sekarang?','Selesai',function(){selesai(false)});
+    else selesai(false);
+  };
+  nv.appendChild(sl);isi.appendChild(nv);
+}
+function vHasilAcak(){
+  var h=sesi.hasil;
+  var a=el('div','atas'),b=el('button','tbk','‹ Menu');b.type='button';b.onclick=function(){ke('menu')};
+  a.appendChild(b);a.appendChild(el('b',null,sesi.judul));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var t=el('div','tengah');
+  t.appendChild(el('div','kecil',h.habis?'Waktu habis':'Selesai'));
+  t.appendChild(el('div','skor',h.ok+' / '+h.n));
+  t.appendChild(el('div','kecil',Math.round(h.ok/h.n*100)+'% benar · waktu '+fm(h.durasi)));
+  isi.appendChild(t);
+  sesi.soal.forEach(function(s,i){
+    var ok=benar(i),k=el('div','kartuacak '+(ok?'ok':'no')),hd=el('div','qh');
+    hd.appendChild(el('span',null,ok?'✅':'❌'));
+    var q=el('div','q');isiStem(q,(i+1)+'. '+s.s);hd.appendChild(q);k.appendChild(hd);
+    var pil=sesi.jaw[i]>=0?sesi.urut[i][sesi.jaw[i]]:-1;
+    s.o.forEach(function(tx,orig){
+      var cls='ro',pre='· ',suf='';
+      if(orig===s.j){cls+=' v';pre='✓ '}
+      else if(orig===pil){cls+=' x';pre='✗ ';suf='  (jawabanmu)'}
+      k.appendChild(el('div',cls,pre+tx+suf));
+    });
+    if(pil<0)k.appendChild(el('div','kecil','Tidak dijawab'));
+    if(s.p){var pg=el('div','peng');pg.appendChild(el('b',null,'💡 Penjelasan'));pg.appendChild(document.createTextNode(s.p));k.appendChild(pg)}
+    isi.appendChild(k);
+  });
+  var nv=el('div','nav');
+  var sim=sesi.mode==='sim',u=el('button','utama',sim?'Ulangi':'Acak lagi');u.type='button';u.onclick=function(){if(sim)mulai('sim',sesi.judul,sesi.soal,sesi.batas/60);else mulaiAcak(sesi.kind)};nv.appendChild(u);
+  var sl=el('button','tbk','Menu');sl.type='button';sl.style.flex='0 0 90px';sl.onclick=function(){ke('menu')};nv.appendChild(sl);
   isi.appendChild(nv);
 }
 
