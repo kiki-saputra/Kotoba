@@ -4975,6 +4975,11 @@ button:not(:disabled):active{transform:none}
 #jl .kj{font:inherit;color:var(--teks);text-align:left;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
 #jl .kj b{font-size:17px}
 #jl .kj span{color:var(--redup);font-size:13px}
+#jl .brs{display:flex;align-items:stretch;gap:6px}
+#jl .brs>.kj{flex:1;min-width:0}
+#jl .brs .gsr{flex:none;font:inherit;font-size:18px;color:var(--redup);background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:0 13px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#jl .brs.diseret{opacity:.6;outline:2px solid var(--a);border-radius:16px}
+#jl .brs .pdh{flex:none;font:inherit;font-size:17px;color:var(--redup);background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:0 12px;cursor:pointer}
 #jl .bar{height:5px;border-radius:3px;background:var(--kartu2);overflow:hidden}
 #jl .bar i{display:block;height:100%;background:var(--a)}
 #jl .wkt{font-weight:800;font-variant-numeric:tabular-nums}
@@ -5088,10 +5093,15 @@ function ambilBerkas(n){
 }
 function paperSaya(){var a=muat(KUNCI_SAYA,[]);return Array.isArray(a)?a:[]}
 function simpanSaya(a){try{localStorage.setItem(KUNCI_SAYA,JSON.stringify(a));return true}catch(e){return false}}
+function levelGanti(){var o=muat('jlpt_level_ganti',{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}
 function susunPaper(){
-  var saya=paperSaya(),ids=Object.create(null);
+  var saya=paperSaya(),ids=Object.create(null),gt=levelGanti();
   saya.forEach(function(p){ids[p.id]=1});
-  PAPER=PAPER_BAWAAN.filter(function(p){return !ids[p.id]}).concat(saya);
+  PAPER=PAPER_BAWAAN.filter(function(p){return !ids[p.id]}).concat(saya).map(function(p){
+    var v=gt[p.id];
+    if((v==='N3'||v==='N4')&&p.judul.slice(0,2)!==v)return Object.assign({},p,{judul:v+p.judul.slice(2),_asal:p.judul.slice(0,2)});
+    return p;
+  });
 }
 var janjiPaper=null;
 function muatPaper(){
@@ -5166,7 +5176,12 @@ function hapusSaya(id){
 var jl=$('jl'),isi=$('jl-isi');
 var tampil='menu',sesi=null,timer=null,thn=null;
 var lv=muat('jlpt_lv','N4');if(lv!=='N3'&&lv!=='N4')lv='N4';
-function PP(){return PAPER.filter(function(p){return p.judul.indexOf(lv)===0}).sort(function(a,b){return a.judul<b.judul?-1:a.judul>b.judul?1:0})}
+function kunciUrut(){return 'jlpt_urut_'+lv}
+function PP(){
+  var u=muat(kunciUrut(),[]);if(!Array.isArray(u))u=[];
+  function idx(p){var i=u.indexOf(p.id);return i<0?1e9:i}
+  return PAPER.filter(function(p){return p.judul.indexOf(lv)===0}).sort(function(a,b){var d=idx(a)-idx(b);if(d)return d;return a.judul<b.judul?-1:a.judul>b.judul?1:0})
+}
 
 function tanya(pesan,labelYa,fn){
   var o=el('div','dlgj'),k=el('div'),bt=el('div','bt');
@@ -5286,8 +5301,9 @@ function vMenu(){
     isi.appendChild(el('div','kecil','Paper impor kamu:'));
     saya.forEach(function(p){
       var n=0;p.bagian.forEach(function(bg){n+=bg.soal.length});
+      var pe=PAPER.filter(function(x){return x.id===p.id})[0]||p;
       var r=el('div');r.style.cssText='display:flex;align-items:center;gap:8px;margin:4px 0';
-      var t=el('span','kecil',p.judul+' · '+n+' soal');t.style.flex='1';
+      var t=el('span','kecil',pe.judul+' · '+n+' soal');t.style.flex='1';
       var h=el('button','tbk','✕');h.type='button';h.setAttribute('aria-label','Hapus '+p.judul);
       h.onclick=function(){tanya('Hapus paper impor '+p.judul+'?','Hapus',function(){hapusSaya(p.id)})};
       r.appendChild(t);r.appendChild(h);isi.appendChild(r);
@@ -5297,21 +5313,82 @@ function vMenu(){
   if(r.length){var l=r[r.length-1];isi.appendChild(el('div','kecil','Terakhir: '+l.jud+' · '+l.skor+' / '+l.total))}
   isi.appendChild(el('div','kecil','Soal diambil dari paper JLPT '+lv+' lama. Teks hasil scan sudah dikoreksi manual, dan beberapa soal yang terlalu rusak tidak disertakan. Paper N4 2023-07 dan 2024-07 serta paper N3 tidak punya kunci resmi: jawabannya dikerjakan AI, jadi kalau ada yang terasa janggal, bisa saja keliru.'));
 }
+function simpanUrut(wadah){
+  simpan(kunciUrut(),[].slice.call(wadah.children).map(function(x){return x.dataset.id}));
+}
+function mulaiGeserPaper(e,baris,wadah){
+  e.preventDefault();
+  baris.classList.add('diseret');
+  function gerak(ev){
+    var lain=[].slice.call(wadah.children).filter(function(x){return x!==baris});
+    var sesudah=lain.find(function(x){var k=x.getBoundingClientRect();return ev.clientY<k.top+k.height/2});
+    if(sesudah){if(baris.nextElementSibling!==sesudah)wadah.insertBefore(baris,sesudah)}
+    else if(wadah.lastElementChild!==baris)wadah.appendChild(baris);
+    if(ev.clientY<80)jl.scrollTop-=12;
+    else if(ev.clientY>window.innerHeight-80)jl.scrollTop+=12;
+  }
+  function selesai(){
+    document.removeEventListener('pointermove',gerak);
+    document.removeEventListener('pointerup',selesai);
+    document.removeEventListener('pointercancel',selesai);
+    baris.classList.remove('diseret');
+    simpanUrut(wadah);
+  }
+  document.addEventListener('pointermove',gerak);
+  document.addEventListener('pointerup',selesai);
+  document.addEventListener('pointercancel',selesai);
+}
+var infoPilih=null;
+function pindahLevel(p){
+  var asal=p._asal||p.judul.slice(0,2),tj=p.judul.slice(0,2)==='N4'?'N3':'N4',gt=levelGanti();
+  if(tj===asal)delete gt[p.id];else gt[p.id]=tj;
+  simpan('jlpt_level_ganti',gt);
+  susunPaper();
+  infoPilih={t:'✓ '+p.judul+' dipindahkan ke '+tj+'.',lv:tj};
+  ke('pilih');
+}
 function vPilih(){
   var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('menu')};
   a.appendChild(b);a.appendChild(el('b',null,'Simulasi JLPT'));a.appendChild(el('span','kecil',' '));
   isi.appendChild(a);
+  if(infoPilih){
+    isi.appendChild(el('div','kecil',infoPilih.t));
+    var lh=el('button','tbk','Lihat daftar '+infoPilih.lv);lh.type='button';
+    lh.onclick=(function(x){return function(){lv=x;simpan('jlpt_lv',x);ke('pilih')}})(infoPilih.lv);
+    isi.appendChild(lh);infoPilih=null;
+  }
   var m=el('div','menu');
   PP().forEach(function(p){
+    var r=el('div','brs');r.dataset.id=p.id;
+    var h=el('button','gsr','≡');h.type='button';
+    h.setAttribute('aria-label','Geser untuk mengubah urutan '+p.judul);
+    h.addEventListener('pointerdown',function(e){mulaiGeserPaper(e,r,m)});
+    h.addEventListener('keydown',function(e){
+      var d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!d)return;
+      e.preventDefault();
+      var t=d<0?r.previousElementSibling:r.nextElementSibling;if(!t)return;
+      if(d<0)m.insertBefore(r,t);else m.insertBefore(t,r);
+      simpanUrut(m);h.focus();
+    });
     var k=el('button','kj');k.type='button';
     var tot=0;p.bagian.forEach(function(bg){tot+=bg.soal.length});
     k.appendChild(el('b',null,p.judul));
-    k.appendChild(el('span',null,tot+' soal · '+p.bagian.map(function(bg){return bg.nama.split(' (')[0]}).join(' + ')));
+    k.appendChild(el('span',null,tot+' soal · '+p.bagian.map(function(bg){return bg.nama.split(' (')[0]}).join(' + ')+(p._asal?' · asalnya '+p._asal:'')));
     k.onclick=function(){thn=p;ke('tahun')};
-    m.appendChild(k);
+    var tj=p.judul.slice(0,2)==='N4'?'N3':'N4';
+    var pb=el('button','pdh','📂');pb.type='button';
+    pb.setAttribute('aria-label','Pindahkan '+p.judul+' ke '+tj);
+    pb.onclick=function(){tanya('Pindahkan "'+p.judul+'" ke '+tj+'? Soalnya tidak berubah, hanya masuk ke daftar '+tj+'.','Pindahkan',function(){pindahLevel(p)})};
+    r.appendChild(h);r.appendChild(k);r.appendChild(pb);m.appendChild(r);
   });
   isi.appendChild(m);
-  isi.appendChild(el('div','kecil','Pilih tahun dulu, lalu pilih Mojigoi atau Bunpou. Semua soal tampil sekaligus (scroll) dengan timer seperti ujian.'));
+  isi.appendChild(el('div','kecil','Pilih tahun dulu, lalu pilih Mojigoi atau Bunpou. Semua soal tampil sekaligus (scroll) dengan timer seperti ujian. Tahan ≡ lalu geser untuk mengubah urutan. Tombol 📂 memindahkan paper ke level lain kalau salah kelompok.'));
+  var u=muat(kunciUrut(),[]);
+  if(Array.isArray(u)&&u.length){
+    var rs=el('button','tbk','↺ Kembalikan urutan awal');rs.type='button';
+    rs.onclick=function(){simpan(kunciUrut(),[]);ke('pilih')};
+    isi.appendChild(rs);
+  }
 }
 function vTahun(){
   var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('pilih')};
