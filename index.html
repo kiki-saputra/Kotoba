@@ -4898,6 +4898,368 @@ button:not(:disabled):active{transform:scale(.97)}
 button:not(:disabled):active{transform:none}
 }
 </style>
+<!-- ===== JLPT N4: Simulasi JLPT + Latihan Bunpou (blok mandiri) ===== -->
+<style>
+#btn-jlpt{margin:0;text-align:left;font:inherit;color:var(--teks);justify-content:flex-start;width:100%;box-sizing:border-box}
+#jl{position:fixed;inset:0;z-index:999;background:var(--bg);color:var(--teks);overflow-y:auto;padding:16px;box-sizing:border-box}
+#jl[hidden]{display:none}
+#jl .isi{max-width:520px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#jl .atas{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#jl .atas b{font-size:17px}
+#jl .kecil{color:var(--redup);font-size:13px}
+#jl .tbk{font:inherit;color:var(--teks);background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:8px 12px;cursor:pointer;min-width:44px}
+#jl .tbk:disabled{opacity:.35}
+#jl .menu{display:flex;flex-direction:column;gap:10px}
+#jl .kj{font:inherit;color:var(--teks);text-align:left;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+#jl .kj b{font-size:17px}
+#jl .kj span{color:var(--redup);font-size:13px}
+#jl .bar{height:5px;border-radius:3px;background:var(--kartu2);overflow:hidden}
+#jl .bar i{display:block;height:100%;background:var(--a)}
+#jl .wkt{font-weight:800;font-variant-numeric:tabular-nums}
+#jl .wkt.habis{color:#f87171}
+#jl .stem{font-size:22px;line-height:1.7;text-align:left;white-space:pre-line;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px}
+#jl .stem u{text-decoration-color:var(--a);text-decoration-thickness:3px;text-underline-offset:5px;color:var(--a2);font-weight:800}
+#jl .stem .bintang{color:var(--a);font-weight:800}
+#jl .opsi{display:flex;flex-direction:column;gap:8px}
+#jl .op{font:inherit;font-size:19px;color:var(--teks);text-align:left;background:var(--kartu);border:2px solid var(--garis);border-radius:14px;padding:13px 14px;cursor:pointer;line-height:1.5}
+#jl .op.pilih{border-color:var(--a)}
+#jl .op.benar{border-color:#4ade80;background:rgba(74,222,128,.12)}
+#jl .op.salah{border-color:#f87171;background:rgba(248,113,113,.12)}
+#jl .op:disabled{opacity:1;cursor:default}
+#jl .nav{display:flex;gap:8px;margin-top:4px;padding-bottom:24px}
+#jl .nav .utama{flex:1;background:var(--a);color:var(--on-a);font:inherit;font-weight:800;border:0;border-radius:14px;padding:15px;font-size:17px;cursor:pointer}
+#jl .nav .utama:disabled{background:var(--kartu2);color:var(--redup)}
+#jl .nav .tbk{flex:0 0 64px;padding:15px 0}
+#jl .peng{text-align:left;background:var(--kartu2);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55}
+#jl .peng b{display:block;margin-bottom:2px}
+#jl .skor{font-size:46px;font-weight:800;color:var(--a)}
+#jl .tengah{text-align:center}
+#jl .brs{display:flex;flex-direction:column;gap:4px;text-align:left}
+#jl .brs .r{display:flex;justify-content:space-between;font-size:14px}
+#jl .salahkartu{text-align:left;background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+#jl .salahkartu .q{white-space:pre-line;font-size:16px}
+#jl .salahkartu .j{font-size:14px}
+#jl .salahkartu .j .x{color:#f87171}
+#jl .salahkartu .j .v{color:#4ade80}
+#jl .dlgj{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+#jl .dlgj>div{background:var(--bg);border:1px solid var(--garis);border-radius:18px;padding:18px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:left}
+#jl .dlgj .bt{display:flex;gap:8px}
+#jl .dlgj .bt button{flex:1;font:inherit;font-weight:800;border-radius:12px;padding:13px;cursor:pointer;border:2px solid var(--a);background:transparent;color:var(--a2)}
+#jl .dlgj .bt .ya{background:var(--a);color:var(--on-a)}
+#jl h3{margin:6px 0 0}
+</style>
+<div id="jl" hidden><div class="isi" id="jl-isi"></div></div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+function acak(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function simpan(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function muat(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}}
+function fm(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60),d=s%60;return (m<10?'0':'')+m+':'+(d<10?'0':'')+d}
+
+/* ---------- DATA SOAL ---------- */
+var MONDAI={
+ baca:{nama:'Cara baca kanji',ins:'Kata bergaris bawah dibaca bagaimana?'},
+ tulis:{nama:'Cara tulis kanji',ins:'Kata hiragana bergaris bawah ditulis bagaimana dalam kanji?'},
+ pilih:{nama:'Pilihan kata',ins:'Pilih kata yang paling tepat untuk mengisi ( ).'},
+ sinonim:{nama:'Kalimat semakna',ins:'Pilih kalimat yang artinya hampir sama.'},
+ pakai:{nama:'Cara pakai kata',ins:'Pilih kalimat dengan pemakaian kata yang paling tepat.'},
+ bunpou:{nama:'Tata bahasa',ins:'Pilih yang paling tepat untuk mengisi ( ).'},
+ susun:{nama:'Susun kalimat (★)',ins:'Susun kata menjadi kalimat. Pilih kata yang menempati posisi ★.'}
+};
+var PAPER=[{id:'2012',judul:'N4 · 2012',bagian:[
+ {id:'kosakata',nama:'Kosakata (文字・語彙)',menit:25,soal:[
+  {m:'baca',s:'くつに 【石】が 入って いました。',o:['いし','すな','くき','えだ'],j:0,p:'石 = いし (batu). 砂 すな = pasir, 茎 くき = batang, 枝 えだ = ranting.'},
+  {m:'baca',s:'にほんで いろいろな 【経験】を しました。',o:['けいけん','けいげん','けけん','けげん'],j:0,p:'経験 = けいけん (pengalaman). Bacaannya けい + けん, bukan げん.'},
+  {m:'baca',s:'【店員】に トイレが どこに あるか 聞きました。',o:['てにん','てんにん','ていん','てんいん'],j:3,p:'店員 = てんいん (pegawai toko). 店 てん + 員 いん.'},
+  {m:'baca',s:'きょうは 【食堂】が こんで いました。',o:['しゅくど','しょくどう','しょくど','しゅくとう'],j:1,p:'食堂 = しょくどう (kantin, ruang makan). 食 dibaca しょく.'},
+  {m:'baca',s:'この まどから 【港】が 見えます。',o:['うみ','みなと','みずうみ','いけ'],j:1,p:'港 = みなと (pelabuhan). 海 うみ = laut, 湖 みずうみ = danau, 池 いけ = kolam.'},
+  {m:'baca',s:'この 【小説】は おもしろかったです。',o:['しょせつ','しょぜつ','しょうせつ','しょうぜつ'],j:2,p:'小説 = しょうせつ (novel). Perhatikan vokal panjang しょう.'},
+  {m:'baca',s:'まいばん 【日記】を 書いて います。',o:['にっき','にちき','にっきい','にちきい'],j:0,p:'日記 = にっき (buku harian). 日 + 記 berubah menjadi にっ- dengan っ kecil.'},
+  {m:'baca',s:'【夕方】、雨が ふりました。',o:['ゆうほう','ゆうがた','ゆほう','ゆがた'],j:1,p:'夕方 = ゆうがた (sore hari).'},
+  {m:'baca',s:'もうすぐ 【秋】ですね。',o:['ふゆ','なつ','はる','あき'],j:3,p:'秋 = あき (musim gugur). 冬 ふゆ, 夏 なつ, 春 はる.'},
+  {m:'tulis',s:'すずきさんは 【あおい】 シャツを きています。',o:['青い','黒い','赤い','白い'],j:0,p:'あおい = 青い (biru). 黒い くろい hitam, 赤い あかい merah, 白い しろい putih.'},
+  {m:'tulis',s:'わたしの いえは えきから 【あるいて】 5分です。',o:['走て','走いて','歩て','歩いて'],j:3,p:'歩く (berjalan kaki), bentuk te: 歩いて. 走 berarti berlari. Catatan: kunci OCR di sumber kurang jelas, jawaban ini ditentukan dari tata bahasanya.'},
+  {m:'tulis',s:'ちかてつが 【べんり】に なりました。',o:['便宜','便理','便立','便利'],j:3,p:'べんり = 便利 (praktis, memudahkan).'},
+  {m:'tulis',s:'とても 【ねむかった】ので、コーヒーを 飲みました。',o:['睡むかった','眠いかった','眠おかった','眠かった'],j:3,p:'眠い (mengantuk), bentuk lampau: 眠かった. Salah satu pilihan salah bentuk, yang lain salah kanji.'},
+  {m:'pilih',s:'けさ せんたくした ふくが まだ ( ) いません。',o:['ひえて','なおって','ぬれて','かわいて'],j:3,p:'かわく = kering. まだ かわいて いません = belum kering. 冷える = dingin, 濡れる = basah.'},
+  {m:'pilih',s:'スミスさんは いつも ( ) べんきょうして います。',o:['だいじに','たいせつに','ねっしんに','まっすぐに'],j:2,p:'ねっしんに = dengan tekun. だいじに/たいせつに = dengan berharga/hati-hati, まっすぐ = lurus.'},
+  {m:'pilih',s:'わたしは にほんの まんがに ( )が あります。',o:['きぶん','きょうみ','こころ','しゅみ'],j:1,p:'〜に きょうみが ある = tertarik pada ~.'},
+  {m:'pilih',s:'わたしは テニスの ( )を よく しりません。',o:['アイディア','ルール','あんない','せつめい'],j:1,p:'ルール = aturan (permainan).'},
+  {m:'pilih',s:'りょこうの にもつは もう ( ) できましたか。',o:['やくそく','りよう','せわ','ようい'],j:3,p:'ようい (用意) できる = sudah siap/tersedia.'},
+  {m:'pilih',s:'おとうとと ( ) して、母に あげる プレゼントを えらびました。',o:['さんせい','あいさつ','そうだん','けんか'],j:2,p:'そうだん する = berdiskusi/berkonsultasi.'},
+  {m:'pilih',s:'この にもつを あそこに ( ) ください。',o:['はこんで','つたえて','ひろって','むかえて'],j:0,p:'はこぶ = membawa/mengangkut barang.'},
+  {m:'pilih',s:'この きかいは つかいかたを まちがえると とても ( )です。',o:['けっこう','きけん','じゆう','あんぜん'],j:1,p:'きけん = berbahaya. あんぜん = aman (kebalikannya).'},
+  {m:'pilih',s:'入口の 前には 車を ( ) ください。',o:['やめないで','しめないで','とめないで','きめないで'],j:2,p:'車を とめる = memarkir/menghentikan kendaraan. とめないで ください = tolong jangan parkir.'},
+  {m:'sinonim',s:'バスが しゅっぱつしました。',o:['バスが とまりました。','バスが つきました。','バスが でました。','バスが まがりました。'],j:2,p:'しゅっぱつ する = berangkat = でる.'},
+  {m:'sinonim',s:'もっと ていねいに かいて ください。',o:['もっと おおきく かいて ください。','もっと きれいに かいて ください。','もっと はやく かいて ください。','もっと かんたんに かいて ください。'],j:1,p:'ていねいに = dengan rapi/teliti, kira-kira きれいに.'},
+  {m:'sinonim',s:'あには えが うまいです。',o:['あには えが じょうずです。','あには えが きらいです。','あには えが へたです。','あには えが すきです。'],j:0,p:'うまい = pandai/bagus = じょうず.'},
+  {m:'sinonim',s:'きのうは ねぼうしました。',o:['きのうは ねるのが おそく なって しまいました。','きのうは はやく ねて しまいました。','きのうは おきるのが おそく なって しまいました。','きのうは はやく おきて しまいました。'],j:2,p:'ねぼう する = bangun kesiangan = おきるのが おそく なる.'},
+  {m:'sinonim',s:'たなかさんは 先生に ほめられました。',o:['先生は たなかさんに「気を つけてね」と 言いました。','先生は たなかさんに「とても よかったですよ」と 言いました。','先生は たなかさんに「ちょっと 休みましょう」と 言いました。','先生は たなかさんに「たいへんですね」と 言いました。'],j:1,p:'ほめられる = dipuji. Gurunya memuji: とても よかったですよ.'},
+  {m:'pakai',s:'【るす】',o:['さいきん いそがしくて、しごとが るすに なりません。','あの デパートは きょうは るすです。','この ひこうきには るすの せきが ありません。','ともだちの いえに 行ったら るすでした。'],j:3,p:'るす = tidak ada di rumah. Dipakai untuk orang yang sedang tidak di rumah, bukan untuk toko atau kursi.'},
+  {m:'pakai',s:'【しんせつ】',o:['この りょうりは からだに とても しんせつですよ。','コンビニは 何でも 買えるので とても しんせつです。','この びょういんの おいしゃさんは とても しんせつですよ。','わたしの 母は にわの 花に とても しんせつです。'],j:2,p:'しんせつ = ramah/baik hati. Dipakai untuk sifat orang terhadap orang lain, bukan untuk makanan atau toko.'},
+  {m:'pakai',s:'【にがい】',o:['かぜを ひいたので、こえが にがいです。','くらい みちを 一人で あるくのは にがいです。','にもつが おもかったので、うでが にがいです。','この くすりは とても にがいです。'],j:3,p:'にがい = pahit (rasa), misalnya obat.'},
+  {m:'pakai',s:'【わる】',o:['おさらを おとして わって しまいました。','しんぶんを わって、かばんに 入れました。','ようふくを わって、母に おこられました。','この ジャムを 三本の びんに わって ください。'],j:0,p:'わる = memecahkan (piring, gelas). 割って しまいました = (tidak sengaja) memecahkannya.'},
+  {m:'pakai',s:'【ちこく】',o:['あの とけいは ちょっと ちこくして います。','じゅぎょうに ちこくして すみません。','10 時の でんしゃに ちこくして しまいました。','れんらくが ちこくして すみません。'],j:1,p:'ちこく する = terlambat datang ke tempat/acara yang berjadwal, misalnya じゅぎょうに ちこく.'}
+ ]},
+ {id:'bunpou',nama:'Tata bahasa (文法)',menit:20,soal:[
+  {m:'bunpou',s:'わたしの 父は 中国語も 英語( ) 話せます。',o:['を','が','も','で'],j:2,p:'Pola 「AもBも」 = A maupun B. Ayah bisa bahasa Mandarin dan juga bahasa Inggris.'},
+  {m:'bunpou',s:'男の子の 顔は 父親より 母親( )似ると いう 話を 聞いた。',o:['に','へ','も','を'],j:0,p:'似る (mirip) memakai に: 母親に 似る = mirip ibunya.'},
+  {m:'bunpou',s:'妹は おしゃべりだ。 静かなのは、食事の とき( )だ。',o:['しか','だけ','は','の'],j:1,p:'だけ = hanya. Hanya saat makan adiknya diam.'},
+  {m:'bunpou',s:'A「誕生日に 何を もらったんですか。」\nB「田中さん( ) 腕時計を もらいました。」',o:['からが','からに','からで','からは'],j:3,p:'Aから もらう = menerima dari A. から + は menegaskan: dari Tanaka, yang kuterima adalah jam tangan.'},
+  {m:'bunpou',s:'A「すみません、 山田さんは どこですか。」\nB「山田さんは 会議中ですが、会議は 11時半( )終わると 思いますよ。」',o:['までは','までには','までも','までにも'],j:1,p:'までに = batas waktu (paling lambat sebelum). Rapat diperkirakan selesai paling lambat jam 11.30. までは dipakai untuk kegiatan yang berlanjut sampai suatu titik.'},
+  {m:'bunpou',s:'学生「先生、この 言葉は ( )意味ですか。」\n先生「『やさしい』と いう 意味です。」',o:['どうやって','どのぐらい','どういう','どう'],j:2,p:'どういう 意味 = artinya apa. Pola 「どういう + kata benda」 = macam apa.'},
+  {m:'bunpou',s:'チャン「古川さん、この じゅぎょうの レポート、 おわりましたか。」\n古川「はい、一週間 かかりましたが、きのう ( ) 終わりました。」',o:['やっと','ずっと','もっと','きっと'],j:0,p:'やっと = akhirnya (setelah berusaha lama). Seminggu mengerjakan, akhirnya selesai kemarin.'},
+  {m:'bunpou',s:'A「あした いっしょに ドライブに 行きませんか。」\nB「( )、ごめんなさい、あしたは アルバイトが あるんです。」',o:['行きたいから','行きたいけれど','行きたいし','行きたくて'],j:1,p:'〜けれど = tetapi. Ingin pergi, tetapi maaf besok ada kerja sambilan.'},
+  {m:'bunpou',s:'子ども「ねえ、ゲームを しても いい?」\n母親「しゅくだいを ( )あとでね。」',o:['していた','している','する','した'],j:3,p:'Vた + あとで = setelah melakukan V. しゅくだいを した あとで = setelah mengerjakan PR.'},
+  {m:'bunpou',s:'この すいかは ( )すぎて、れいぞうこに 入らない。',o:['大き','大きい','大きく','大きくて'],j:0,p:'Kata sifat い: buang い lalu tambah すぎる. 大きすぎる = terlalu besar.'},
+  {m:'bunpou',s:'A「お誕生日 おめでとうございます。これ、プレゼントです。」\nB「ありがとうございます。大切に( )。」',o:['します','います','なります','あります'],j:0,p:'大切に します = akan menjaganya baik-baik (menghargai).'},
+  {m:'bunpou',s:'A「きのうは ひっこしを( )、どうも ありがとうございました。」\nB「いいえ。 どういたしまして。」',o:['手伝って','手伝ったので','手伝って くれて','手伝ったから'],j:2,p:'〜て くれて、ありがとう = terima kasih sudah (melakukan sesuatu untuk saya).'},
+  {m:'bunpou',s:'わたしの 本だなには ( ) 読んで いない まんがが たくさん あります。',o:['買うあいだ','買ったまま','買いそうで','買って いる'],j:1,p:'Vた + まま = dibiarkan dalam keadaan itu. Dibeli lalu dibiarkan, belum dibaca.'},
+  {m:'susun',s:'A「あしたは 大事な おきゃくさまに 会うから、＿＿ ＿＿ ★ ＿＿ いけませんよ。」\nB「わかりました。 あしたは 新しい くつを はいて 来ます。」',o:['くつ','は','そんな','で'],j:3,p:'Urutan benar: そんな くつ で は いけませんよ (tidak boleh pakai sepatu seperti itu). Posisi ketiga (★) diisi で.'},
+  {m:'susun',s:'今日は 風が ＿＿ ＿＿ ★ ＿＿ 出かけたくない。',o:['し','だから','寒そう','強い'],j:2,p:'Urutan benar: 強い し 寒そう だから. Posisi ketiga (★) diisi 寒そう.'},
+  {m:'susun',s:'田中「山田さん。 東京の 大学に 行く ことを、もう ご両親に 話しましたか。」\n山田「いいえ。 でも、もし 両親に ＿＿ ＿＿ ★ ＿＿ つもりです。」',o:['反対','する','東京で 勉強','されても'],j:2,p:'Urutan benar: 反対 されても 東京で 勉強 する つもりです. Posisi ketiga (★) diisi 東京で 勉強.'}
+ ]}
+]}];
+
+/* ---------- STATE ---------- */
+var jl=$('jl'),isi=$('jl-isi');
+var tampil='menu',sesi=null,timer=null;
+
+function tanya(pesan,labelYa,fn){
+  var o=el('div','dlgj'),k=el('div'),bt=el('div','bt');
+  k.appendChild(el('div',null,pesan));
+  var tdk=el('button',null,'Batal');tdk.type='button';tdk.onclick=function(){o.remove()};
+  var ya=el('button','ya',labelYa||'Ya');ya.type='button';ya.onclick=function(){o.remove();fn()};
+  bt.appendChild(tdk);bt.appendChild(ya);k.appendChild(bt);o.appendChild(k);jl.appendChild(o);
+}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function sisaDetik(){return Math.max(0,Math.ceil(sesi.batas-(Date.now()-sesi.t0)/1000))}
+function semuaBunpou(){var o=[];PAPER.forEach(function(p){p.bagian.forEach(function(b){if(b.id==='bunpou')o=o.concat(b.soal)})});return o}
+
+function isiStem(w,s){
+  s.split(/(【[^】]*】|★)/g).forEach(function(p){
+    if(!p)return;
+    if(p.charAt(0)==='【')w.appendChild(el('u',null,p.slice(1,-1)));
+    else if(p==='★')w.appendChild(el('span','bintang','★'));
+    else w.appendChild(document.createTextNode(p));
+  });
+}
+function catat(i){
+  if(!sesi||sesi.dc[i])return;sesi.dc[i]=1;
+  var d=(Date.now()-sesi.tS)/1000;
+  try{window.catatModul&&window.catatModul('📝 JLPT N4',d,60)}catch(e){}
+}
+
+/* ---------- NAVIGASI ---------- */
+function ke(v){
+  if(v!=='soal')stopTimer();
+  tampil=v;render();jl.scrollTop=0;
+}
+function render(){
+  isi.textContent='';
+  if(tampil==='menu')vMenu();
+  else if(tampil==='pilih')vPilih();
+  else if(tampil==='soal')vSoal();
+  else if(tampil==='hasil')vHasil();
+}
+function bukaJl(){
+  sesi=null;ke('menu');jl.hidden=false;
+  try{history.pushState({jl:1},'')}catch(e){}
+}
+function tutupJl(){stopTimer();sesi=null;jl.hidden=true}
+window.addEventListener('popstate',function(e){
+  if(jl.hidden)return;
+  e.stopImmediatePropagation();
+  if(tampil==='menu'){tutupJl();return}
+  try{history.pushState({jl:1},'')}catch(x){}
+  if(tampil==='soal'){tanya('Keluar dari sesi ini? Hasilnya tidak disimpan.','Keluar',function(){ke('menu')});return}
+  ke('menu');
+},true);
+
+/* ---------- MENU ---------- */
+function vMenu(){
+  var a=el('div','atas'),b=el('button','tbk','‹ Beranda');b.type='button';
+  b.onclick=function(){try{history.back()}catch(e){tutupJl()}};
+  a.appendChild(b);a.appendChild(el('b',null,'📝 JLPT N4'));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var m=el('div','menu');
+  function kartu(j,s,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,s));k.onclick=fn;m.appendChild(k)}
+  kartu('📝 Simulasi JLPT','Soal asli per tahun · ada timer seperti ujian · skor per jenis soal',function(){ke('pilih')});
+  kartu('✏️ Latihan Bunpou',semuaBunpou().length+' soal tata bahasa · acak · langsung ada penjelasan',function(){
+    mulai('lat','Latihan Bunpou',acak(semuaBunpou()),0);
+  });
+  isi.appendChild(m);
+  var r=muat('jlpt_riwayat',[]);
+  if(r.length){var l=r[r.length-1];isi.appendChild(el('div','kecil','Terakhir: '+l.jud+' · '+l.skor+' / '+l.total))}
+  isi.appendChild(el('div','kecil','Soal diambil dari paper JLPT N4 lama. Teks hasil scan sudah dikoreksi manual, dan beberapa soal yang terlalu rusak tidak disertakan.'));
+}
+function vPilih(){
+  var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('menu')};
+  a.appendChild(b);a.appendChild(el('b',null,'Simulasi JLPT'));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var m=el('div','menu');
+  PAPER.forEach(function(p){
+    p.bagian.forEach(function(bg){
+      var k=el('button','kj');k.type='button';
+      k.appendChild(el('b',null,p.judul+' · '+bg.nama));
+      k.appendChild(el('span',null,bg.soal.length+' soal · '+bg.menit+' menit'));
+      k.onclick=function(){mulai('sim',p.judul+' · '+bg.nama.split(' (')[0],bg.soal,bg.menit)};
+      m.appendChild(k);
+    });
+  });
+  isi.appendChild(m);
+  isi.appendChild(el('div','kecil','Timer jalan terus sampai kamu menekan Selesai atau waktu habis.'));
+}
+
+/* ---------- SESI SOAL ---------- */
+function mulai(mode,judul,soal,menit){
+  if(!soal.length)return;
+  sesi={mode:mode,judul:judul,soal:soal,i:0,
+    jaw:soal.map(function(){return -1}),
+    urut:soal.map(function(){var a=[0,1,2,3];return mode==='lat'?acak(a):a}),
+    kunci:soal.map(function(){return false}),
+    dc:{},t0:Date.now(),tS:Date.now(),batas:(menit||0)*60};
+  ke('soal');
+  if(sesi.batas)timer=setInterval(function(){
+    var s=sisaDetik(),w=$('jl-wkt');
+    if(w){w.textContent=fm(s);w.classList.toggle('habis',s<=60)}
+    if(s<=0){stopTimer();selesai(true)}
+  },1000);
+}
+function benar(i){var s=sesi.soal[i],p=sesi.jaw[i];return p>=0&&sesi.urut[i][p]===s.j}
+function vSoal(){
+  var st=jl.scrollTop;
+  var i=sesi.i,s=sesi.soal[i],n=sesi.soal.length,sim=sesi.mode==='sim',u=sesi.urut[i];
+  var a=el('div','atas'),x=el('button','tbk','✕');x.type='button';
+  x.onclick=function(){tanya('Keluar dari sesi ini? Hasilnya tidak disimpan.','Keluar',function(){ke('menu')})};
+  a.appendChild(x);a.appendChild(el('b',null,(i+1)+' / '+n));
+  if(sim){var w=el('span','wkt'+(sisaDetik()<=60?' habis':''),fm(sisaDetik()));w.id='jl-wkt';a.appendChild(w)}
+  else a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var bar=el('div','bar'),bi=el('i');bi.style.width=((i+1)/n*100)+'%';bar.appendChild(bi);isi.appendChild(bar);
+  isi.appendChild(el('div','kecil',MONDAI[s.m].nama+' · '+MONDAI[s.m].ins));
+  var sw=el('div','stem');isiStem(sw,s.s);isi.appendChild(sw);
+  var ow=el('div','opsi'),kunci=sesi.kunci[i];
+  u.forEach(function(orig,pos){
+    var b=el('button','op',(pos+1)+'. '+s.o[orig]);b.type='button';
+    if(sim){if(sesi.jaw[i]===pos)b.classList.add('pilih')}
+    else if(kunci){
+      b.disabled=true;
+      if(orig===s.j)b.classList.add('benar');
+      else if(sesi.jaw[i]===pos)b.classList.add('salah');
+    }
+    b.onclick=function(){
+      if(sim){sesi.jaw[i]=pos;vSoal()}
+      else if(!sesi.kunci[i]){sesi.jaw[i]=pos;sesi.kunci[i]=true;catat(i);vSoal()}
+    };
+    ow.appendChild(b);
+  });
+  isi.appendChild(ow);
+  if(!sim&&kunci){
+    var pg=el('div','peng');
+    pg.appendChild(el('b',null,benar(i)?'✓ Benar':'✗ Belum tepat'));
+    pg.appendChild(document.createTextNode(s.p||''));
+    isi.appendChild(pg);
+  }
+  var nv=el('div','nav'),last=i===n-1;
+  if(sim){
+    var pv=el('button','tbk','‹');pv.type='button';pv.disabled=i===0;
+    pv.onclick=function(){catat(i);sesi.i--;sesi.tS=Date.now();vRe()};nv.appendChild(pv);
+  }
+  var nx=el('button','utama',last?'Selesai':'Lanjut ›');nx.type='button';
+  if(!sim&&!kunci)nx.disabled=true;
+  nx.onclick=function(){
+    catat(i);
+    if(last){
+      var kosong=sim?sesi.jaw.filter(function(v){return v<0}).length:0;
+      if(kosong){tanya('Masih ada '+kosong+' soal belum dijawab. Selesai sekarang?','Selesai',function(){selesai(false)});return}
+      selesai(false);
+    }else{sesi.i++;sesi.tS=Date.now();vRe(true)}
+  };
+  nv.appendChild(nx);isi.appendChild(nv);
+  if(!sesi._baru)jl.scrollTop=st;sesi._baru=false;
+}
+function vRe(atas){sesi._baru=true;render();jl.scrollTop=0}
+
+/* ---------- HASIL ---------- */
+function selesai(habis){
+  stopTimer();
+  var n=sesi.soal.length,ok=0,per={},salah=[];
+  sesi.soal.forEach(function(s,i){
+    var t=per[s.m]||(per[s.m]={b:0,n:0});t.n++;
+    if(benar(i)){ok++;t.b++}else salah.push(i);
+  });
+  var durasi=Math.round((Date.now()-sesi.t0)/1000);
+  var stat=muat('jlpt_stat',{});
+  Object.keys(per).forEach(function(k){var t=stat[k]||(stat[k]={b:0,n:0});t.b+=per[k].b;t.n+=per[k].n});
+  simpan('jlpt_stat',stat);
+  var r=muat('jlpt_riwayat',[]);
+  r.push({t:new Date().toISOString(),jud:sesi.judul,skor:ok,total:n});
+  simpan('jlpt_riwayat',r.slice(-20));
+  sesi.hasil={ok:ok,n:n,per:per,salah:salah,durasi:durasi,habis:!!habis};
+  ke('hasil');
+}
+function vHasil(){
+  var h=sesi.hasil;
+  var a=el('div','atas'),b=el('button','tbk','‹ Menu');b.type='button';b.onclick=function(){ke('menu')};
+  a.appendChild(b);a.appendChild(el('b',null,sesi.judul));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var t=el('div','tengah');
+  t.appendChild(el('div','kecil',h.habis?'Waktu habis':'Selesai'));
+  t.appendChild(el('div','skor',h.ok+' / '+h.n));
+  t.appendChild(el('div','kecil',Math.round(h.ok/h.n*100)+'% benar · waktu '+fm(h.durasi)));
+  isi.appendChild(t);
+  isi.appendChild(el('h3',null,'Per jenis soal'));
+  var br=el('div','brs');
+  Object.keys(h.per).forEach(function(k){
+    var p=h.per[k],row=el('div','r');
+    row.appendChild(el('span',null,MONDAI[k].nama));row.appendChild(el('span',null,p.b+' / '+p.n));
+    br.appendChild(row);
+    var bar=el('div','bar'),bi=el('i');bi.style.width=(p.b/p.n*100)+'%';bar.appendChild(bi);br.appendChild(bar);
+  });
+  isi.appendChild(br);
+  if(h.salah.length){
+    isi.appendChild(el('h3',null,'Soal yang salah ('+h.salah.length+')'));
+    h.salah.forEach(function(i){
+      var s=sesi.soal[i],k=el('div','salahkartu');
+      var q=el('div','q');isiStem(q,(i+1)+'. '+s.s);k.appendChild(q);
+      var j=el('div','j'),p=sesi.jaw[i];
+      var x=el('span','x',p<0?'Tidak dijawab':'Jawabanmu: '+s.o[sesi.urut[i][p]]);
+      j.appendChild(x);j.appendChild(document.createElement('br'));
+      j.appendChild(el('span','v','Benar: '+s.o[s.j]));
+      k.appendChild(j);
+      if(s.p)k.appendChild(el('div','kecil',s.p));
+      isi.appendChild(k);
+    });
+  }
+  var nv=el('div','nav');
+  if(h.salah.length){
+    var u=el('button','utama','Ulangi yang salah');u.type='button';
+    u.onclick=function(){mulai('lat','Ulangi soal salah',h.salah.map(function(i){return sesi.soal[i]}),0)};
+    nv.appendChild(u);
+  }
+  var sl=el('button',h.salah.length?'tbk':'utama','Selesai');sl.type='button';
+  if(h.salah.length)sl.style.flex='0 0 110px';
+  sl.onclick=function(){ke('menu')};nv.appendChild(sl);
+  isi.appendChild(nv);
+}
+
+/* ---------- KARTU DI BERANDA ---------- */
+var kt=document.createElement('button');kt.type='button';kt.id='btn-jlpt';kt.className='kartu-wadah-bandel';
+var d=document.createElement('div'),bb=document.createElement('b'),sm=document.createElement('small');
+bb.textContent='📝 JLPT N4';sm.textContent='Simulasi & latihan soal asli';
+d.appendChild(bb);d.appendChild(sm);kt.appendChild(d);kt.onclick=bukaJl;
+var baris=document.querySelector('.baris-kt'),wb=$('wadah-bandel-beranda');
+if(baris)baris.before(kt);
+else if(wb)(wb.parentNode.classList.contains('baris-duo')?wb.parentNode:wb).after(kt);
+else $('beranda').appendChild(kt);
+})();
+</script>
+<!-- ===== akhir blok JLPT N4 ===== -->
+
 <script>
 /* Animasi keluar untuk panel/sheet/layar yang disembunyikan lewat properti hidden */
 (function(){
