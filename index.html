@@ -1253,7 +1253,9 @@ html,body{touch-action:manipulation}
     if (sedangPopState) return;
     try {
       var saatIni = history.state;
-      if (saatIni && saatIni.k === kunciState) return;
+      // Folder di dalam folder: state sama-sama 'folder', jadi bedakan lewat id supaya tiap tingkat punya riwayat sendiri
+      var samaFolder = kunciState === 'folder' ? (saatIni && saatIni.id === (data && data.id)) : true;
+      if (saatIni && saatIni.k === kunciState && samaFolder) return;
       history.pushState(Object.assign({ k: kunciState }, data || {}), '');
     } catch (e) {}
   }
@@ -3241,6 +3243,147 @@ html,body{touch-action:manipulation}
     document.body.appendChild(lapis);
   }
 
+  // === BAGI DECK: pecah satu deck jadi beberapa deck kecil (mis. per 25 kata) dalam satu folder ===
+  function lakukanBagi(d, n) {
+    var bankAsal = muatJson(localStorage, kunci('bank', d.id), []);
+    var sr = muatJson(localStorage, kunci('srs', d.id), {});
+    var ct = muatJson(localStorage, kunci('cat', d.id), {});
+    if (!Array.isArray(bankAsal) || !bankAsal.length) return;
+    if (!sr || typeof sr !== 'object' || Array.isArray(sr)) sr = {};
+    if (!ct || typeof ct !== 'object' || Array.isArray(ct)) ct = {};
+    var cap = Date.now();
+    var folder = { id: 'f' + cap, nama: d.nama + ' · per ' + n, folder: true, induk: d.induk || null };
+    var baru = [folder];
+    for (var i = 0, k = 0; i < bankAsal.length; i += n, k++) {
+      var potong = JSON.parse(JSON.stringify(bankAsal.slice(i, i + n)));
+      var id = 'd' + (cap + k + 1);
+      var s2 = {}, c2 = {};
+      potong.forEach(function(x) {
+        var kk = kunciItem(x);
+        if (sr[kk]) s2[kk] = JSON.parse(JSON.stringify(sr[kk]));
+        if (ct[kk]) c2[kk] = ct[kk];
+      });
+      simpanJson(localStorage, kunci('bank', id), potong);
+      simpanJson(localStorage, kunci('srs', id), s2);
+      simpanJson(localStorage, kunci('cat', id), c2);
+      baru.push({ id: id, nama: d.nama + ' · ' + (i + 1) + '–' + Math.min(i + n, bankAsal.length), induk: folder.id });
+    }
+    decks.splice.apply(decks, [decks.indexOf(d) + 1, 0].concat(baru));
+    simpanDecks();
+  }
+  function tanyaUkuranBagi(d) {
+    var total = (muatJson(localStorage, kunci('bank', d.id), []) || []).length;
+    dialogIsi('Bagi "' + d.nama + '"', 'Berapa kata per deck? (deck ini ' + total + ' kata)', '25', function(v) {
+      var n = parseInt(v, 10);
+      if (!(n >= 1)) return;
+      if (n >= total) { dialogTanya('Jumlah per deck harus lebih kecil dari ' + total + ' kata.', 'OK', function() {}); return; }
+      var jml = Math.ceil(total / n);
+      dialogTanya('Bagi "' + d.nama + '" jadi ' + jml + ' deck (@' + n + ' kata)? Hasilnya masuk ke folder baru "' + d.nama + ' · per ' + n + '". Deck asli tetap ada, progres tiap kata ikut disalin.', 'Bagi', function() { lakukanBagi(d, n); });
+    });
+  }
+  function dialogBagi() {
+    var lapis = document.createElement('div');
+    lapis.className = 'dlg-pindah';
+    var kotak = document.createElement('div');
+    var judul = document.createElement('h4');
+    judul.textContent = '✂️ Bagi deck…';
+    kotak.appendChild(judul);
+    function tutup() { lepaskan(lapis); }
+    var ada = false;
+    decks.forEach(function(d) {
+      if (d.folder) return;
+      var b = muatJson(localStorage, kunci('bank', d.id), []);
+      if (!Array.isArray(b) || b.length < 2) return;
+      ada = true;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = jalur(d) + ' · ' + b.length + ' kata';
+      btn.addEventListener('click', function() { tutup(); tanyaUkuranBagi(d); });
+      kotak.appendChild(btn);
+    });
+    if (!ada) {
+      var info = document.createElement('p');
+      info.textContent = 'Belum ada deck yang bisa dibagi.';
+      kotak.appendChild(info);
+    }
+    var batal = document.createElement('button');
+    batal.type = 'button'; batal.textContent = 'Batal';
+    batal.addEventListener('click', tutup);
+    kotak.appendChild(batal);
+    lapis.addEventListener('click', function(e) { if (e.target === lapis) tutup(); });
+    lapis.appendChild(kotak);
+    document.body.appendChild(lapis);
+  }
+  window.bukaBagiDeck = dialogBagi;
+
+  // === DUPLIKAT DECK / FOLDER (folder ikut menyalin seluruh isinya) ===
+  function lakukanDuplikat(x) {
+    var dasar = Date.now(), cacah = 0;
+    function idBaru(awal) { cacah++; return awal + (dasar + cacah); }
+    function salin(asal, indukBaru, nama) {
+      var cp = Object.assign({}, asal, { id: idBaru(asal.folder ? 'f' : 'd'), nama: nama, induk: indukBaru });
+      delete cp.selesai;
+      var daftar = [cp];
+      if (asal.folder) {
+        decks.filter(function(c) { return c.induk === asal.id; }).forEach(function(c) {
+          daftar = daftar.concat(salin(c, cp.id, c.nama));
+        });
+      } else {
+        ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) {
+          var mentah = localStorage.getItem(kunci(j, asal.id));
+          if (mentah !== null && mentah !== undefined) localStorage.setItem(kunci(j, cp.id), mentah);
+        });
+      }
+      return daftar;
+    }
+    var hasil = salin(x, x.induk || null, x.nama + ' (salinan)');
+    decks.splice.apply(decks, [decks.indexOf(x) + 1, 0].concat(hasil));
+    simpanDecks();
+  }
+  function dialogDuplikat() {
+    var lapis = document.createElement('div');
+    lapis.className = 'dlg-pindah';
+    var kotak = document.createElement('div');
+    var judul = document.createElement('h4');
+    judul.textContent = '⎘ Duplikat…';
+    kotak.appendChild(judul);
+    function tutup() { lepaskan(lapis); }
+    function hitung(f) {
+      var n = 0;
+      decks.forEach(function(c) { if (c.induk === f.id) n += c.folder ? hitung(c) : 1; });
+      return n;
+    }
+    function tulis(induk, depth) {
+      decks.filter(function(d) { return (d.induk || null) === induk; }).forEach(function(d) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.style.marginLeft = (depth * 14) + 'px';
+        b.style.width = 'calc(100% - ' + (depth * 14) + 'px)';
+        b.textContent = d.folder ? '📁 ' + d.nama + ' (' + hitung(d) + ' deck)' : d.nama;
+        b.addEventListener('click', function() {
+          tutup();
+          dialogTanya('Duplikat ' + (d.folder ? 'folder "' + d.nama + '" beserta seluruh isinya' : 'deck "' + d.nama + '"') + '? Salinannya diberi nama "' + d.nama + ' (salinan)".', 'Duplikat', function() { lakukanDuplikat(d); });
+        });
+        kotak.appendChild(b);
+        if (d.folder) tulis(d.id, depth + 1);
+      });
+    }
+    tulis(null, 0);
+    if (!decks.length) {
+      var info = document.createElement('p');
+      info.textContent = 'Belum ada deck atau folder.';
+      kotak.appendChild(info);
+    }
+    var batal = document.createElement('button');
+    batal.type = 'button'; batal.textContent = 'Batal';
+    batal.addEventListener('click', tutup);
+    kotak.appendChild(batal);
+    lapis.addEventListener('click', function(e) { if (e.target === lapis) tutup(); });
+    lapis.appendChild(kotak);
+    document.body.appendChild(lapis);
+  }
+  window.bukaDuplikatDeck = dialogDuplikat;
+
   function simpanDecks() { simpanJson(localStorage, 'kotoba_decks', decks); tampilkanBeranda(); }
 
   var folderAktif = null;
@@ -4706,7 +4849,11 @@ $('btn-mulai-kuis-deck').after(satu);
 #hondana-panel{display:flex;flex-direction:column;gap:8px}
 #hondana-panel[hidden]{display:none}
 #hondana-panel .aksi-hondana{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#hondana-panel .aksi-hondana #btn-gabung{grid-column:1/-1}
+#hondana-panel .aksi-hondana #btn-duplikat{grid-column:1/-1}
+#hondana-panel .aksi-hondana[hidden]{display:none}
+#hondana-panel .aksi-hondana:not([hidden]){animation:gm-buka .3s cubic-bezier(.22,.8,.24,1) backwards}
+#btn-aksi-hondana{width:100%}
+@media(prefers-reduced-motion:reduce){#hondana-panel .aksi-hondana:not([hidden]){animation:none}}
 #gb{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #gb[hidden]{display:none}
 #gb .gb-kotak{background:var(--bg);color:var(--teks);width:100%;max-width:520px;max-height:85vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding:16px;box-sizing:border-box;gap:10px}
@@ -5083,6 +5230,14 @@ pn.appendChild($('daftar-deck'));aksi.appendChild($('btn-deck-baru'));
 var fb=$('btn-folder-baru');fb.classList.add('tbl');aksi.appendChild(fb);pn.appendChild(aksi);
 br.after(pn);
 var gbT=tombol('🧩 Gabung deck','tbl');gbT.id='btn-gabung';aksi.appendChild(gbT);
+var bgT=tombol('✂️ Bagi deck','tbl');bgT.id='btn-bagi';aksi.appendChild(bgT);bgT.onclick=function(){if(window.bukaBagiDeck)window.bukaBagiDeck()};
+var dpT=tombol('⎘ Duplikat','tbl');dpT.id='btn-duplikat';aksi.appendChild(dpT);dpT.onclick=function(){if(window.bukaDuplikatDeck)window.bukaDuplikatDeck()};
+/* Lima tombol aksi disembunyikan; muncul lewat satu tombol "+ Kelola" */
+var tgA=tombol('+ Kelola','tbl');tgA.id='btn-aksi-hondana';pn.insertBefore(tgA,aksi);
+function setAksi(b){aksi.hidden=!b;tgA.textContent=b?'✕ Tutup menu':'+ Kelola';tgA.style.borderColor=b?'var(--a)':''}
+tgA.onclick=function(){setAksi(aksi.hidden)};
+[$('btn-deck-baru'),fb,gbT,bgT,dpT].forEach(function(x){x.addEventListener('click',function(){setAksi(false)})});
+setAksi(false);
 var gb=document.createElement('div');gb.id='gb';gb.hidden=true;document.body.appendChild(gb);
 function bukaGb(){
  var semua=muat('kotoba_decks',[])||[];
