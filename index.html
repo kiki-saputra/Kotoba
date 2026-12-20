@@ -5739,7 +5739,7 @@ function ambilBerkas(n){
 /* Paper impor disimpan di IndexedDB (kuota jauh lebih besar dari localStorage).
    Kalau IndexedDB tidak tersedia, otomatis kembali memakai localStorage seperti dulu.
    Data lama di localStorage dipindahkan sekali saja saat aplikasi dibuka. */
-var SAYA=null,idbOk=true,DB_NAMA='kihongo-jlpt',DB_TOKO='kv',antreanTulis=Promise.resolve();
+var SAYA=null,idbOk=true,migrasiGagal=false,DB_NAMA='kihongo-jlpt',DB_TOKO='kv',antreanTulis=Promise.resolve();
 function urai(t){
   if(typeof t!=='string'||!t)return [];
   try{var a=JSON.parse(t);return Array.isArray(a)?a.filter(function(p){return p&&typeof p==='object'&&typeof p.id==='string'}):[]}catch(e){return []}
@@ -5788,7 +5788,7 @@ var janjiSaya=(function(){
     /* Ada data lama di localStorage: salin ke IndexedDB, hapus dari localStorage hanya kalau salinan sukses */
     return idbTulis(JSON.stringify(gabung)).then(function(){
       try{localStorage.removeItem(KUNCI_SAYA)}catch(e){}
-    }).catch(function(){});
+    }).catch(function(){migrasiGagal=true});
   },function(){
     idbOk=false;SAYA=lsArr;
   });
@@ -6141,6 +6141,10 @@ function vKelola(){
   if(infoImpor){var ii=el('div','kecil',infoImpor);ii.style.whiteSpace='pre-line';isi.appendChild(ii);infoImpor=''}
   var saya=paperSaya();
   isi.appendChild(el('div','kecil',saya.length?'Paper impor kamu ('+saya.length+'):':'Belum ada paper impor.'));
+  var stt=!idbOk?'💾 Penyimpanan paper: localStorage (IndexedDB tidak tersedia, kuota terbatas ±5 MB)'
+    :(migrasiGagal?'⚠ IndexedDB aktif, tapi pemindahan data lama belum berhasil. Data tetap aman di localStorage dan akan dicoba lagi saat aplikasi dibuka.'
+    :'💾 Penyimpanan paper: IndexedDB ✓ (kuota besar)');
+  var stEl=el('div','kecil',stt);stEl.style.marginTop='6px';isi.appendChild(stEl);
   saya.forEach(function(p){
     var n=0;p.bagian.forEach(function(bg){n+=bg.soal.length});
     var pe=PAPER.filter(function(x){return x.id===p.id})[0]||p;
