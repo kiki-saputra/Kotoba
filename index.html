@@ -2034,6 +2034,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   function bangunAntreanTarget() {
     antreanTarget = [];
     masukHutangSesi = 0; salahTargetSesi = 0;
+    hapusSesiTarget();
     if (!bank.length || !arahTarget.length) {
       targetTotal = 0; targetSelesai = 0; return;
     }
@@ -2151,6 +2152,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
             antreanTarget.splice(pos, 0, entriT);
           }
         }
+        if (!modeHutang && modeAktif === 'target') simpanSesiTarget();
 
         totalTerjawab += 1;
         catatBelajar(durasiAngka);
@@ -3069,6 +3071,43 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     return !!(m && Array.isArray(b) && m.n === b.length);
   }
 
+  // === Simpan & lanjutkan kuis target per deck ===
+  function hapusSesiTarget(id) { try { localStorage.removeItem(kunci('sesi', id || deckAktif)); } catch (e) {} }
+  function simpanSesiTarget() {
+    if (modeBandel || modeHutang || modeAktif !== 'target' || !targetTotal) return;
+    var d = cari(deckAktif);
+    if (!d || d.folder) return;
+    if (!antreanTarget.length) { hapusSesiTarget(d.id); return; }
+    simpanJson(localStorage, kunci('sesi', d.id), {
+      a: arahTarget.slice(), s: targetSelesai, h: masukHutangSesi, x: salahTargetSesi, t: Date.now(),
+      q: antreanTarget.map(function(e) { return [kunciItem(e.item), e.arah.id]; })
+    });
+  }
+  function sesiTersimpan(d) {
+    if (!d || d.folder) return null;
+    var sv = muatBaca(kunci('sesi', d.id), null);
+    return (sv && Array.isArray(sv.q) && sv.q.length && sv.s > 0) ? sv : null;
+  }
+  function pulihkanSesiTarget(sv) {
+    var peta = {}, antre = [];
+    bank.forEach(function(x) { peta[kunciItem(x)] = x; });
+    sv.q.forEach(function(e) {
+      var it = peta[e[0]], ar = semuaArah.filter(function(a) { return a.id === e[1]; })[0];
+      if (it && ar) antre.push({ item: it, arah: ar });
+    });
+    if (!antre.length) { hapusSesiTarget(); return false; }
+    arahTarget = Array.isArray(sv.a) && sv.a.length ? sv.a.slice() : semuaArah.map(function(a) { return a.id; });
+    modeAktif = 'target';
+    simpanJson(localStorage, 'kotoba_arah_target', arahTarget);
+    simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
+    antreanTarget = antre;
+    targetSelesai = sv.s || 0;
+    targetTotal = targetSelesai + antre.length;
+    masukHutangSesi = sv.h || 0; salahTargetSesi = sv.x || 0;
+    sinkronTeksTombolMode();
+    return true;
+  }
+
   function hitungHutang() {
     var tot = 0, band = 0;
     decks.forEach(function(d) {
@@ -3352,7 +3391,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     return o;
   }
   function bersihkanDataDeck(d) {
-    ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
+    ['bank', 'salah', 'stat', 'srs', 'cat', 'sesi', 'tamat6'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
     daftarBandel = daftarBandel.filter(function(x) { return x.d !== d.id; });
     simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
     simpanJson(localStorage, 'kotoba_lewati', deckLibur().filter(function(x) { return x !== d.id; }));
@@ -3864,7 +3903,8 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     el('judul-pratinjau-deck').textContent = d.nama;
     el('btn-kelola-dari-pratinjau').style.display = '';
     el('btn-pindah-deck').style.display = '';
-    el('btn-mulai-kuis-deck').textContent = '▶ Mulai Kuis';
+    var svP = sesiTersimpan(d);
+    el('btn-mulai-kuis-deck').textContent = svP ? '▶ Lanjutkan Kuis · ' + svP.s + '/' + (svP.s + svP.q.length) : '▶ Mulai Kuis';
     if (!dariPop) dorongRiwayat('pratinjau_deck', { id: d.id });
     renderDaftarPratinjau();
   }
@@ -4046,6 +4086,19 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     el('nama-deck').textContent = d.nama;
     perbaruiBadgeBank();
     dorongRiwayat('kuis_deck', { id: d.id });
+    antreanTarget = []; targetTotal = 0; targetSelesai = 0; masukHutangSesi = 0; salahTargetSesi = 0;
+    var sv = bank.length ? sesiTersimpan(d) : null;
+    if (sv) {
+      var sidS = sesiId, totS = sv.s + sv.q.length;
+      dialogInfo('Lanjutkan kuis?', [
+        'Target ' + (sv.a ? sv.a.length : 6) + ' arah: ' + sv.s + ' / ' + totS + ' soal sudah benar (' + Math.round(sv.s / totS * 100) + '%).',
+        sv.t ? 'Terakhir dikerjakan: ' + new Date(sv.t).toLocaleDateString('id-ID') : 'Progres sebelumnya masih tersimpan.'
+      ], [
+        ['Lanjutkan', function() { if (sidS !== sesiId) return; pulihkanSesiTarget(sv); muatKartuBaru(); }],
+        ['Mulai baru', function() { if (sidS !== sesiId) return; hapusSesiTarget(d.id); muatKartuBaru(); }]
+      ]);
+      return;
+    }
     if (bank.length) muatKartuBaru();
     else { renderDaftarBankModal(); tampilModalKelola(); }
   }
