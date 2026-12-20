@@ -3243,6 +3243,32 @@ html,body{touch-action:manipulation}
     document.body.appendChild(lapis);
   }
 
+  // === HAPUS: kumpulkan isi folder & bersihkan data satu deck ===
+  function turunanDeck(f) {
+    var o = [];
+    decks.forEach(function(x) {
+      if (x.induk === f.id) { o.push(x); if (x.folder) o = o.concat(turunanDeck(x)); }
+    });
+    return o;
+  }
+  function bersihkanDataDeck(d) {
+    ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
+    daftarBandel = daftarBandel.filter(function(x) { return x.d !== d.id; });
+    simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
+    simpanJson(localStorage, 'kotoba_lewati', deckLibur().filter(function(x) { return x !== d.id; }));
+    try {
+      var gab = muatJson(localStorage, 'kotoba_gabungan', []);
+      if (Array.isArray(gab) && gab.indexOf(d.id) !== -1) simpanJson(localStorage, 'kotoba_gabungan', gab.filter(function(x) { return x !== d.id; }));
+    } catch (e) {}
+    var qq = muatQ();
+    if (qq && Array.isArray(qq.ids)) {
+      var sebelum = qq.ids.slice(0, qq.i || 0).filter(function(x) { return x[0] === d.id; }).length;
+      qq.ids = qq.ids.filter(function(x) { return x[0] !== d.id; });
+      qq.i = Math.max(0, (qq.i || 0) - sebelum);
+      simpanJson(localStorage, 'kotoba_antrean', qq);
+    }
+  }
+
   // === BAGI DECK: pecah satu deck jadi beberapa deck kecil (mis. per 25 kata) dalam satu folder ===
   function lakukanBagi(d, n) {
     var bankAsal = muatJson(localStorage, kunci('bank', d.id), []);
@@ -3858,26 +3884,24 @@ html,body{touch-action:manipulation}
           });
         }, 'opsi');
         var hapus = tombol('🗑', function() {
-          var tanya = d.folder
-            ? 'Hapus folder "' + d.nama + '"? Isinya tidak dihapus, hanya dipindah keluar.'
-            : 'Hapus deck "' + d.nama + '" beserta semua kosakatanya?';
-          dialogTanya(tanya, 'Hapus', function() {
-          if (d.folder) decks.forEach(function(x) { if (x.induk === d.id) x.induk = d.induk || null; });
-          else ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
-          if (!d.folder) {
-            daftarBandel = daftarBandel.filter(function(x) { return x.d !== d.id; });
-            simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
-            simpanJson(localStorage, 'kotoba_lewati', deckLibur().filter(function(x) { return x !== d.id; }));
-            var qq = muatQ();
-            if (qq && Array.isArray(qq.ids)) {
-              var sebelum = qq.ids.slice(0, qq.i || 0).filter(function(x) { return x[0] === d.id; }).length;
-              qq.ids = qq.ids.filter(function(x) { return x[0] !== d.id; });
-              qq.i = Math.max(0, (qq.i || 0) - sebelum);
-              simpanJson(localStorage, 'kotoba_antrean', qq);
-            }
+          var tanya;
+          if (d.folder) {
+            var isi = turunanDeck(d);
+            var nDeck = isi.filter(function(x) { return !x.folder; }).length;
+            var nFolder = isi.length - nDeck;
+            var nKata = 0;
+            isi.forEach(function(x) { if (!x.folder) { var bk = muatJson(localStorage, kunci('bank', x.id), []); if (Array.isArray(bk)) nKata += bk.length; } });
+            tanya = isi.length
+              ? 'Hapus folder "' + d.nama + '" beserta isinya (' + nDeck + ' deck' + (nFolder ? ', ' + nFolder + ' folder' : '') + ', ' + nKata + ' kata)? Tidak bisa dikembalikan.'
+              : 'Hapus folder kosong "' + d.nama + '"?';
+          } else {
+            tanya = 'Hapus deck "' + d.nama + '" beserta semua kosakatanya?';
           }
-          decks = decks.filter(function(x) { return x !== d; });
-          simpanDecks();
+          dialogTanya(tanya, 'Hapus', function() {
+            var target = [d].concat(d.folder ? turunanDeck(d) : []);
+            target.forEach(function(x) { if (!x.folder) bersihkanDataDeck(x); });
+            decks = decks.filter(function(x) { return target.indexOf(x) === -1; });
+            simpanDecks();
           });
         }, 'opsi');
         var pindah = tombol('📂', function() { dialogPindah(d); }, 'opsi');
