@@ -994,6 +994,7 @@ html,body{touch-action:manipulation}
       <div id="pilih-tema" class="pilih-tema"></div>
       <p style="margin-top:12px">Warna</p>
       <div id="pilih-warna" class="pilih-warna"></div>
+      <p id="info-simpan" style="margin-top:12px;font-size:12px;line-height:1.5;color:var(--redup)" hidden></p>
       <div class="aksi-deck">
         <button id="btn-folder-baru">📁 Buat folder</button>
         <button id="btn-backup">⬇ Backup</button>
@@ -1031,7 +1032,7 @@ html,body{touch-action:manipulation}
     </div>
 
     <div class="kotak-cari-filter">
-      <input id="input-cari-pratinjau" type="search" class="input-teks" placeholder="🔍 Cari kanji, hiragana, atau arti...">
+      <input id="input-cari-pratinjau" type="search" class="input-teks" placeholder="🔍 Cari kanji, kana, romaji, atau arti...">
       <div id="filter-pratinjau" class="baris-chip-filter">
         <button type="button" class="chip-filter aktif" data-filter="semua">Semua</button>
         <button type="button" class="chip-filter" data-filter="bandel">🔩 Bandel</button>
@@ -1166,7 +1167,7 @@ html,body{touch-action:manipulation}
 
     <div class="form-grup">
       <label id="label-daftar-tersimpan">Daftar Kosakata Tersimpan</label>
-      <input id="input-cari-modal" type="search" class="input-teks" placeholder="🔍 Cari kanji, hiragana, atau arti...">
+      <input id="input-cari-modal" type="search" class="input-teks" placeholder="🔍 Cari kanji, kana, romaji, atau arti...">
       <div id="filter-modal" class="baris-chip-filter">
         <button type="button" class="chip-filter aktif" data-filter="semua">Semua</button>
         <button type="button" class="chip-filter" data-filter="bandel">🔩 Bandel</button>
@@ -1212,6 +1213,39 @@ html,body{touch-action:manipulation}
   }
   var localStorage = amanStorage('localStorage');
   var sessionStorage = amanStorage('sessionStorage');
+
+  // === PENYIMPANAN TERTUNDA (untuk data yang ditulis tiap jawaban: srs, salah, stat) ===
+  // Penulisan digabung dan dilakukan ~1,5 detik setelah jawaban terakhir. Semua akses lain
+  // (baca, tulis langsung, hapus, enumerasi untuk backup) otomatis membilas dulu, jadi tidak pernah membaca data basi.
+  var _tunda = {}, _tTunda = null, _tMulai = 0, _storageAsli = localStorage;
+  function _bilasKunci(k) {
+    if (!Object.prototype.hasOwnProperty.call(_tunda, k)) return;
+    var v = _tunda[k]; delete _tunda[k];
+    try { _storageAsli.setItem(k, JSON.stringify(v)); } catch (e) { peringatSimpan(); }
+  }
+  function bilasSemua() {
+    clearTimeout(_tTunda); _tTunda = null; _tMulai = 0;
+    Object.keys(_tunda).forEach(_bilasKunci);
+  }
+  function simpanTunda(k, nilai) {
+    _tunda[k] = nilai;
+    var kini = Date.now();
+    if (!_tMulai) _tMulai = kini;
+    clearTimeout(_tTunda);
+    _tTunda = setTimeout(bilasSemua, kini - _tMulai >= 8000 ? 0 : 1500);
+  }
+  localStorage = {
+    getItem: function(k) { _bilasKunci(k); return _storageAsli.getItem(k); },
+    setItem: function(k, v) { delete _tunda[k]; return _storageAsli.setItem(k, v); },
+    removeItem: function(k) { delete _tunda[k]; return _storageAsli.removeItem(k); },
+    clear: function() { _tunda = {}; return _storageAsli.clear(); },
+    key: function(i) { bilasSemua(); return _storageAsli.key(i); },
+    get length() { bilasSemua(); return _storageAsli.length; }
+  };
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') bilasSemua(); });
+  window.addEventListener('pagehide', bilasSemua);
+  window.addEventListener('beforeunload', bilasSemua);
+  document.addEventListener('freeze', bilasSemua);
 
     // === NAVIGASI TOMBOL/GESTUR KEMBALI (HISTORY API) ===
   var sedangPopState = false;
@@ -1315,6 +1349,7 @@ html,body{touch-action:manipulation}
     document.body.appendChild(p);
     setTimeout(function() { lepaskan(p); }, lama || 2500);
   }
+  window.kihToast = tampilToast;
   function peringatSimpan() {
     if (Date.now() - peringatTerakhir < 8000) return;
     peringatTerakhir = Date.now();
@@ -1325,6 +1360,104 @@ html,body{touch-action:manipulation}
   }
   function simpanJson(storage, kunci, nilai) {
     return simpanStr(storage, kunci, JSON.stringify(nilai));
+  }
+
+  // --- Optimasi bank besar ---
+  // Cache baca-saja: parse ulang hanya kalau isi localStorage berubah (jangan dipakai bila hasilnya akan diubah)
+  var _cacheBaca = {};
+  function muatBaca(k, fallback) {
+    try {
+      var raw = localStorage.getItem(k);
+      if (!raw) return fallback;
+      var c = _cacheBaca[k];
+      if (c && c.raw === raw) return c.val;
+      var v = JSON.parse(raw);
+      if (v === null || v === undefined) return fallback;
+      _cacheBaca[k] = { raw: raw, val: v };
+      return v;
+    } catch (e) { return fallback; }
+  }
+  // --- Pencarian romaji: "taberu" menemukan たべる / タベル ---
+  var _RM = {
+    a:'あ',i:'い',u:'う',e:'え',o:'お',
+    ka:'か',ki:'き',ku:'く',ke:'け',ko:'こ',sa:'さ',shi:'し',si:'し',su:'す',se:'せ',so:'そ',
+    ta:'た',chi:'ち',ti:'ち',tsu:'つ',tu:'つ',te:'て',to:'と',na:'な',ni:'に',nu:'ぬ',ne:'ね',no:'の',
+    ha:'は',hi:'ひ',fu:'ふ',hu:'ふ',he:'へ',ho:'ほ',ma:'ま',mi:'み',mu:'む',me:'め',mo:'も',
+    ya:'や',yu:'ゆ',yo:'よ',ra:'ら',ri:'り',ru:'る',re:'れ',ro:'ろ',wa:'わ',wo:'を',
+    ga:'が',gi:'ぎ',gu:'ぐ',ge:'げ',go:'ご',za:'ざ',ji:'じ',zi:'じ',zu:'ず',ze:'ぜ',zo:'ぞ',
+    da:'だ',di:'ぢ',du:'づ',de:'で','do':'ど',ba:'ば',bi:'び',bu:'ぶ',be:'べ',bo:'ぼ',
+    pa:'ぱ',pi:'ぴ',pu:'ぷ',pe:'ぺ',po:'ぽ',
+    kya:'きゃ',kyu:'きゅ',kyo:'きょ',sha:'しゃ',shu:'しゅ',sho:'しょ',sya:'しゃ',syu:'しゅ',syo:'しょ',
+    cha:'ちゃ',chu:'ちゅ',cho:'ちょ',tya:'ちゃ',tyu:'ちゅ',tyo:'ちょ',nya:'にゃ',nyu:'にゅ',nyo:'にょ',
+    hya:'ひゃ',hyu:'ひゅ',hyo:'ひょ',mya:'みゃ',myu:'みゅ',myo:'みょ',rya:'りゃ',ryu:'りゅ',ryo:'りょ',
+    gya:'ぎゃ',gyu:'ぎゅ',gyo:'ぎょ',ja:'じゃ',ju:'じゅ',jo:'じょ',jya:'じゃ',jyu:'じゅ',jyo:'じょ',
+    zya:'じゃ',zyu:'じゅ',zyo:'じょ',bya:'びゃ',byu:'びゅ',byo:'びょ',pya:'ぴゃ',pyu:'ぴゅ',pyo:'ぴょ',
+    fa:'ふぁ',fe:'ふぇ',fo:'ふぉ',je:'じぇ',che:'ちぇ',she:'しぇ','-':'ー'
+  };
+  var _RMKUNCI = Object.keys(_RM);
+  function kataKeHira(t) {
+    return (t || '').replace(/[\u30a1-\u30f6]/g, function(c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+  }
+  // Mengembalikan hiragana dari ketikan romaji, atau '' bila ketikan bukan romaji yang valid
+  function romajiKeKana(q) {
+    q = (q || '').toLowerCase().replace(/\s+/g, '');
+    if (!q || !/^[a-z'\-]+$/.test(q)) return '';
+    var out = '', i = 0;
+    while (i < q.length) {
+      var c = q.charAt(i), n = q.charAt(i + 1);
+      if (c === "'") { i++; continue; }
+      if (n && ((c === n && 'bcdfghjklmpqrstvwxyz'.indexOf(c) > -1) || (c === 't' && n === 'c'))) { out += 'っ'; i++; continue; }
+      var m3 = q.length - i >= 3 ? _RM[q.substr(i, 3)] : undefined;
+      if (m3) { out += m3; i += 3; continue; }
+      var m2 = q.length - i >= 2 ? _RM[q.substr(i, 2)] : undefined;
+      if (m2) { out += m2; i += 2; continue; }
+      if (_RM[c]) { out += _RM[c]; i++; continue; }
+      if (c === 'n') {
+        if (!n) { if (!out) return ''; out += 'ん'; i++; continue; }
+        if (n === "'" || 'aiueoy'.indexOf(n) === -1) { out += 'ん'; i++; if (n === "'") i++; continue; }
+      }
+      var sisa = q.slice(i);
+      if (sisa.length <= 2 && _RMKUNCI.some(function(k) { return k.indexOf(sisa) === 0; })) break; // ketikan belum selesai
+      return '';
+    }
+    return out;
+  }
+  function kanaHay(item) { return kataKeHira((item.reading || '') + ' ' + (item.kanji || '')); }
+
+  // Tunda eksekusi sampai pengguna berhenti mengetik
+  function tunda(fn, ms) {
+    var t = null;
+    return function() {
+      var a = arguments, self = this;
+      clearTimeout(t);
+      t = setTimeout(function() { fn.apply(self, a); }, ms);
+    };
+  }
+  // Render daftar panjang bertahap (80 baris, lanjut otomatis saat discroll atau lewat tombol)
+  function renderBertahap(wadah, daftar, buatBaris) {
+    var UK = 80, i = 0, pemicu = null;
+    function lagi() {
+      if (pemicu) { pemicu.remove(); pemicu = null; }
+      var frag = document.createDocumentFragment(), akhir = Math.min(i + UK, daftar.length);
+      for (; i < akhir; i++) frag.appendChild(buatBaris(daftar[i]));
+      wadah.appendChild(frag);
+      if (i < daftar.length) {
+        pemicu = document.createElement('button');
+        pemicu.type = 'button';
+        pemicu.className = 'btn-kelola';
+        pemicu.style.cssText = 'width:100%;margin:8px 0';
+        pemicu.textContent = 'Tampilkan ' + Math.min(UK, daftar.length - i) + ' lagi (sisa ' + (daftar.length - i) + ')';
+        pemicu.onclick = lagi;
+        wadah.appendChild(pemicu);
+        if ('IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function(es) {
+            if (es[0].isIntersecting) { io.disconnect(); if (pemicu && pemicu.isConnected) lagi(); }
+          });
+          io.observe(pemicu);
+        }
+      }
+    }
+    lagi();
   }
 
   var deckAktif = null;
@@ -1373,13 +1506,21 @@ html,body{touch-action:manipulation}
     return aktif;
   }
   function kumpulkanKartuBandel() {
-    var hasil = [];
+    var hasil = [], peta = {};
     daftarBandel.forEach(function(entri) {
       var d = cari(entri.d);
       if (!d || d.folder) return;
-      var b = muatJson(localStorage, kunci('bank', entri.d), []);
-      if (!Array.isArray(b)) return;
-      var ketemu = b.find(function(x) { return kunciItem(x) === entri.k; });
+      if (!(entri.d in peta)) {
+        var b = muatJson(localStorage, kunci('bank', entri.d), []);
+        var pm = null;
+        if (Array.isArray(b)) {
+          pm = {};
+          b.forEach(function(x) { var kx = kunciItem(x); if (!(kx in pm)) pm[kx] = x; });
+        }
+        peta[entri.d] = pm;
+      }
+      if (!peta[entri.d]) return;
+      var ketemu = peta[entri.d][entri.k];
       if (ketemu) {
         hasil.push({
           deckId: entri.d,
@@ -1601,7 +1742,7 @@ html,body{touch-action:manipulation}
         rB.nx = tB; rB.dep = 1;
       }
       srB[kkB] = rB;
-      simpanJson(localStorage, kunci('srs', item._deckId), srB);
+      simpanTunda(kunci('srs', item._deckId), srB);
       return;
     }
     var kk = kunciItem(item), t = hariKe();
@@ -1628,7 +1769,7 @@ html,body{touch-action:manipulation}
       if (r.hs >= r.tg && !arahBelumLulus(item, r).length) { r.h = 0; r.hs = 0; r.tg = 2; r.a = []; r.ok = []; r.i = 1; r.due = t + 1; modeHutang.lunas++; }
     }
     srs[kk] = r;
-    simpanJson(localStorage, kunci('srs'), srs);
+    simpanTunda(kunci('srs'), srs);
   }
 
   function pilihKartuBerikutnya() {
@@ -1784,7 +1925,7 @@ html,body{touch-action:manipulation}
         }
       }
     }
-    simpanJson(localStorage, kunci('salah'), daftarSeringSalah);
+    simpanTunda(kunci('salah'), daftarSeringSalah);
   }
 
   function catatStatArah(arahNama, isBenar) {
@@ -1793,13 +1934,13 @@ html,body{touch-action:manipulation}
       if (!stAsal[arahNama]) stAsal[arahNama] = { total: 0, benar: 0 };
       stAsal[arahNama].total += 1;
       if (isBenar) stAsal[arahNama].benar += 1;
-      simpanJson(localStorage, kunci('stat', itemIni._deckId), stAsal);
+      simpanTunda(kunci('stat', itemIni._deckId), stAsal);
       return;
     }
     if (!statistikArah[arahNama]) statistikArah[arahNama] = { total: 0, benar: 0 };
     statistikArah[arahNama].total += 1;
     if (isBenar) statistikArah[arahNama].benar += 1;
-    simpanJson(localStorage, kunci('stat'), statistikArah);
+    simpanTunda(kunci('stat'), statistikArah);
   }
 
   function sinkronTeksTombolMode() {
@@ -2371,18 +2512,20 @@ html,body{touch-action:manipulation}
   var filterModalAktif = 'semua';
   function renderDaftarBankModal() {
     var kataCari = normalisasiTeks((document.getElementById('input-cari-modal') || {}).value || '');
+    var kanaCari = romajiKeKana(kataCari);
     var t = hariKe();
-    var daftarTersaring = [];
+    var daftarTersaring = [], sBandelM = {};
+    if (filterModalAktif === 'bandel') daftarBandel.forEach(function(x) { if (x.d === deckAktif) sBandelM[x.k] = 1; });
     for (var i = bank.length - 1; i >= 0; i--) {
       var it = bank[i];
       var kk = kunciItem(it);
       var r = srs[kk];
-      if (filterModalAktif === 'bandel' && !adalahBandel(deckAktif, kk)) continue;
+      if (filterModalAktif === 'bandel' && !sBandelM[kk]) continue;
       if (filterModalAktif === 'hutang' && !(r && r.h)) continue;
       if (filterModalAktif === 'baru' && r) continue;
       if (kataCari) {
         var gabung = normalisasiTeks(it.kanji + ' ' + it.reading + ' ' + it.meaning);
-        if (gabung.indexOf(kataCari) === -1) continue;
+        if (gabung.indexOf(kataCari) === -1 && !(kanaCari && kanaHay(it).indexOf(kanaCari) > -1)) continue;
       }
       daftarTersaring.push({ item: it, asliIdx: i });
     }
@@ -2397,7 +2540,7 @@ html,body{touch-action:manipulation}
       daftarBankPreview.appendChild(kosong);
       return;
     }
-    daftarTersaring.forEach(function(ent) {
+    renderBertahap(daftarBankPreview, daftarTersaring, function(ent) {
       var item = ent.item;
       var asliIdx = ent.asliIdx;
       var row = document.createElement('div');
@@ -2434,7 +2577,7 @@ html,body{touch-action:manipulation}
       btnHapus.textContent = '✕';
       btnHapus.setAttribute('aria-label', 'Hapus');
       btnHapus.addEventListener('click', function() {
-        if (bank.length <= 1) { alert('Minimal harus ada 1 kosakata di bank.'); return; }
+        if (bank.length <= 1) { dialogAlert('Minimal harus ada 1 kosakata di bank.'); return; }
         hapusKata(asliIdx);
       });
 
@@ -2442,7 +2585,7 @@ html,body{touch-action:manipulation}
       aksi.appendChild(btnHapus);
       row.appendChild(teksSpan);
       row.appendChild(aksi);
-      daftarBankPreview.appendChild(row);
+      return row;
     });
   }
 
@@ -2472,14 +2615,14 @@ html,body{touch-action:manipulation}
     var r = document.getElementById('input-reading').value.trim();
     var m = document.getElementById('input-meaning').value.trim();
     if (!m || (!k && !r)) {
-      alert('Isi minimal Kanji/Hiragana dan Arti.');
+      dialogAlert('Isi minimal Kanji/Hiragana dan Arti.');
       return;
     }
     var itemBaru = { kanji: k || r, reading: r || k, meaning: m, audioUrl: '' };
     var kembar = bank.some(function(x, i) {
       return i !== indeksEdit && x.kanji === itemBaru.kanji && x.reading === itemBaru.reading && x.meaning === itemBaru.meaning;
     });
-    if (kembar) { alert('Kosakata ini sudah ada di deck.'); return; }
+    if (kembar) { dialogAlert('Kosakata ini sudah ada di deck.'); return; }
 
     if (indeksEdit >= 0 && bank[indeksEdit]) {
       var kunciLama = kunciItem(bank[indeksEdit]), kunciBaru = kunciItem(itemBaru);
@@ -2517,7 +2660,8 @@ html,body{touch-action:manipulation}
 
   function prosesTeksImpor(teksMentah) {
     var baris = String(teksMentah).replace(/^\uFEFF/, '').split(/\r?\n/);
-    var tambahan = 0, lewat = 0;
+    var tambahan = 0, lewat = 0, idxAda = {};
+    bank.forEach(function(x) { var ky = (x.kanji || '') + '\u0000' + (x.meaning || ''); (idxAda[ky] || (idxAda[ky] = [])).push(x.reading); });
     baris.forEach(function(line) {
       var bersih = line.trim();
       if (!bersih || bersih.startsWith('#')) return;
@@ -2530,9 +2674,11 @@ html,body{touch-action:manipulation}
         var r = bagian.length >= 3 ? (bagian[1] || '').trim() : k;
         var m = bagian.length >= 3 ? bagian.slice(2).join(', ').trim() : (bagian[1] || '').trim();
         if (k && m) {
-          var sudahAda = bank.some(function(x) { return x.kanji === k && x.meaning === m && (bagian.length < 3 || x.reading === (r || k)); });
+          var kyBaru = k + '\u0000' + m, daftarR = idxAda[kyBaru];
+          var sudahAda = !!daftarR && (bagian.length < 3 || daftarR.indexOf(r || k) !== -1);
           if (!sudahAda) {
             bank.push({ kanji: k, reading: r || k, meaning: m, audioUrl: '' });
+            (idxAda[kyBaru] || (idxAda[kyBaru] = [])).push(r || k);
             tambahan++;
           } else {
             lewat++;
@@ -2543,7 +2689,7 @@ html,body{touch-action:manipulation}
     simpanJson(localStorage, kunci('bank'), bank);
     perbaruiBadgeBank();
     renderDaftarBankModal();
-    alert('Berhasil mengimpor ' + tambahan + ' kosakata baru!' + (lewat ? ' (' + lewat + ' duplikat dilewati)' : ''));
+    tampilToast('Berhasil mengimpor ' + tambahan + ' kosakata baru!' + (lewat ? ' (' + lewat + ' duplikat dilewati)' : ''), 3500);
   }
 
   document.getElementById('btn-proses-impor').addEventListener('click', function() {
@@ -2581,7 +2727,7 @@ html,body{touch-action:manipulation}
   });
 
   document.getElementById('btn-reset-stat').addEventListener('click', function() {
-    if (!confirm('Reset statistik arah, daftar salah, jadwal ulang (SRS), dan rekor streak? (Bank kosakata tetap aman)')) return;
+    dialogTanya('Reset statistik arah, daftar salah, jadwal ulang (SRS), dan rekor streak? (Bank kosakata tetap aman)', 'Reset', function() {
     localStorage.removeItem(kunci('salah'));
     localStorage.removeItem(kunci('srs'));
     localStorage.removeItem(kunci('stat'));
@@ -2599,6 +2745,7 @@ html,body{touch-action:manipulation}
     sembunyiModalKelola();
     if (pratinjauAktif && pratinjauAktif.tipe === 'deck') renderDaftarPratinjau();
     else muatKartuBaru();
+    });
   });
 
   // === BERANDA & DECK ===
@@ -2644,11 +2791,11 @@ html,body{touch-action:manipulation}
     var t = hariKe(), A = [], F = [], B = [];
     decks.forEach(function(d) {
       if (d.folder) return;
-      var b = muatJson(localStorage, kunci('bank', d.id), []), sr = muatJson(localStorage, kunci('srs', d.id), {});
+      var b = muatBaca(kunci('bank', d.id), []), sr = muatBaca(kunci('srs', d.id), {});
       if (!Array.isArray(b)) return;
+      var libur = deckLibur().indexOf(d.id) !== -1;
       b.forEach(function(x) {
         var kk = kunciItem(x), r = sr[kk];
-        var libur = deckLibur().indexOf(d.id) !== -1;
         if (!r) { if (!libur) B.push({ d: d.id, k: kk, h: 2 }); return; }
         if (libur && !r.h) return;
         if (r.tun || (r.nx || 0) > t) return;
@@ -2671,13 +2818,14 @@ html,body{touch-action:manipulation}
     var q = muatQ(), t = hariKe();
     if (!q || q.tgl !== t) return q;
     if (!q.acak) susunUlang(q);
-    var sudah = q.ids.slice(0, q.i), sisa = q.ids.slice(q.i), ada = sisa.map(idAntrean), tambah = [];
+    var sudah = q.ids.slice(0, q.i), sisa = q.ids.slice(q.i), ada = sisa.map(idAntrean), tambah = [], adaSet = {};
+    ada.forEach(function(x) { adaSet[x] = 1; });
     decks.forEach(function(d) {
       if (d.folder) return;
-      var sr = muatJson(localStorage, kunci('srs', d.id), {});
+      var sr = muatBaca(kunci('srs', d.id), {});
       Object.keys(sr).forEach(function(k) {
         var r = sr[k];
-        if (r && r.h && !r.tun && (r.nx || 0) <= t && ada.indexOf(d.id + '|' + k) === -1) tambah.push([d.id, k, 1]);
+        if (r && r.h && !r.tun && (r.nx || 0) <= t && !adaSet[d.id + '|' + k]) tambah.push([d.id, k, 1]);
       });
     });
     if (!tambah.length) return q;
@@ -2823,7 +2971,7 @@ html,body{touch-action:manipulation}
     var tot = 0, band = 0;
     decks.forEach(function(d) {
       if (d.folder) return;
-      var sr = muatJson(localStorage, kunci('srs', d.id), {});
+      var sr = muatBaca(kunci('srs', d.id), {});
       Object.keys(sr).forEach(function(k) {
         var r = sr[k];
         if (r && r.h && !r.tun) { tot++; if ((r.b || 0) >= 5) band++; }
@@ -2885,6 +3033,34 @@ html,body{touch-action:manipulation}
     });
     lapis.appendChild(kotak);
     document.body.appendChild(lapis);
+  }
+
+  // Pengganti alert/confirm/prompt bawaan browser
+  function dialogAlert(pesan, judul) { dialogInfo(judul || 'Info', [pesan], [['OK']]); }
+  function dialogTanya(pesan, labelYa, fnYa, judul) {
+    dialogInfo(judul || 'Konfirmasi', [pesan], [['Batal'], [labelYa || 'Ya', fnYa]]);
+  }
+  function dialogIsi(judul, petunjuk, nilaiAwal, fn) {
+    var lapis = document.createElement('div');
+    lapis.className = 'dlg-pindah';
+    var kotak = document.createElement('div');
+    var h = document.createElement('h4'); h.textContent = judul; kotak.appendChild(h);
+    if (petunjuk) { var pt = document.createElement('p'); pt.textContent = petunjuk; kotak.appendChild(pt); }
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'input-teks'; inp.value = nilaiAwal || '';
+    inp.style.fontSize = '16px';
+    kotak.appendChild(inp);
+    function tutup() { lepaskan(lapis); }
+    function simpan() { var v = inp.value; tutup(); fn(v); }
+    var bb = document.createElement('button'); bb.type = 'button'; bb.textContent = 'Batal';
+    bb.addEventListener('click', tutup);
+    var bs = document.createElement('button'); bs.type = 'button'; bs.textContent = 'Simpan';
+    bs.addEventListener('click', simpan);
+    inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); simpan(); } });
+    kotak.appendChild(bb); kotak.appendChild(bs);
+    lapis.appendChild(kotak);
+    document.body.appendChild(lapis);
+    setTimeout(function() { inp.focus(); inp.select(); }, 60);
   }
 
   function selesaiHutang() {
@@ -3011,8 +3187,8 @@ html,body{touch-action:manipulation}
   }
 
   function ringkasDeck(d) {
-    var b = muatJson(localStorage, kunci('bank', d.id), []);
-    var sr = muatJson(localStorage, kunci('srs', d.id), {});
+    var b = muatBaca(kunci('bank', d.id), []);
+    var sr = muatBaca(kunci('srs', d.id), {});
     var t = hariKe(), jatuh = 0;
     if (!Array.isArray(b)) b = [];
     b.forEach(function(x) { var r = sr[kunciItem(x)]; if (r && r.due <= t) jatuh++; });
@@ -3170,17 +3346,19 @@ html,body{touch-action:manipulation}
       b.onclick = function() { tglPilih = b.dataset.tgl; renderKalender(); };
     });
     el('btn-jlpt').onclick = function() {
-      var v = prompt('Tanggal target (TAHUN-BULAN-TANGGAL, mis. 2027-07-04). Kosongkan untuk menghapus:', ujian || '');
-      if (v === null) return;
-      var vv = v.trim(), dtv = new Date(vv + 'T00:00');
-      if (vv === '') { localStorage.removeItem('kotoba_tgl_jlpt'); localStorage.removeItem('kotoba_nama_target'); }
-      else if (/^\d{4}-\d{2}-\d{2}$/.test(vv) && !isNaN(dtv) && kunciTgl(dtv) === vv) {
-        var nm = prompt('Nama target (mis. JLPT N5, Ujian, Tes kerja). Boleh dikosongkan:', namaTarget);
-        simpanStr(localStorage, 'kotoba_tgl_jlpt', vv);
-        if (nm !== null) { if (nm.trim()) simpanStr(localStorage, 'kotoba_nama_target', nm.trim().slice(0, 30)); else localStorage.removeItem('kotoba_nama_target'); }
-      }
-      else alert('Tanggalnya belum sesuai. Contoh: 2027-07-04');
-      renderKalender();
+      dialogIsi('Tanggal target', 'Format TAHUN-BULAN-TANGGAL, mis. 2027-07-04. Kosongkan untuk menghapus.', ujian || '', function(v) {
+        var vv = v.trim(), dtv = new Date(vv + 'T00:00');
+        if (vv === '') { localStorage.removeItem('kotoba_tgl_jlpt'); localStorage.removeItem('kotoba_nama_target'); renderKalender(); }
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(vv) && !isNaN(dtv) && kunciTgl(dtv) === vv) {
+          simpanStr(localStorage, 'kotoba_tgl_jlpt', vv);
+          renderKalender();
+          dialogIsi('Nama target', 'Mis. JLPT N5, Ujian, Tes kerja. Boleh dikosongkan.', namaTarget, function(nm) {
+            if (nm.trim()) simpanStr(localStorage, 'kotoba_nama_target', nm.trim().slice(0, 30)); else localStorage.removeItem('kotoba_nama_target');
+            renderKalender();
+          });
+        }
+        else { dialogAlert('Tanggalnya belum sesuai. Contoh: 2027-07-04'); renderKalender(); }
+      });
     };
   }
 
@@ -3273,11 +3451,12 @@ html,body{touch-action:manipulation}
     var wadah = el('daftar-baca-kartu');
     wadah.innerHTML = '';
     var kataCari = normalisasiTeks(el('input-cari-pratinjau').value || '');
+    var kanaCari = romajiKeKana(kataCari);
     var items = [];
 
     if (pratinjauAktif.tipe === 'bandel') {
       kumpulkanKartuKumpulan().forEach(function(ent) {
-        var srDeck = muatJson(localStorage, kunci('srs', ent.deckId), {});
+        var srDeck = muatBaca(kunci('srs', ent.deckId), {});
         var r = srDeck[kunciItem(ent.item)];
         items.push({
           deckId: ent.deckId,
@@ -3288,8 +3467,8 @@ html,body{touch-action:manipulation}
       });
     } else {
       var d = pratinjauAktif.deck;
-      var b = muatJson(localStorage, kunci('bank', d.id), []);
-      var sr = muatJson(localStorage, kunci('srs', d.id), {});
+      var b = muatBaca(kunci('bank', d.id), []);
+      var sr = muatBaca(kunci('srs', d.id), {});
       if (!Array.isArray(b)) b = [];
       b.forEach(function(it) {
         items.push({
@@ -3301,15 +3480,17 @@ html,body{touch-action:manipulation}
       });
     }
 
+    var sBandelP = {};
+    daftarBandel.forEach(function(x) { sBandelP[idBandel(x.d, x.k)] = 1; });
     var tersaring = items.filter(function(ent) {
       var kk = kunciItem(ent.item);
       var r = ent.srsInfo;
-      if (filterPratinjauAktif === 'bandel' && !adalahBandel(ent.deckId, kk)) return false;
+      if (filterPratinjauAktif === 'bandel' && !sBandelP[idBandel(ent.deckId, kk)]) return false;
       if (filterPratinjauAktif === 'hutang' && !(r && r.h)) return false;
       if (filterPratinjauAktif === 'baru' && r) return false;
       if (kataCari) {
         var gab = normalisasiTeks(ent.item.kanji + ' ' + ent.item.reading + ' ' + ent.item.meaning + ' ' + ent.deckNama);
-        if (gab.indexOf(kataCari) === -1) return false;
+        if (gab.indexOf(kataCari) === -1 && !(kanaCari && kanaHay(ent.item).indexOf(kanaCari) > -1)) return false;
       }
       return true;
     });
@@ -3331,10 +3512,10 @@ html,body{touch-action:manipulation}
       return;
     }
 
-    tersaring.forEach(function(ent) {
+    renderBertahap(wadah, tersaring, function(ent) {
       var it = ent.item;
       var kk = kunciItem(it);
-      var aktifBandel = adalahBandel(ent.deckId, kk);
+      var aktifBandel = !!sBandelP[idBandel(ent.deckId, kk)];
       var kartu = document.createElement('div');
       kartu.className = 'kartu-baca';
 
@@ -3391,7 +3572,7 @@ html,body{touch-action:manipulation}
       kartu.appendChild(kolKanji);
       kartu.appendChild(kolKanan);
       kartu.appendChild(btnBaut);
-      wadah.appendChild(kartu);
+      return kartu;
     });
   }
 
@@ -3528,14 +3709,16 @@ html,body{touch-action:manipulation}
         baris.appendChild(geser);
         baris.appendChild(buka);
         var ubah = tombol('✎', function() {
-          var nama = (prompt('Nama baru:', d.nama) || '').trim();
-          if (nama) { d.nama = nama; simpanDecks(); }
+          dialogIsi('Nama baru', '', d.nama, function(v) {
+            var nama = v.trim();
+            if (nama) { d.nama = nama; simpanDecks(); }
+          });
         }, 'opsi');
         var hapus = tombol('🗑', function() {
           var tanya = d.folder
             ? 'Hapus folder "' + d.nama + '"? Isinya tidak dihapus, hanya dipindah keluar.'
             : 'Hapus deck "' + d.nama + '" beserta semua kosakatanya?';
-          if (!confirm(tanya)) return;
+          dialogTanya(tanya, 'Hapus', function() {
           if (d.folder) decks.forEach(function(x) { if (x.induk === d.id) x.induk = d.induk || null; });
           else ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
           if (!d.folder) {
@@ -3552,6 +3735,7 @@ html,body{touch-action:manipulation}
           }
           decks = decks.filter(function(x) { return x !== d; });
           simpanDecks();
+          });
         }, 'opsi');
         var pindah = tombol('📂', function() { dialogPindah(d); }, 'opsi');
         pindah.setAttribute('aria-label', 'Pindahkan ke folder');
@@ -3600,7 +3784,8 @@ html,body{touch-action:manipulation}
   }
 
   el('btn-hapus-semua').addEventListener('click', function() {
-    if (!bank.length || !confirm('Hapus semua ' + bank.length + ' kosakata di deck ini?')) return;
+    if (!bank.length) return;
+    dialogTanya('Hapus semua ' + bank.length + ' kosakata di deck ini?', 'Hapus semua', function() {
     bank = []; daftarSeringSalah = []; riwayat10 = []; itemIni = null;
     simpanJson(localStorage, kunci('bank'), bank);
     simpanJson(localStorage, kunci('salah'), daftarSeringSalah);
@@ -3609,6 +3794,7 @@ html,body{touch-action:manipulation}
     sessionStorage.clear();
     perbaruiBadgeBank();
     renderDaftarBankModal();
+    });
   });
 
   el('btn-beranda').addEventListener('click', function() {
@@ -3622,12 +3808,16 @@ html,body{touch-action:manipulation}
     tampilkanBeranda();
   });
   el('btn-deck-baru').addEventListener('click', function() {
-    var nama = (prompt('Nama deck baru (mis. N5 Bab 1):') || '').trim();
-    if (nama) { decks.push({ id: 'd' + Date.now(), nama: nama, induk: folderAktif }); simpanDecks(); }
+    dialogIsi('Deck baru', 'Mis. N5 Bab 1', '', function(v) {
+      var nama = v.trim();
+      if (nama) { decks.push({ id: 'd' + Date.now(), nama: nama, induk: folderAktif }); simpanDecks(); }
+    });
   });
   el('btn-folder-baru').addEventListener('click', function() {
-    var nama = (prompt('Nama folder (mis. N3):') || '').trim();
-    if (nama) { decks.push({ id: 'f' + Date.now(), nama: nama, folder: true, induk: folderAktif }); simpanDecks(); }
+    dialogIsi('Folder baru', 'Mis. N3', '', function(v) {
+      var nama = v.trim();
+      if (nama) { decks.push({ id: 'f' + Date.now(), nama: nama, folder: true, induk: folderAktif }); simpanDecks(); }
+    });
   });
   el('btn-naik').addEventListener('click', function() {
     if (history.state && history.state.k === 'folder') {
@@ -3638,7 +3828,39 @@ html,body{touch-action:manipulation}
     folderAktif = f ? f.induk || null : null;
     tampilkanBeranda();
   });
-  el('btn-atur').addEventListener('click', function() { el('panel-atur').hidden = !el('panel-atur').hidden; });
+  el('btn-atur').addEventListener('click', function() { el('panel-atur').hidden = !el('panel-atur').hidden; perbaruiInfoSimpan(); });
+
+  // === PENYIMPANAN PERMANEN: minta browser agar tidak menghapus data saat memori penuh ===
+  function perbaruiInfoSimpan() {
+    var p = el('info-simpan');
+    try {
+      if (!p || !navigator.storage || !navigator.storage.persisted) return;
+      var perm = false;
+      navigator.storage.persisted().then(function(v) {
+        perm = !!v;
+        return navigator.storage.estimate ? navigator.storage.estimate() : null;
+      }).then(function(e) {
+        var pakai = e && e.usage ? ' · terpakai ' + (e.usage >= 1048576 ? (e.usage / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(e.usage / 1024)) + ' KB') : '';
+        p.textContent = perm
+          ? '💾 Penyimpanan permanen aktif' + pakai
+          : '💾 Penyimpanan belum dijamin permanen: browser bisa menghapusnya saat memori penuh. Pasang aplikasi ke layar utama dan rutin backup' + pakai + '.';
+        p.hidden = false;
+      }).catch(function() {});
+    } catch (e) {}
+  }
+  function mintaPenyimpananTetap() {
+    try {
+      if (!navigator.storage || !navigator.storage.persist) return;
+      navigator.storage.persisted().then(function(sudah) {
+        return sudah ? true : navigator.storage.persist();
+      }).then(perbaruiInfoSimpan).catch(function() {});
+    } catch (e) {}
+  }
+  mintaPenyimpananTetap();
+  document.addEventListener('pointerdown', function ulangi() {
+    document.removeEventListener('pointerdown', ulangi);
+    mintaPenyimpananTetap(); // dicoba lagi setelah ada interaksi (sebagian browser mensyaratkannya)
+  }, { once: true });
   el('pilih-tingkat').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_tingkat', this.value); });
   function lakukanBackup() {
     simpanStr(localStorage, 'kotoba_backup_terakhir', String(Date.now()));
@@ -3689,8 +3911,8 @@ html,body{touch-action:manipulation}
         data = JSON.parse(r.result);
         baru = JSON.parse(data.kotoba_decks);
         if (!Array.isArray(baru)) throw 0;
-      } catch (err) { alert('File ini bukan backup Kihongo yang valid.'); return; }
-      if (!confirm('Ganti semua deck dan data di perangkat ini dengan isi backup? Data yang sekarang akan terhapus.')) return;
+      } catch (err) { dialogAlert('File ini bukan backup Kihongo yang valid.'); return; }
+      dialogTanya('Ganti semua deck dan data di perangkat ini dengan isi backup? Data yang sekarang akan terhapus.', 'Ganti', function() {
       var cadangan = {};
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
@@ -3710,7 +3932,7 @@ html,body{touch-action:manipulation}
       if (!berhasil) {
         hapusSemuaKotoba();
         Object.keys(cadangan).forEach(function(k) { try { localStorage.setItem(k, cadangan[k]); } catch (e) {} });
-        alert('Restore gagal (penyimpanan penuh atau bermasalah). Data lama dikembalikan, tidak ada yang berubah.');
+        dialogAlert('Restore gagal (penyimpanan penuh atau bermasalah). Data lama dikembalikan, tidak ada yang berubah.');
         return;
       }
       sessionStorage.clear();
@@ -3726,7 +3948,8 @@ html,body{touch-action:manipulation}
       el('pilih-baru').value = String(jumlahBaru());
       el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
       tampilkanBeranda();
-      alert('Restore berhasil.');
+      dialogAlert('Restore berhasil.');
+      });
     };
     r.readAsText(f);
     e.target.value = '';
@@ -3736,22 +3959,23 @@ html,body{touch-action:manipulation}
   el('alat-catatan').addEventListener('click', function() {
     if (!itemIni) return;
     var kk = kunciItem(itemIni);
-    var v = prompt('Catatan untuk ' + itemIni.kanji + ' (kosongkan untuk menghapus):', catatan[kk] || '');
-    if (v === null) return;
-    v = v.trim();
-    if (v) catatan[kk] = v; else delete catatan[kk];
-    simpanJson(localStorage, kunci('cat'), catatan);
-    if (terkunci) tampilCatatan();
+    dialogIsi('Catatan: ' + itemIni.kanji, 'Kosongkan untuk menghapus catatan.', catatan[kk] || '', function(v) {
+      v = v.trim();
+      if (v) catatan[kk] = v; else delete catatan[kk];
+      simpanJson(localStorage, kunci('cat'), catatan);
+      if (terkunci) tampilCatatan();
+    });
   });
   el('alat-tunda').addEventListener('click', function() {
     if (!itemIni) return;
-    if (!confirm('Tunda kartu ini? Ia tidak muncul lagi sampai dilanjutkan lewat Kelola Kosakata di deck asalnya.')) return;
+    dialogTanya('Tunda kartu ini? Ia tidak muncul lagi sampai dilanjutkan lewat Kelola Kosakata di deck asalnya.', 'Tunda', function() {
     rekamBaru(kunciItem(itemIni)).tun = 1;
     simpanJson(localStorage, kunci('srs'), srs);
     if (terkunci) { tampilToast('⏸ Kartu ditunda'); return; }
     sesiId++;
     if (modeHutang) { modeHutang.ids.splice(modeHutang.i, 1); simpanQ(); }
     muatKartuBaru();
+    });
   });
   el('alat-hutang').addEventListener('click', function() {
     if (!itemIni) return;
@@ -3837,7 +4061,7 @@ html,body{touch-action:manipulation}
     var cur = kotak.querySelector('.saat-ini');
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
   });
-  el('input-cari-pratinjau').addEventListener('input', renderDaftarPratinjau);
+  el('input-cari-pratinjau').addEventListener('input', tunda(renderDaftarPratinjau, 150));
   el('filter-pratinjau').querySelectorAll('.chip-filter').forEach(function(btn) {
     btn.addEventListener('click', function() {
       filterPratinjauAktif = btn.dataset.filter;
@@ -3847,7 +4071,7 @@ html,body{touch-action:manipulation}
       renderDaftarPratinjau();
     });
   });
-  el('input-cari-modal').addEventListener('input', renderDaftarBankModal);
+  el('input-cari-modal').addEventListener('input', tunda(renderDaftarBankModal, 150));
   el('filter-modal').querySelectorAll('.chip-filter').forEach(function(btn) {
     btn.addEventListener('click', function() {
       filterModalAktif = btn.dataset.filter;
@@ -3886,10 +4110,22 @@ html,body{touch-action:manipulation}
     var h = [];
     decks.forEach(function(d) {
       if (d.folder) return;
-      var b = muatJson(localStorage, kunci('bank', d.id), []);
+      var b = muatBaca(kunci('bank', d.id), []);
       if (Array.isArray(b)) b.forEach(function(it) { h.push({ d: d, item: it }); });
     });
     return h;
+  }
+  function cariKataTeks(teks) {
+    for (var i = 0; i < decks.length; i++) {
+      var d = decks[i];
+      if (d.folder) continue;
+      var b = muatBaca(kunci('bank', d.id), []);
+      if (!Array.isArray(b)) continue;
+      for (var j = 0; j < b.length; j++) {
+        if (b[j].kanji === teks || b[j].reading === teks) return { d: d, item: b[j] };
+      }
+    }
+    return null;
   }
   // Ketuk teks Jepang di mana pun (kecuali tombol/isian) untuk memutar suara
   document.addEventListener('click', function(e) {
@@ -3899,7 +4135,7 @@ html,body{touch-action:manipulation}
     if (t.children.length || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(teks) || teks.length > 30 || teks.indexOf('🇯🇵') > -1) return;
     // jangan bocorkan jawaban saat soal meminta hiragana
     if (t.id === 'teks-soal' && !terkunci && arahDipilih && arahDipilih.jawab === 'reading') return;
-    var x = semuaKata().find(function(y) { return y.item.kanji === teks || y.item.reading === teks; });
+    var x = cariKataTeks(teks);
     ucap(x ? x.item : { reading: teks }, t);
   });
 
@@ -3941,7 +4177,7 @@ html,body{touch-action:manipulation}
     var isi = bukaLapis('');
     kepalaLapis(isi, 'Cari semua deck');
     var input = buat('input', 'input-teks', '', isi);
-    input.type = 'search'; input.placeholder = 'Kanji, hiragana, arti, atau nama deck';
+    input.type = 'search'; input.placeholder = 'Kanji, kana, romaji, arti, atau nama deck';
     var chips = buat('div', 'chips', '', isi), daftar = buat('div', '', '', isi), semua = semuaKata(), pilih = 'semua';
     daftar.style.cssText = 'display:flex;flex-direction:column;gap:8px';
     var opsi = [['semua', 'Semua'], ['bandel', '🔩 Bandel']];
@@ -3955,10 +4191,13 @@ html,body{touch-action:manipulation}
       chips.appendChild(c);
     });
     function tampil() {
-      var q = normalisasiTeks(input.value);
+      var q = normalisasiTeks(input.value), qk = romajiKeKana(q), sbC = {};
+      if (pilih === 'bandel') daftarBandel.forEach(function(x) { sbC[idBandel(x.d, x.k)] = 1; });
       var h = semua.filter(function(x) {
-        if (pilih === 'bandel' ? !adalahBandel(x.d.id, kunciItem(x.item)) : pilih !== 'semua' && x.d.id !== pilih) return false;
-        return !q || normalisasiTeks([x.item.kanji, x.item.reading, x.item.meaning, x.d.nama].join(' ')).indexOf(q) > -1;
+        if (pilih === 'bandel' ? !sbC[idBandel(x.d.id, kunciItem(x.item))] : pilih !== 'semua' && x.d.id !== pilih) return false;
+        if (!q) return true;
+        if (x._h === undefined) x._h = normalisasiTeks([x.item.kanji, x.item.reading, x.item.meaning, x.d.nama].join(' '));
+        return x._h.indexOf(q) > -1 || (qk && kanaHay(x.item).indexOf(qk) > -1);
       });
       daftar.textContent = '';
       buat('small', '', h.length ? h.length + ' kata' + (h.length > 100 ? ', tampil 100 pertama' : '') : 'Tidak ada yang cocok. Coba kata lain.', daftar);
@@ -3971,7 +4210,7 @@ html,body{touch-action:manipulation}
         r.onclick = function() { ucap(x.item, k); };
       });
     }
-    input.oninput = tampil; tampil();
+    input.oninput = tunda(tampil, 120); tampil();
   }
 
   // === MODE PELAJARI (flashcard) ===
@@ -4408,7 +4647,7 @@ $('kj-cek').onclick=function(){
  $('kj-info').textContent=jawaban.length+' / '+daftar.length};
 $('kj-jawab').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('kj-cek').click()}});
 $('kj-grup').onclick=function(){if(dijawab)return;var m=muat('kotoba_konj_grup',{});m[soal.v.k]=String(grupDari(soal.v)%3+1);simpan('kotoba_konj_grup',m);render()};
-function buka(id){daftar=kumpul(id);if(!daftar.length){alert('Belum ada kata kerja berakhiran ます di sini.');return}
+function buka(id){daftar=kumpul(id);if(!daftar.length){(window.kihToast||alert)('Belum ada kata kerja berakhiran ます di sini.',2500);return}
  var st=muat('kotoba_konj_stat',{});
  antre=daftar.map(function(v){return [v,Math.random()-Math.min(4,(st[v.k]||{}).s||0)]}).sort(function(a,b){return a[1]-b[1]}).map(function(a){return a[0]});
  jawaban=[];soal=null;lapis=2;$('konj').hidden=false;$('kj-main').hidden=false;$('kj-rekap').hidden=true;$('kj-bentuk-btn').hidden=false;
@@ -4681,7 +4920,7 @@ function rekap(){
  var u=el('button','utama','Main lagi');u.type='button';u.style.marginTop='14px';u.onclick=function(){sesi()};r.appendChild(u);
  $('kt').scrollTop=0}
 function sesi(){antre=acak(data.list);antre.forEach(function(v){v.ulang=false});i=0;jawaban=[];rekapTampil=false;token++;tampil()}
-function buka(id){data=kumpul(id);if(!data.list.length){alert('Belum ada kata ber-kanji di sini.');return}
+function buka(id){data=kumpul(id);if(!data.list.length){(window.kihToast||alert)('Belum ada kata ber-kanji di sini.',2500);return}
  idDeck=id;lapis=2;$('kt').hidden=false;history.pushState({kt:1},'');history.pushState({kt:2},'');sesi()}
 function tutup(){token++;$('kt').hidden=true}
 var menutup=false;
@@ -4813,7 +5052,7 @@ function tRekapFn(){
 function tSesi(){tAntre=acak(tList);tAntre.forEach(function(v){v.ulang=false});tI=0;tJawaban=[];tRekap=false;tTampil()}
 function tBuka(id){
  var d=kumpul(id),l=d.list.filter(function(v){return v.n<=4});if(!l.length)l=d.list;
- if(!l.length){alert('Belum ada kata ber-kanji di sini.');return}
+ if(!l.length){(window.kihToast||alert)('Belum ada kata ber-kanji di sini.',2500);return}
  if(tGarisMode==='kaligrafi')muatFontKal();tList=l;tLapis=2;$('tl').hidden=false;history.pushState({tl:1},'');history.pushState({tl:2},'');tSesi()}
 function tKeluar(){tMenutup=true;try{history.go(-tLapis)}catch(e){}setTimeout(function(){if(tMenutup){tMenutup=false;tLapis=0;$('tl').hidden=true}},250)}
 $('tl-tutup').onclick=function(){if(!tRekap&&tJawaban.length){tRekapFn();return}tKeluar()};
