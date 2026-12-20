@@ -5249,7 +5249,24 @@ button:not(:disabled):active{transform:none}
 #jl .op.salah{animation:jlSalah .38s}
 #jl .opsi+.peng{animation:jlMuncul .3s ease-out}
 #jl .skor{animation:jlSkor .55s cubic-bezier(.2,1.4,.4,1)}
+/* Animasi masuk/keluar layar JLPT + pindah halaman, senada dengan fitur lain */
+#jl:not([hidden]){animation:gm-maju .42s cubic-bezier(.22,.8,.24,1) backwards}
+#jl.menutup{animation:gm-keluar-kanan .26s ease-in forwards;pointer-events:none}
+#jl .isi.a-maju{animation:gm-maju .38s cubic-bezier(.22,.8,.24,1) backwards}
+#jl .isi.a-mundur{animation:gm-mundur .38s cubic-bezier(.22,.8,.24,1) backwards}
+@keyframes jlBar{from{width:0}}
+#jl .isi:is(.a-maju,.a-mundur) .bar i{animation:jlBar .7s cubic-bezier(.22,.8,.24,1) .12s backwards}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu>*,.opsi>.op:not(.benar):not(.salah):not(.pop)){animation:jlMuncul .42s cubic-bezier(.22,.8,.24,1) backwards}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(1){animation-delay:0.10s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(2){animation-delay:0.15s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(3){animation-delay:0.20s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(4){animation-delay:0.25s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(5){animation-delay:0.30s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(6){animation-delay:0.35s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(7){animation-delay:0.40s}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(8){animation-delay:0.45s}
 @media (prefers-reduced-motion:reduce){#jl *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){#jl,#jl.menutup{animation:none!important}}
 #jl .nav{display:flex;gap:8px;margin-top:4px;padding-bottom:24px}
 #jl .nav .utama{flex:1;background:var(--a);color:var(--on-a);font:inherit;font-weight:800;border:0;border-radius:14px;padding:15px;font-size:17px;cursor:pointer}
 #jl .nav .utama:disabled{background:var(--kartu2);color:var(--redup)}
@@ -5318,20 +5335,26 @@ var BERKAS=["n4-2012","n4-2013-07","n4-2014-07","n4-2018","n4-2023-07","n4-2024-
 var CACHE_SOAL='kihongo-soal-v1',KUNCI_SAYA='jlpt_paper_saya';
 function ambilBerkas(n){
   var url='soal/'+n+'.txt';
-  return fetch(url,{cache:'no-cache'}).then(function(r){
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    return r.text();
-  }).then(function(t){
-    var d=JSON.parse(t);
-    try{if(window.caches)caches.open(CACHE_SOAL).then(function(c){return c.put(url,new Response(t))}).catch(function(){})}catch(e){}
-    return d;
-  }).catch(function(e){
-    if(!window.caches)throw e;
-    return caches.open(CACHE_SOAL).then(function(c){return c.match(url)}).then(function(r){
-      if(!r)throw e;
+  function dariJaringan(){
+    return fetch(url,{cache:'no-cache'}).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
       return r.text();
-    }).then(function(t){return JSON.parse(t)});
-  });
+    }).then(function(t){
+      var d=JSON.parse(t);
+      try{if(window.caches)caches.open(CACHE_SOAL).then(function(c){return c.put(url,new Response(t))}).catch(function(){})}catch(e){}
+      return d;
+    });
+  }
+  if(!window.caches)return dariJaringan();
+  /* Cache dulu supaya langsung tampil; versi terbaru diambil diam-diam di belakang */
+  return caches.open(CACHE_SOAL).then(function(c){return c.match(url)}).then(function(r){
+    if(!r)return dariJaringan();
+    return r.text().then(function(t){
+      var d=JSON.parse(t);
+      dariJaringan().catch(function(){});
+      return d;
+    });
+  }).catch(function(){return dariJaringan()});
 }
 function paperSaya(){var a=muat(KUNCI_SAYA,[]);return Array.isArray(a)?a:[]}
 function simpanSaya(a){try{localStorage.setItem(KUNCI_SAYA,JSON.stringify(a));return true}catch(e){return false}}
@@ -5348,13 +5371,13 @@ function susunPaper(){
     return q;
   });
 }
-var janjiPaper=null;
+var janjiPaper=null,paperSiap=false;
 function muatPaper(){
   if(janjiPaper)return janjiPaper;
   janjiPaper=Promise.all(BERKAS.map(function(n){return ambilBerkas(n).catch(function(){return null})})).then(function(h){
     PAPER_BAWAAN=h.filter(Boolean);gagalBawaan=h.length-PAPER_BAWAAN.length;
     susunPaper();
-    if(gagalBawaan)janjiPaper=null;
+    if(gagalBawaan)janjiPaper=null;else paperSiap=true;
   });
   return janjiPaper;
 }
@@ -5527,9 +5550,21 @@ function catat(i){
 }
 
 /* ---------- NAVIGASI ---------- */
+var LV={menu:0,pilih:1,acakpilih:1,tahun:2,soal:3,hasil:3};
+function gerakMatiJl(){try{return window.matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}}
+function animIsi(arah){
+  if(gerakMatiJl())return;
+  isi.classList.remove('a-maju','a-mundur');
+  void isi.offsetWidth;
+  isi.classList.add('a-'+arah);
+  clearTimeout(isi._at);
+  isi._at=setTimeout(function(){isi.classList.remove('a-maju','a-mundur')},950);
+}
 function ke(v){
   if(v!=='soal')stopTimer();
+  var lama=tampil;
   tampil=v;render();jl.scrollTop=0;
+  if(lama!==v)animIsi((LV[v]||0)>=(LV[lama]||0)?'maju':'mundur');
 }
 function render(){
   isi.textContent='';
@@ -5547,12 +5582,24 @@ function mintaPaper(){
   muatPaper().then(function(){if(!jl.hidden)ke('menu')});
 }
 function bukaJl(){
-  sesi=null;jl.hidden=false;
+  sesi=null;clearTimeout(jl._tk);jl.classList.remove('menutup');jl.hidden=false;
   try{history.pushState({jl:1},'')}catch(e){}
-  if(janjiPaper){ke('menu');return}
+  if(paperSiap){ke('menu');return}
+  if(janjiPaper){
+    tampil='menu';isi.textContent='';
+    isi.appendChild(el('div','kecil','Memuat soal…'));
+    janjiPaper.then(function(){if(!jl.hidden)ke('menu')});
+    return;
+  }
   mintaPaper();
 }
-function tutupJl(){stopTimer();sesi=null;jl.hidden=true}
+function tutupJl(){
+  stopTimer();sesi=null;
+  if(jl.hidden||jl.classList.contains('menutup'))return;
+  if(gerakMatiJl()){jl.hidden=true;return}
+  jl.classList.add('menutup');
+  jl._tk=setTimeout(function(){jl.classList.remove('menutup');jl.hidden=true},260);
+}
 window.addEventListener('popstate',function(e){
   if(jl.hidden)return;
   e.stopImmediatePropagation();
@@ -5766,7 +5813,7 @@ function vSoal(){
   nv.appendChild(nx);isi.appendChild(nv);
   if(!sesi._baru)jl.scrollTop=st;sesi._baru=false;
 }
-function vRe(atas){sesi._baru=true;render();jl.scrollTop=0}
+function vRe(atas){sesi._baru=true;render();jl.scrollTop=0;animIsi(atas?'maju':'mundur')}
 
 /* ---------- HASIL ---------- */
 function selesai(habis){
@@ -5934,6 +5981,8 @@ var wb=$('wadah-bandel-beranda');
 var duo=wb?(wb.parentNode.classList.contains('baris-duo')?wb.parentNode:wb):null;
 if(duo)duo.before(kt);
 else $('beranda').appendChild(kt);
+/* Muat soal JLPT di latar belakang supaya menu langsung siap */
+setTimeout(function(){try{muatPaper()}catch(e){}},1500);
 })();
 </script>
 <!-- ===== akhir blok JLPT N4 ===== -->
