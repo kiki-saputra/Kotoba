@@ -1110,7 +1110,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       <input id="input-cari-pratinjau" type="search" class="input-teks" placeholder="Cari kanji, kana, romaji, atau arti...">
       <div id="filter-pratinjau" class="baris-chip-filter">
         <button type="button" class="chip-filter aktif" data-filter="semua">Semua</button>
-        <button type="button" class="chip-filter" data-filter="bandel">🔩 Bandel</button>
+        <button type="button" class="chip-filter" data-filter="jatuh">📅 Jatuh tempo</button>
         <button type="button" class="chip-filter" data-filter="hutang">🧾 Hutang</button>
         <button type="button" class="chip-filter" data-filter="baru">🆕 Baru</button>
       </div>
@@ -3794,6 +3794,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       var kk = kunciItem(ent.item);
       var r = ent.srsInfo;
       if (filterPratinjauAktif === 'bandel' && !sBandelP[idBandel(ent.deckId, kk)]) return false;
+      if (filterPratinjauAktif === 'jatuh' && !(r && r.due <= hariKe())) return false;
       if (filterPratinjauAktif === 'hutang' && !(r && r.h)) return false;
       if (filterPratinjauAktif === 'baru' && r) return false;
       if (kataCari) {
