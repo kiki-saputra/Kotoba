@@ -5218,19 +5218,38 @@ function gantiNama(p,v){
   simpan('jlpt_nama',g);
   susunPaper();ke('pilih');
 }
-function tanyaWaktu(judul,kunciW,def,fn){
-  var sv=muat('jlpt_wkt',{}),nilai=(typeof sv[kunciW]==='number')?sv[kunciW]:def;
+function tanyaWaktu(judul,kunciW,def,fn,jml){
+  var n=null;
+  if(jml){n=muat(jml.kunci,jml.pilihan[0]);if(jml.pilihan.indexOf(n)<0)n=jml.pilihan[0];kunciW=jml.kw(n);def=jml.def(n)}
+  function waktuTersimpan(){var sv=muat('jlpt_wkt',{});return (typeof sv[kunciW]==='number')?sv[kunciW]:def}
   var o=el('div','dlgj'),k=el('div'),bt=el('div','bt');
-  k.appendChild(el('b',null,'⏱ Atur waktu'));
+  k.appendChild(el('b',null,jml?'⚙ Atur latihan':'⏱ Atur waktu'));
   k.appendChild(el('div','kecil',judul));
+  var cw=null;
+  if(jml){
+    k.appendChild(el('div','kecil','Jumlah soal'));
+    cw=el('div');cw.style.cssText='display:flex;gap:6px';
+    jml.pilihan.forEach(function(v){
+      var c=el('button','tbk',String(v));c.type='button';c.dataset.n=v;c.style.cssText='flex:1;justify-content:center;text-align:center';
+      c.onclick=function(){n=v;kunciW=jml.kw(n);def=jml.def(n);inp.value=waktuTersimpan();segarJml();buatPreset()};
+      cw.appendChild(c);
+    });
+    k.appendChild(cw);
+  }
+  function segarJml(){if(!cw)return;Array.prototype.forEach.call(cw.children,function(c){var on=parseInt(c.dataset.n,10)===n;c.style.borderColor=on?'var(--a)':'';c.style.color=on?'var(--a2)':'';c.style.fontWeight=on?'800':''})}
+  k.appendChild(el('div','kecil','Waktu'));
   var row=el('div');row.style.cssText='display:flex;align-items:center;gap:8px';
-  var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min=0;inp.max=300;inp.value=nilai;
+  var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min=0;inp.max=300;inp.value=waktuTersimpan();
   inp.style.cssText='flex:1;min-width:0;font:inherit;font-size:20px;font-weight:800;text-align:center;padding:10px;border-radius:12px;border:2px solid var(--a);background:var(--kartu);color:var(--teks)';
   row.appendChild(inp);row.appendChild(el('span','kecil','menit'));k.appendChild(row);
   var pw=el('div');pw.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
-  var pre=[def,5,10,15,20,30].filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return a-b});
-  pre.forEach(function(v){var c=el('button','tbk',v===def?v+' (standar)':String(v));c.type='button';c.onclick=function(){inp.value=v};pw.appendChild(c)});
-  var nol=el('button','tbk','Tanpa batas');nol.type='button';nol.onclick=function(){inp.value=0};pw.appendChild(nol);
+  function buatPreset(){
+    pw.textContent='';
+    var pre=[def,5,10,15,20,30].filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return a-b});
+    pre.forEach(function(v){var c=el('button','tbk',v===def?v+' (standar)':String(v));c.type='button';c.onclick=function(){inp.value=v};pw.appendChild(c)});
+    var nol=el('button','tbk','Tanpa batas');nol.type='button';nol.onclick=function(){inp.value=0};pw.appendChild(nol);
+  }
+  buatPreset();segarJml();
   k.appendChild(pw);
   k.appendChild(el('div','kecil','Isi 0 untuk tanpa batas (waktu tetap dihitung naik). Pilihanmu diingat untuk kuis ini.'));
   var tdk=el('button',null,'Batal');tdk.type='button';tdk.onclick=function(){o.remove()};
@@ -5238,7 +5257,8 @@ function tanyaWaktu(judul,kunciW,def,fn){
   ya.onclick=function(){
     var v=parseInt(inp.value,10);if(isNaN(v))v=def;v=Math.max(0,Math.min(300,v));
     var m=muat('jlpt_wkt',{});m[kunciW]=v;simpan('jlpt_wkt',m);
-    o.remove();fn(v);
+    if(jml)simpan(jml.kunci,n);
+    o.remove();fn(v,n);
   };
   bt.appendChild(tdk);bt.appendChild(ya);k.appendChild(bt);o.appendChild(k);jl.appendChild(o);
 }
@@ -5316,7 +5336,7 @@ function vMenu(){
   var m=el('div','menu');
   function kartu(j,s,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,s));k.onclick=fn;m.appendChild(k)}
   kartu('📝 Simulasi JLPT','Soal asli per tahun · ada timer seperti ujian · skor per jenis soal',function(){ke('pilih')});
-  kartu('🎲 Latihan Acak','10 soal acak dari semua paper · waktu bisa diatur (standar 10 menit) · bunpou atau mojigoi',function(){ke('acakpilih')});
+  kartu('🎲 Latihan Acak','Pilih 10, 15, atau 20 soal acak dari semua paper · waktu bisa diatur · bunpou atau mojigoi',function(){ke('acakpilih')});
   kartu('📥 Impor Paper','Pilih file soal .txt dari HP · boleh banyak sekaligus',pilihBerkas);
   isi.appendChild(m);
   if(infoImpor){var ii=el('div','kecil',infoImpor);ii.style.whiteSpace='pre-line';isi.appendChild(ii);infoImpor=''}
@@ -5583,10 +5603,10 @@ function semuaBagian(id){var o=[];PP().forEach(function(p){p.bagian.forEach(func
 function mulaiAcak(kind){
   var pool=semuaBagian(kind==='bunpou'?'bunpou':'kosakata');
   var jd=kind==='bunpou'?'Latihan Acak Bunpou':'Latihan Acak Mojigoi';
-  tanyaWaktu(jd+' · 10 soal','acak|'+kind,10,function(mnt){
-    mulai('acak',jd,acak(pool).slice(0,10),mnt);
+  tanyaWaktu(jd,'acak|'+kind,10,function(mnt,jum){
+    mulai('acak',jd+' · '+jum+' soal',acak(pool).slice(0,jum),mnt);
     sesi.kind=kind;
-  });
+  },{pilihan:[10,15,20],kunci:'jlpt_acak_jml',kw:function(n){return n===10?'acak|'+kind:'acak|'+kind+'|'+n},def:function(n){return n}});
 }
 function vAcakPilih(){
   var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('menu')};
@@ -5594,10 +5614,10 @@ function vAcakPilih(){
   isi.appendChild(a);
   var m=el('div','menu');
   function kartu(j,sb,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,sb));k.onclick=fn;m.appendChild(k)}
-  kartu('文法 Latihan Acak Bunpou','10 soal dari '+semuaBagian('bunpou').length+' soal tata bahasa',function(){mulaiAcak('bunpou')});
-  kartu('文字・語彙 Latihan Acak Mojigoi','10 soal dari '+semuaBagian('kosakata').length+' soal kanji & kosakata',function(){mulaiAcak('kosakata')});
+  kartu('文法 Latihan Acak Bunpou','10 / 15 / 20 soal dari '+semuaBagian('bunpou').length+' soal tata bahasa',function(){mulaiAcak('bunpou')});
+  kartu('文字・語彙 Latihan Acak Mojigoi','10 / 15 / 20 soal dari '+semuaBagian('kosakata').length+' soal kanji & kosakata',function(){mulaiAcak('kosakata')});
   isi.appendChild(m);
-  isi.appendChild(el('div','kecil','Soal diambil acak dari semua paper. Semua soal tampil sekaligus (scroll), waktu bisa diatur sebelum mulai (standar 10 menit). Penjelasan muncul setelah kamu menekan Selesai.'));
+  isi.appendChild(el('div','kecil','Soal diambil acak dari semua paper. Semua soal tampil sekaligus (scroll), jumlah soal dan waktu bisa diatur sebelum mulai (standar 1 menit per soal). Penjelasan muncul setelah kamu menekan Selesai.'));
 }
 function vAcak(){
   var n=sesi.soal.length;
