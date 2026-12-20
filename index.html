@@ -5266,6 +5266,24 @@ button:not(:disabled):active{transform:none}
 #jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(7){animation-delay:0.40s}
 #jl .isi:is(.a-maju,.a-mundur) :is(.menu,.opsi)>:nth-child(8){animation-delay:0.45s}
 @media (prefers-reduced-motion:reduce){#jl *{animation:none!important;transition:none!important}}
+/* Pemilih level N3 / N4: pil meluncur + isi menu geser searah */
+#jl .segj{position:relative;display:flex;background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:4px;margin:0 0 10px}
+#jl .segj-pil{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;box-sizing:border-box;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 16%,transparent);transition:transform .4s cubic-bezier(.34,1.3,.5,1)}
+#jl .segj-b{position:relative;flex:1;font:inherit;font-size:17px;font-weight:800;color:var(--redup);background:none;border:0;border-radius:12px;padding:11px 0;cursor:pointer;transition:color .25s,transform .12s;-webkit-tap-highlight-color:transparent}
+#jl .segj-b.on{color:var(--a2)}
+#jl .segj-b:active{transform:scale(.94)}
+#jl .kj{transition:transform .12s,border-color .2s;-webkit-tap-highlight-color:transparent}
+#jl .kj:active{transform:scale(.98)}
+@keyframes jlGeserK{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes jlGeserL{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+#jl .isi.g-kanan>:not(.atas):not(.segj){animation:jlGeserK .4s cubic-bezier(.22,.8,.24,1) backwards}
+#jl .isi.g-kiri>:not(.atas):not(.segj){animation:jlGeserL .4s cubic-bezier(.22,.8,.24,1) backwards}
+#jl .isi:is(.g-kanan,.g-kiri)>:nth-child(4){animation-delay:0.04s!important}
+#jl .isi:is(.g-kanan,.g-kiri)>:nth-child(5){animation-delay:0.08s!important}
+#jl .isi:is(.g-kanan,.g-kiri)>:nth-child(6){animation-delay:0.12s!important}
+#jl .isi:is(.g-kanan,.g-kiri)>:nth-child(7){animation-delay:0.16s!important}
+#jl .isi:is(.g-kanan,.g-kiri)>:nth-child(8){animation-delay:0.20s!important}
+#jl .isi:is(.g-kanan,.g-kiri)>:nth-child(9){animation-delay:0.24s!important}
 @media (prefers-reduced-motion:reduce){#jl,#jl.menutup{animation:none!important}}
 #jl .nav{display:flex;gap:8px;margin-top:4px;padding-bottom:24px}
 #jl .nav .utama{flex:1;background:var(--a);color:var(--on-a);font:inherit;font-weight:800;border:0;border-radius:14px;padding:15px;font-size:17px;cursor:pointer}
@@ -5426,7 +5444,7 @@ function imporBerkas(fs){
     }
     susunPaper();
     infoImpor=(ok?'✓ '+ok+' paper berhasil diimpor.':'')+(ok&&lap.length?'\n':'')+lap.join('\n');
-    ke('menu');
+    ke('kelola');
   });
 }
 function pilihBerkas(){
@@ -5437,7 +5455,7 @@ function pilihBerkas(){
 }
 function hapusSaya(id){
   if(!simpanSaya(paperSaya().filter(function(p){return p.id!==id})))infoImpor='✗ Gagal menghapus: penyimpanan browser bermasalah.';
-  susunPaper();ke('menu');
+  susunPaper();ke('kelola');
 }
 
 /* ---------- STATE ---------- */
@@ -5550,7 +5568,16 @@ function catat(i){
 }
 
 /* ---------- NAVIGASI ---------- */
-var LV={menu:0,pilih:1,acakpilih:1,tahun:2,soal:3,hasil:3};
+var lvPil=null;
+function animLevel(arah){
+  if(gerakMatiJl())return;
+  isi.classList.remove('g-kanan','g-kiri');
+  void isi.offsetWidth;
+  isi.classList.add('g-'+arah);
+  clearTimeout(isi._gt);
+  isi._gt=setTimeout(function(){isi.classList.remove('g-kanan','g-kiri')},900);
+}
+var LV={menu:0,kelola:1,pilih:1,acakpilih:1,tahun:2,soal:3,hasil:3};
 function gerakMatiJl(){try{return window.matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}}
 function animIsi(arah){
   if(gerakMatiJl())return;
@@ -5574,6 +5601,7 @@ function render(){
   else if(tampil==='tahun')vTahun();
   else if(tampil==='soal')vSoal();
   else if(tampil==='hasil')vHasil();
+  else if(tampil==='kelola')vKelola();
 }
 function mintaPaper(){
   tampil='menu';isi.textContent='';
@@ -5614,38 +5642,64 @@ window.addEventListener('popstate',function(e){
 function vMenu(){
   var a=el('div','atas'),b=el('button','tbk','‹ Beranda');b.type='button';
   b.onclick=function(){try{history.back()}catch(e){tutupJl()}};
-  a.appendChild(b);a.appendChild(el('b',null,'📝 JLPT'));a.appendChild(el('span','kecil',' '));
+  var kl=el('button','tbk','+ Kelola');kl.type='button';kl.onclick=function(){ke('kelola')};
+  a.appendChild(b);a.appendChild(el('b',null,'📝 JLPT'));a.appendChild(kl);
   isi.appendChild(a);
-  var lr=el('div');lr.style.cssText='display:flex;gap:8px;margin:0 0 10px';
-  ['N3','N4'].forEach(function(x){var q=el('button','kj');q.type='button';q.style.cssText='flex:1;text-align:center;justify-content:center;'+(lv===x?'border-color:var(--a);color:var(--a2)':'');q.appendChild(el('b',null,x));q.onclick=function(){lv=x;simpan('jlpt_lv',x);ke('menu')};lr.appendChild(q)});
+  var lr=el('div','segj'),dari=lvPil||lv,pil=el('i','segj-pil'),tbs=[];
+  pil.style.transform=dari==='N4'?'translateX(100%)':'none';
+  lr.appendChild(pil);
+  ['N3','N4'].forEach(function(x){
+    var q=el('button','segj-b'+(dari===x?' on':''));q.type='button';q.textContent=x;tbs.push([x,q]);
+    q.onclick=function(){
+      if(lv===x)return;
+      var arah=x==='N4'?'kanan':'kiri';
+      lv=x;simpan('jlpt_lv',x);getar(10);
+      ke('menu');animLevel(arah);
+    };
+    lr.appendChild(q);
+  });
+  if(dari!==lv){
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      pil.style.transform=lv==='N4'?'translateX(100%)':'none';
+      tbs.forEach(function(t){t[1].classList.toggle('on',t[0]===lv)});
+    })});
+  }
+  lvPil=lv;
   isi.appendChild(lr);
   var m=el('div','menu');
   function kartu(j,s,fn){var k=el('button','kj');k.type='button';k.appendChild(el('b',null,j));k.appendChild(el('span',null,s));k.onclick=fn;m.appendChild(k)}
   kartu('📝 Simulasi JLPT','Soal asli per tahun · ada timer seperti ujian · skor per jenis soal',function(){ke('pilih')});
   kartu('🎲 Latihan Acak','Pilih 10, 15, atau 20 soal acak dari semua paper · waktu bisa diatur · bunpou atau mojigoi',function(){ke('acakpilih')});
-  kartu('📥 Impor Paper','Pilih file soal .txt dari HP · boleh banyak sekaligus',pilihBerkas);
   isi.appendChild(m);
-  if(infoImpor){var ii=el('div','kecil',infoImpor);ii.style.whiteSpace='pre-line';isi.appendChild(ii);infoImpor=''}
   var saya=paperSaya();
   if(gagalBawaan&&(gagalBawaan<BERKAS.length||!saya.length)){
-    isi.appendChild(el('div','kecil',gagalBawaan+' dari '+BERKAS.length+' paper bawaan tidak ditemukan di hosting. Kamu bisa memasukkannya lewat Impor Paper.'));
+    isi.appendChild(el('div','kecil',gagalBawaan+' dari '+BERKAS.length+' paper bawaan tidak ditemukan di hosting. Kamu bisa memasukkannya lewat + Kelola.'));
     var mu=el('button','kj');mu.type='button';mu.appendChild(el('b',null,'↻ Muat ulang soal bawaan'));mu.onclick=mintaPaper;isi.appendChild(mu);
-  }
-  if(saya.length){
-    isi.appendChild(el('div','kecil','Paper impor kamu:'));
-    saya.forEach(function(p){
-      var n=0;p.bagian.forEach(function(bg){n+=bg.soal.length});
-      var pe=PAPER.filter(function(x){return x.id===p.id})[0]||p;
-      var r=el('div');r.style.cssText='display:flex;align-items:center;gap:8px;margin:4px 0';
-      var t=el('span','kecil',pe.judul+' · '+n+' soal');t.style.flex='1';
-      var h=el('button','tbk','✕');h.type='button';h.setAttribute('aria-label','Hapus '+p.judul);
-      h.onclick=function(){tanya('Hapus paper impor '+p.judul+'?','Hapus',function(){hapusSaya(p.id)})};
-      r.appendChild(t);r.appendChild(h);isi.appendChild(r);
-    });
   }
   var r=muat('jlpt_riwayat',[]);
   if(r.length){var l=r[r.length-1];isi.appendChild(el('div','kecil','Terakhir: '+l.jud+' · '+l.skor+' / '+l.total))}
   isi.appendChild(el('div','kecil','Soal diambil dari paper JLPT '+lv+' lama. Teks hasil scan sudah dikoreksi manual, dan beberapa soal yang terlalu rusak tidak disertakan. Paper N4 2023-07 dan 2024-07 serta paper N3 tidak punya kunci resmi: jawabannya dikerjakan AI, jadi kalau ada yang terasa janggal, bisa saja keliru.'));
+}
+/* ---------- KELOLA (impor + daftar paper impor) ---------- */
+function vKelola(){
+  var a=el('div','atas'),b=el('button','tbk','‹');b.type='button';b.onclick=function(){ke('menu')};
+  a.appendChild(b);a.appendChild(el('b',null,'+ Kelola'));a.appendChild(el('span','kecil',' '));
+  isi.appendChild(a);
+  var m=el('div','menu'),k=el('button','kj');k.type='button';
+  k.appendChild(el('b',null,'📥 Impor Paper'));k.appendChild(el('span',null,'Pilih file soal .txt dari HP · boleh banyak sekaligus'));
+  k.onclick=pilihBerkas;m.appendChild(k);isi.appendChild(m);
+  if(infoImpor){var ii=el('div','kecil',infoImpor);ii.style.whiteSpace='pre-line';isi.appendChild(ii);infoImpor=''}
+  var saya=paperSaya();
+  isi.appendChild(el('div','kecil',saya.length?'Paper impor kamu ('+saya.length+'):':'Belum ada paper impor.'));
+  saya.forEach(function(p){
+    var n=0;p.bagian.forEach(function(bg){n+=bg.soal.length});
+    var pe=PAPER.filter(function(x){return x.id===p.id})[0]||p;
+    var r=el('div');r.style.cssText='display:flex;align-items:center;gap:8px;margin:4px 0;background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:6px 6px 6px 14px';
+    var t=el('span',null,pe.judul+' · '+n+' soal');t.style.cssText='flex:1;font-size:15px';
+    var h=el('button','tbk','✕');h.type='button';h.setAttribute('aria-label','Hapus '+p.judul);
+    h.onclick=function(){tanya('Hapus paper impor '+p.judul+'?','Hapus',function(){hapusSaya(p.id)})};
+    r.appendChild(t);r.appendChild(h);isi.appendChild(r);
+  });
 }
 function simpanUrut(wadah){
   simpan(kunciUrut(),[].slice.call(wadah.children).map(function(x){return x.dataset.id}));
