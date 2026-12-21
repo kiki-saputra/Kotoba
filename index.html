@@ -852,6 +852,8 @@ html,body{touch-action:manipulation}
 .tanda-ulang{position:absolute;top:36px;right:10px;font-size:11px;font-weight:800;color:#fde68a;background:#78350f;border-radius:8px;padding:4px 8px}
 .tanda-ulang[hidden]{display:none}
 .asal-deck{max-width:58%}
+.asal-deck.sisip{color:#fecaca;background:#7f1d1d;border-color:#7f1d1d}
+.asal-deck.hari{color:#bfdbfe;background:#1e3a8a;border-color:#1e3a8a}
 
 /* Pratinjau Baca Daftar Kosakata Deck */
 .pratinjau-deck{width:100%;max-width:520px;display:none;flex-direction:column;gap:12px}
@@ -875,6 +877,11 @@ html,body{touch-action:manipulation}
 .meta-baca{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
 .tag-mini-baca{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--bg);border:1px solid var(--kartu2);color:var(--redup)}
 .tag-mini-baca.hutang{color:#fca5a5;border-color:rgba(248,113,113,.4);background:rgba(239,68,68,.12)}
+.tag-mini-baca.srs-jatuh{color:#fcd34d;border-color:rgba(251,191,36,.38);background:rgba(245,158,11,.12)}
+.tag-mini-baca.srs-ok{color:#6ee7b7;border-color:rgba(52,211,153,.35);background:rgba(16,185,129,.10)}
+.tag-mini-baca.srs-relearn{color:#fdba74;border-color:rgba(251,146,60,.4);background:rgba(249,115,22,.12)}
+.meta-srs-ringkas{display:flex;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:6px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--kartu2);font-size:11px;color:var(--redup);font-weight:700}
+.meta-srs-ringkas b{color:var(--a)}
 .btn-baut-kartu{flex:0 0 auto;background:var(--kartu2);border:1px solid var(--garis);color:var(--redup);border-radius:10px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;opacity:.55;transition:opacity .12s ease,background-color .12s ease,border-color .12s ease,color .12s ease,transform .12s ease}
 .btn-baut-kartu.aktif{opacity:1;background:rgba(var(--rgb),.22);border-color:var(--a);color:var(--a)}
 .kanan-item-riwayat{display:flex;align-items:center;gap:8px;flex-shrink:0}
@@ -1058,6 +1065,12 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       </label>
       <label style="display:block;margin-top:12px">Kata baru per hari
         <input id="pilih-baru" type="number" min="0" step="1" inputmode="numeric" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:16px">
+      </label>
+      <label style="display:block;margin-top:12px">Sisipan materi lama (%)
+        <input id="pilih-sisip" type="number" min="0" max="60" step="5" inputmode="numeric" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:16px;width:90px">
+      </label>
+      <label style="display:block;margin-top:12px">Interval maksimal (hari, 0 = bebas)
+        <input id="pilih-maks" type="number" min="0" step="1" inputmode="numeric" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:16px;width:90px">
       </label>
       <label style="display:block;margin-top:12px">Tampilkan asal deck
         <input id="cek-asal" type="checkbox" style="width:20px;height:20px;vertical-align:middle">
@@ -1583,6 +1596,22 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
     return aktif;
   }
+  function tambahBandelOtomatis(deckId, item, arahNama) {
+    if (!deckId || deckId === '_hutang' || deckId === '_bandel' || !item) return false;
+    var kk = kunciItem(item);
+    if (adalahBandel(deckId, kk)) return false;
+    daftarBandel.push({
+      d: deckId,
+      k: kk,
+      kanji: item.kanji || '-',
+      reading: item.reading || '-',
+      meaning: item.meaning || '-',
+      arah: arahNama || '',
+      waktu: Date.now()
+    });
+    simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
+    return true;
+  }
   function kumpulkanKartuBandel() {
     var hasil = [], peta = {};
     daftarBandel.forEach(function(entri) {
@@ -1807,13 +1836,123 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   function hariKe() { return Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000); }
   function acakDari(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-  // Jadwal ulang sederhana (mirip Anki): interval dalam hari, naik tiap jawaban benar.
+  // SM-2+ ringan: kompatibel mundur dengan data SRS lama (i, e, n, due, h, dll.).
+  function fuzzInterval(hari, pct) {
+    if (!hari || hari < 7) return hari;
+    var p = (typeof pct === 'number') ? pct : 0.05;
+    var spread = Math.max(1, Math.round(hari * p));
+    var delta = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
+    return Math.max(1, hari + delta);
+  }
+
+  function labelIntervalSrs(hari) {
+    var n = Math.round(hari || 0);
+    if (n <= 0) return 'hari ini';
+    if (n === 1) return '1 hr';
+    if (n < 30) return n + ' hr';
+    if (n < 365) return Math.round(n / 30) + ' bln';
+    return (n / 365).toFixed(1) + ' thn';
+  }
+
+  // Sisa hari sampai tanggal target (0 jika target belum diatur atau sudah lewat)
+  function sisaHariTarget() {
+    var u = '';
+    try { u = localStorage.getItem('kotoba_tgl_jlpt') || ''; } catch (e) { return 0; }
+    if (!u) return 0;
+    var s = Math.round((new Date(u + 'T00:00') - new Date(kunciTgl(new Date()) + 'T00:00')) / 86400000);
+    return (isFinite(s) && s > 0) ? s : 0;
+  }
+  // Pengaturan: interval maksimal tetap (hari, 0 = tanpa batas) dan persen soal sisipan dari deck sebelumnya
+  function maksInterval() {
+    var v = parseInt(localStorage.getItem('kotoba_maks_interval'), 10);
+    return (isNaN(v) || v < 0) ? 19 : v;
+  }
+  function persenSisipan() {
+    var v = parseInt(localStorage.getItem('kotoba_sisipan'), 10);
+    return (isNaN(v) || v < 0) ? 25 : Math.min(60, v);
+  }
+  // Interval dibatasi dua hal: (1) batas tetap (default 19 hari, cocok untuk belajar 3 bulan), dan
+  // (2) tanggal target: paling lama dua pertiga sisa waktu (minimal 2 hari), jadi masih ada beberapa
+  // kali pengulangan sebelum hari H tanpa membuat beban harian melonjak di minggu-minggu terakhir.
+  function batasiKeTarget(hari) {
+    if (!hari) return hari;
+    var mk = maksInterval();
+    if (mk > 0) hari = Math.min(hari, mk);
+    var sisa = sisaHariTarget();
+    if (!sisa) return hari;
+    return Math.min(hari, Math.max(2, Math.floor(sisa * 2 / 3)));
+  }
+
+  var srsDini = false; // true jika jawaban terakhir adalah review sebelum jatuh tempo (jadwal tidak diubah)
+
+  function hitungSrsBerikutnya(rLama, easeVal, t) {
+    var r = rLama ? Object.assign({}, rLama) : { i: 0, e: 2.5, n: 0, due: t, st: 'new', lap: 0 };
+    r.e = (typeof r.e === 'number' && isFinite(r.e)) ? r.e : 2.5;
+    r.i = (typeof r.i === 'number' && isFinite(r.i)) ? r.i : 0;
+    r.n = (typeof r.n === 'number' && isFinite(r.n)) ? r.n : 0;
+    r.lap = (typeof r.lap === 'number' && isFinite(r.lap)) ? r.lap : 0;
+
+    // Review sebelum jatuh tempo (latihan bebas, atau arah lain dari kartu yang sama hari ini)
+    // tidak boleh menaikkan interval/ease. Hanya jawaban Again yang tetap dihitung sebagai lapse.
+    srsDini = false;
+    if (rLama && typeof rLama.due === 'number' && rLama.due > t && easeVal !== '1') {
+      srsDini = true;
+      r.l = t;
+      return r;
+    }
+
+    if (easeVal === '1') {
+      // Ingat ~30% interval sebelum lapse supaya kartu matang tidak mulai dari nol selamanya
+      if (r.i >= 6) r.pi = Math.max(2, Math.round(r.i * 0.3));
+      r.e = Math.max(1.3, +(r.e - 0.2).toFixed(2));
+      r.i = 0;
+      r.n = 0;
+      r.lap = r.lap + 1;
+      r.st = 'relearning';
+      r.due = t;
+    } else if (easeVal === '2') {
+      // Hard masuk hutang (diulang 2-3 hari berturut-turut), jadi interval dan tangga tidak ikut naik
+      r.e = Math.max(1.3, +(r.e - 0.15).toFixed(2));
+      r.i = batasiKeTarget(r.i ? r.i : 1);
+      r.st = r.i >= 2 ? 'review' : 'learning';
+      r.due = t + r.i;
+    } else if (easeVal === '3') {
+      var iGood;
+      if (r.n === 0) { iGood = 1; r.st = 'learning'; }
+      else if (r.n === 1) { iGood = 6; r.st = 'review'; }
+      else {
+        iGood = Math.max(r.i + 1, Math.round(r.i * r.e));
+        if (r.pi) { iGood = Math.max(iGood, r.pi); delete r.pi; }
+        iGood = fuzzInterval(iGood, 0.05);
+        r.st = 'review';
+      }
+      r.i = batasiKeTarget(iGood);
+      r.n = r.n + 1;
+      r.due = t + r.i;
+    } else {
+      r.e = Math.min(3.0, +(r.e + 0.15).toFixed(2));
+      var iEasy;
+      if (r.n === 0) iEasy = 4;
+      else {
+        iEasy = Math.max(r.i + 2, Math.round(r.i * r.e * 1.3));
+        if (r.pi) { iEasy = Math.max(iEasy, r.pi); delete r.pi; }
+        iEasy = fuzzInterval(iEasy, 0.07);
+      }
+      r.i = batasiKeTarget(iEasy);
+      r.n = r.n + 1;
+      r.st = 'review';
+      r.due = t + r.i;
+    }
+    r.l = t;
+    return r;
+  }
+
   function perbaruiSrs(item, easeVal) {
-    if (modeBandel && item._deckId) {
+    var autoBandel = false;
+    if ((modeBandel && item._deckId) || item._sisip) {
       var kkB = kunciItem(item), tB = hariKe();
       var srB = muatJson(localStorage, kunci('srs', item._deckId), {});
-      var rB = srB[kkB] || { i: 0, e: 2.2, n: 0, due: tB };
-      rB.l = tB;
+      var rB = hitungSrsBerikutnya(srB[kkB], easeVal, tB);
       if (easeVal === '1' || easeVal === '2') {
         if (!rB.h) { rB.h = 1; rB.b = (rB.b || 0) + 1; }
         rB.hs = 0; rB.hd = 0; rB.tg = 2; rB.ok = []; rB.a = rB.a || [];
@@ -1822,21 +1961,20 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       }
       srB[kkB] = rB;
       simpanTunda(kunci('srs', item._deckId), srB);
-      return;
+      return { due: rB.due, i: rB.i, lap: rB.lap || 0, autoBandel: false, dini: srsDini };
     }
     var kk = kunciItem(item), t = hariKe();
-    var r = srs[kk] || { i: 0, e: 2.2, n: 0, due: t };
-    if (easeVal === '1') { r.e = Math.max(1.3, r.e - 0.2); r.i = 0; r.n = 0; r.due = t; }
-    else if (easeVal === '2') { r.e = Math.max(1.3, r.e - 0.15); r.i = Math.max(1, Math.round((r.i || 1) * 1.2)); r.n++; r.due = t + r.i; }
-    else if (easeVal === '3') { r.i = r.i ? Math.max(r.i + 1, Math.round(r.i * r.e)) : 1; r.n++; r.due = t + r.i; }
-    else { r.e = Math.min(3, r.e + 0.1); r.i = r.i ? Math.max(r.i + 2, Math.round(r.i * r.e * 1.3)) : 3; r.n++; r.due = t + r.i; }
-    r.l = t;
+    var r = hitungSrsBerikutnya(srs[kk], easeVal, t);
     if (easeVal === '1' || easeVal === '2') {
       // Again/Hard: masuk hutang, harus diulang HARI INI (nx = t) dan BESOK
       if (!r.h) { r.h = 1; r.b = (r.b || 0) + 1; masukHutangSesi++; if (modeHutang) modeHutang.masuk++; }
       r.hs = 0; r.hd = 0; r.tg = 2; r.ok = []; r.a = r.a || [];
       if (arahDipilih && r.a.indexOf(arahDipilih.nama) === -1) r.a.push(arahDipilih.nama);
       r.nx = t; r.dep = 1;
+      var deckIdBandel = item._deckId || deckAktif;
+      if (r.lap >= 4 && deckIdBandel && deckIdBandel !== '_hutang' && deckIdBandel !== '_bandel') {
+        autoBandel = tambahBandelOtomatis(deckIdBandel, item, arahDipilih ? arahDipilih.nama : '');
+      }
     } else if (r.h && modeHutang) {
       // GOOD ('3'): butuh 3 hari berturut-turut untuk lunas; EASY ('4'): cukup 2 hari berturut-turut
       if (easeVal === '3') r.tg = Math.max(r.tg || 2, 3);
@@ -1845,26 +1983,104 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       r.dep = 0; r.nx = t + 1;
       r.ok = r.ok || [];
       if (arahDipilih && r.ok.indexOf(arahDipilih.nama) === -1) r.ok.push(arahDipilih.nama);
-      if (r.hs >= r.tg && !arahBelumLulus(item, r).length) { r.h = 0; r.hs = 0; r.tg = 2; r.a = []; r.ok = []; r.i = 1; r.due = t + 1; modeHutang.lunas++; }
+      if (r.hs >= r.tg && !arahBelumLulus(item, r).length) {
+        r.h = 0; r.hs = 0; r.tg = 2; r.a = []; r.ok = [];
+        if (r.i < 1) r.i = 1;
+        r.st = 'review';
+        r.i = batasiKeTarget(r.i);
+        r.due = t + r.i;
+        modeHutang.lunas++;
+      }
     }
     srs[kk] = r;
     simpanTunda(kunci('srs'), srs);
+    return { due: r.due, i: r.i, lap: r.lap || 0, autoBandel: autoBandel, dini: srsDini };
+  }
+
+  // === SISIPAN HARI LAMPAU ===
+  // Tiap deck dianggap satu "hari". Saat belajar sebuah deck, sebagian soal (default 25%) diambil diam-diam
+  // dari deck-deck sebelumnya di urutan yang sama, dipilih yang paling lemah (bukan acak).
+  function deckDalam(x) {
+    if (!x.folder) return [x];
+    var o = [];
+    decks.filter(function(c) { return c.induk === x.id; }).forEach(function(c) { o = o.concat(deckDalam(c)); });
+    return o;
+  }
+  function deckSebelum(d) {
+    var saudara = decks.filter(function(x) { return (x.induk || null) === (d.induk || null); });
+    var idx = saudara.indexOf(d), hasil = [];
+    for (var i = 0; i < idx; i++) hasil = hasil.concat(deckDalam(saudara[i]));
+    return hasil;
+  }
+  var cacheSisipan = { sid: -1, deck: '', daftar: [] };
+  function siapkanSisipan() {
+    if (cacheSisipan.sid === sesiId && cacheSisipan.deck === deckAktif) return cacheSisipan;
+    cacheSisipan = { sid: sesiId, deck: deckAktif, daftar: [] };
+    var d = cari(deckAktif);
+    if (!d || d.folder) return cacheSisipan;
+    deckSebelum(d).forEach(function(x) {
+      var bk = muatJson(localStorage, kunci('bank', x.id), []);
+      if (!Array.isArray(bk)) return;
+      bk.forEach(function(it) { cacheSisipan.daftar.push({ item: it, deckId: x.id, deckNama: x.nama }); });
+    });
+    return cacheSisipan;
+  }
+  // Skor kelemahan: makin tinggi makin lemah. -1 = tidak layak jadi sisipan.
+  function skorLemah(r, t) {
+    if (!r || r.h || r.tun) return -1;                  // hutang ditangani mode hutang; kartu ditunda dilewati
+    if (!(r.n > 0) && !(r.i > 0)) return -1;            // belum pernah benar-benar dipelajari
+    var skor = (r.lap || 0) * 1.5;                      // sering lupa
+    skor += Math.max(0, 2.5 - (typeof r.e === 'number' ? r.e : 2.5)) * 3; // ease rendah = sulit
+    skor += (r.b || 0) * 0.5;                           // pernah masuk hutang
+    if (r.st === 'relearning') skor += 2;
+    if (r.due <= t) skor += 2 + Math.min(3, (t - r.due) * 0.25); // sudah waktunya, makin telat makin naik
+    return skor;
+  }
+  function pilihSisipan() {
+    var c = siapkanSisipan();
+    if (!c.daftar.length) return null;
+    var t = hariKe(), srsDeck = {}, kandidat = [];
+    c.daftar.forEach(function(e) {
+      if (!srsDeck[e.deckId]) srsDeck[e.deckId] = muatJson(localStorage, kunci('srs', e.deckId), {}) || {};
+      var kk = kunciItem(e.item);
+      if (kk === kunciKartuTerakhir) return;
+      var sk = skorLemah(srsDeck[e.deckId][kk], t);
+      if (sk >= 0) kandidat.push({ e: e, skor: sk + Math.random() * 0.4 });
+    });
+    if (!kandidat.length) return null;
+    kandidat.sort(function(a, b) { return b.skor - a.skor; });
+    var pick = kandidat[Math.floor(Math.random() * Math.max(3, Math.ceil(kandidat.length * 0.15)))] || kandidat[0];
+    var salin = Object.assign({}, pick.e.item);
+    salin._sisip = true; salin._deckId = pick.e.deckId; salin._deckNama = pick.e.deckNama;
+    return salin;
   }
 
   function pilihKartuBerikutnya() {
     if (bank.length === 0) bank = cadanganDefault.slice();
     badgePrioritasEl.style.display = 'none';
+    if (!modeBandel && !modeHutang && modeAktif !== 'target' && persenSisipan() > 0 && Math.random() * 100 < persenSisipan()) {
+      var sisipan = pilihSisipan();
+      if (sisipan) return sisipan;
+    }
     var kandidat = bank.filter(function(x) { var r = srs[kunciItem(x)]; return kunciItem(x) !== kunciKartuTerakhir && !(r && (r.h || r.tun)); });
     if (kandidat.length === 0) kandidat = bank.filter(function(x) { var r = srs[kunciItem(x)]; return !(r && r.tun); });
     if (kandidat.length === 0) kandidat = bank;
 
-    // Prioritas: kartu jatuh tempo, lalu kartu baru, lalu latihan bebas (yang paling dekat jatuh tempo)
-    var t = hariKe(), jatuh = [], baru = [];
+    // Prioritas: relearning & jatuh tempo (paling telat dulu), lalu kartu baru, lalu latihan bebas
+    var t = hariKe(), relearn = [], jatuh = [], baru = [];
     kandidat.forEach(function(x) {
       var r = srs[kunciItem(x)];
-      if (!r) baru.push(x); else if (r.due <= t) jatuh.push(x);
+      if (!r) baru.push(x);
+      else if (r.due <= t) {
+        if (r.st === 'relearning') relearn.push(x);
+        else jatuh.push(x);
+      }
     });
-    if (jatuh.length && (!baru.length || Math.random() < 0.7)) return acakDari(jatuh);
+    if (relearn.length && (!baru.length || Math.random() < 0.8)) return acakDari(relearn);
+    if (jatuh.length && (!baru.length || Math.random() < 0.7)) {
+      var urutJatuh = jatuh.slice().sort(function(a, b) { return srs[kunciItem(a)].due - srs[kunciItem(b)].due; });
+      return acakDari(urutJatuh.slice(0, Math.max(3, Math.ceil(urutJatuh.length / 2))));
+    }
     if (baru.length) return acakDari(baru);
     var urut = kandidat.slice().sort(function(a, b) { return srs[kunciItem(a)].due - srs[kunciItem(b)].due; });
     return acakDari(urut.slice(0, Math.max(3, Math.ceil(urut.length / 4))));
@@ -1976,7 +2192,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
 
   function perbaruiDaftarSalah(item, easeVal) {
-    if (modeBandel) return;
+    if (modeBandel || (item && item._sisip)) return;
     var key = kunciItem(item);
     var idx = daftarSeringSalah.findIndex(function(x) { return kunciItem(x) === key; });
 
@@ -2008,7 +2224,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
 
   function catatStatArah(arahNama, isBenar) {
-    if (modeBandel && itemIni && itemIni._deckId) {
+    if ((modeBandel && itemIni && itemIni._deckId) || (itemIni && itemIni._sisip)) {
       var stAsal = muatJson(localStorage, kunci('stat', itemIni._deckId), {});
       if (!stAsal[arahNama]) stAsal[arahNama] = { total: 0, benar: 0 };
       stAsal[arahNama].total += 1;
@@ -2054,7 +2270,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 
   function renderOpsi() {
     var poolPengecoh = bank;
-    if (modeBandel && itemIni && itemIni._deckId) {
+    if ((modeBandel && itemIni && itemIni._deckId) || (itemIni && itemIni._sisip)) {
       var bankAsal = muatJson(localStorage, kunci('bank', itemIni._deckId), []);
       if (Array.isArray(bankAsal) && bankAsal.length) poolPengecoh = bankAsal;
     }
@@ -2124,9 +2340,13 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 
         catatStatArah(arahDipilih.nama, isBenar);
         perbaruiDaftarSalah(itemIni, nilaiEase);
-        perbaruiSrs(itemIni, nilaiEase);
+        var hasilSrs = perbaruiSrs(itemIni, nilaiEase);
+        if (hasilSrs && typeof hasilSrs.i === 'number') {
+          labelNilai = labelNilai + ' · ' + (hasilSrs.dini ? 'jadwal tetap' : labelIntervalSrs(hasilSrs.i));
+        }
         if (!isBenar && modeAktif === 'target' && !modeHutang) salahTargetSesi++;
-        if (!modeHutang && (nilaiEase === '1' || nilaiEase === '2')) tampilToast('🚩 Masuk hutang', 1400);
+        if (hasilSrs && hasilSrs.autoBandel) tampilToast('🔩 Sering lupa · masuk Kartu Bandel', 2000);
+        else if (!modeHutang && (nilaiEase === '1' || nilaiEase === '2')) tampilToast('🚩 Masuk hutang · ' + labelIntervalSrs(hasilSrs ? hasilSrs.i : 0), 1400);
         if (modeHutang) {
           if (nilaiEase === '1' || nilaiEase === '2') {
             // Again/Hard: TIDAK dihitung selesai; pindahkan kartu ke belakang antrean hari ini
@@ -2212,9 +2432,14 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     document.getElementById('tanda-hutang').hidden = !(rr && rr.h);
     var tu = document.getElementById('tanda-ulang');
     if (tu) tu.hidden = !salahKartu[kunciItem(itemIni) + '||' + arahDipilih.id];
-    var dk = cari(modeBandel && itemIni._deckId ? itemIni._deckId : deckAktif), asal = document.getElementById('asal-deck');
-    asal.hidden = !((modeHutang || modeBandel) && dk && localStorage.getItem('kotoba_asal') !== '0');
-    if (!asal.hidden) asal.textContent = '📚 ' + (dk.induk && cari(dk.induk) ? cari(dk.induk).nama + ' / ' : '') + dk.nama;
+    var sisip = !!itemIni._sisip;
+    var dk = cari((modeBandel || sisip) && itemIni._deckId ? itemIni._deckId : deckAktif), asal = document.getElementById('asal-deck');
+    // Materi hari ini (deck yang sedang dibuka) ditandai biru jika fitur sisipan aktif, supaya beda jelas dari sisipan merah
+    var hariIniTanda = !sisip && !modeHutang && !modeBandel && modeAktif !== 'target' && persenSisipan() > 0;
+    asal.hidden = !(dk && (sisip || hariIniTanda || ((modeHutang || modeBandel) && localStorage.getItem('kotoba_asal') !== '0')));
+    asal.classList.toggle('sisip', sisip);
+    asal.classList.toggle('hari', hariIniTanda);
+    if (!asal.hidden) asal.textContent = sisip ? 'Sisipan · ' + dk.nama : (hariIniTanda ? 'Hari ini · ' + dk.nama : '📚 ' + (dk.induk && cari(dk.induk) ? cari(dk.induk).nama + ' / ' : '') + dk.nama);
 
     var teksSoal = itemIni[arahDipilih.soal] || itemIni.kanji;
     jawabanBenar = itemIni[arahDipilih.jawab] || itemIni.meaning;
@@ -2550,10 +2775,13 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   function renderStatistik() {
     var wadah = document.getElementById('blok-statistik');
     wadah.innerHTML = '';
-    var t = hariKe(), baru = 0, jatuh = 0, belajar = 0, kuasai = 0;
+    var t = hariKe(), baru = 0, jatuh = 0, belajar = 0, kuasai = 0, sumEase = 0, cntEase = 0, seringLupa = 0;
     bank.forEach(function(x) {
       var r = srs[kunciItem(x)];
-      if (!r) baru++; else if (r.due <= t) jatuh++; else if (r.i >= 21) kuasai++; else belajar++;
+      if (!r) { baru++; return; }
+      if (typeof r.e === 'number' && isFinite(r.e)) { sumEase += r.e; cntEase++; }
+      if ((r.lap || 0) >= 4) seringLupa++;
+      if (r.due <= t) jatuh++; else if (r.i >= 21) kuasai++; else belajar++;
     });
     var ring = document.createElement('div');
     ring.className = 'ringkas-srs';
@@ -2566,6 +2794,23 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       ring.appendChild(kotak);
     });
     wadah.appendChild(ring);
+    if (cntEase > 0 || seringLupa > 0) {
+      var metaSrs = document.createElement('div');
+      metaSrs.className = 'meta-srs-ringkas';
+      var eKiri = document.createElement('span');
+      eKiri.appendChild(document.createTextNode('Ease rata-rata: '));
+      var eVal = document.createElement('b');
+      eVal.textContent = cntEase > 0 ? (sumEase / cntEase).toFixed(2) : '2.50';
+      eKiri.appendChild(eVal);
+      var lKanan = document.createElement('span');
+      lKanan.appendChild(document.createTextNode('Sering lupa (≥4×): '));
+      var lVal = document.createElement('b');
+      lVal.textContent = String(seringLupa);
+      lKanan.appendChild(lVal);
+      metaSrs.appendChild(eKiri);
+      metaSrs.appendChild(lKanan);
+      wadah.appendChild(metaSrs);
+    }
     semuaArah.forEach(function(a) {
       var st = statistikArah[a.nama];
       var pct = (st && st.total > 0) ? Math.round(st.benar / st.total * 100) : null;
@@ -3864,6 +4109,28 @@ body.ikon-warna .ik::before{content:attr(data-e)}
         tagHutang.textContent = '🧾 Hutang';
         meta.appendChild(tagHutang);
       }
+      var srsTag = document.createElement('span');
+      var srInfo = ent.srsInfo;
+      var hariIni = hariKe();
+      if (!srInfo) {
+        srsTag.className = 'tag-mini-baca';
+        srsTag.textContent = 'Baru';
+        meta.appendChild(srsTag);
+      } else if (srInfo.due <= hariIni) {
+        srsTag.className = 'tag-mini-baca srs-jatuh';
+        srsTag.textContent = 'Jatuh tempo';
+        meta.appendChild(srsTag);
+      } else if (srInfo.i > 0) {
+        srsTag.className = 'tag-mini-baca srs-ok';
+        srsTag.textContent = labelIntervalSrs(srInfo.i);
+        meta.appendChild(srsTag);
+      }
+      if (srInfo && (srInfo.lap || 0) >= 2) {
+        var tagLap = document.createElement('span');
+        tagLap.className = 'tag-mini-baca srs-relearn';
+        tagLap.textContent = srInfo.lap + '× lupa';
+        meta.appendChild(tagLap);
+      }
       if (meta.children.length) kolKanan.appendChild(meta);
 
       var btnBaut = document.createElement('button');
@@ -4223,6 +4490,21 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     simpanStr(localStorage, 'kotoba_baru', String(v));
     bangunUlang();
   });
+  el('pilih-sisip').value = String(persenSisipan());
+  el('pilih-sisip').addEventListener('change', function() {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > 60) v = 60;
+    this.value = String(v);
+    simpanStr(localStorage, 'kotoba_sisipan', String(v));
+  });
+  el('pilih-maks').value = String(maksInterval());
+  el('pilih-maks').addEventListener('change', function() {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    this.value = String(v);
+    simpanStr(localStorage, 'kotoba_maks_interval', String(v));
+  });
   el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
   el('cek-asal').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_asal', this.checked ? '1' : '0'); });
   el('btn-backup').addEventListener('click', lakukanBackup);
@@ -4294,6 +4576,8 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       konteks = {};
       el('pilih-batas').value = String(batasHutang());
       el('pilih-baru').value = String(jumlahBaru());
+      el('pilih-sisip').value = String(persenSisipan());
+      el('pilih-maks').value = String(maksInterval());
       el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
       tampilkanBeranda();
       dialogAlert('Restore berhasil.');
@@ -4305,9 +4589,10 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     e.target.value = '';
   });
 
-  function rekamBaru(kk) { return srs[kk] || (srs[kk] = { i: 0, e: 2.2, n: 0, due: hariKe() }); }
+  function rekamBaru(kk) { return srs[kk] || (srs[kk] = { i: 0, e: 2.5, n: 0, due: hariKe(), st: 'new', lap: 0 }); }
   el('alat-catatan').addEventListener('click', function() {
     if (!itemIni) return;
+    if (itemIni._sisip) { tampilToast('Kartu sisipan dari "' + itemIni._deckNama + '". Buka deck itu untuk mengubahnya.', 2200); return; }
     var kk = kunciItem(itemIni);
     dialogIsi('Catatan: ' + itemIni.kanji, 'Kosongkan untuk menghapus catatan.', catatan[kk] || '', function(v) {
       v = v.trim();
@@ -4318,6 +4603,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   });
   el('alat-tunda').addEventListener('click', function() {
     if (!itemIni) return;
+    if (itemIni._sisip) { tampilToast('Kartu sisipan dari "' + itemIni._deckNama + '". Buka deck itu untuk mengubahnya.', 2200); return; }
     dialogTanya('Tunda kartu ini? Ia tidak muncul lagi sampai dilanjutkan lewat Kelola Kosakata di deck asalnya.', 'Tunda', function() {
     rekamBaru(kunciItem(itemIni)).tun = 1;
     simpanJson(localStorage, kunci('srs'), srs);
@@ -4329,6 +4615,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   });
   el('alat-hutang').addEventListener('click', function() {
     if (!itemIni) return;
+    if (itemIni._sisip) { tampilToast('Kartu sisipan dari "' + itemIni._deckNama + '". Buka deck itu untuk mengubahnya.', 2200); return; }
     var r = rekamBaru(kunciItem(itemIni));
     if (r.h) { tampilToast('Sudah ada di hutang'); return; }
     r.nx = hariKe(); r.dep = 1; r.h = 1; r.hs = 0; r.ok = []; r.b = (r.b || 0) + 1; r.a = r.a || [];
