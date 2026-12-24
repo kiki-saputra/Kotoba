@@ -4114,6 +4114,17 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     el('btn-mulai-kuis-deck').disabled = items.length === 0;
     el('btn-mulai-kuis-deck').style.opacity = items.length === 0 ? '0.45' : '1';
 
+    if (pratinjauAktif && pratinjauAktif.tipe === 'deck') {
+      var namaF = { jatuh: 'Jatuh tempo', hutang: 'Hutang', baru: 'Baru' }[filterPratinjauAktif];
+      var tbK = el('btn-mulai-kuis-deck'), svK = sesiTersimpan(pratinjauAktif.deck);
+      kartuTersaring = namaF ? tersaring : [];
+      tbK.textContent = namaF ? '▶ Kuis ' + namaF + ' · ' + tersaring.length
+        : (svK ? '▶ Lanjutkan Kuis · ' + svK.s + '/' + (svK.s + svK.q.length) : '▶ Mulai Kuis');
+      var kosong = namaF ? !tersaring.length : !items.length;
+      tbK.disabled = kosong;
+      tbK.style.opacity = kosong ? '0.45' : '1';
+    }
+
     if (!tersaring.length) {
       var p = document.createElement('div');
       p.className = 'ringkas';
@@ -4239,6 +4250,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
 
   function bukaPratinjauBandel(dariPop) {
+    if (deckFilter) { var asalF = deckFilter; deckFilter = null; bukaPratinjauDeck(asalF, dariPop); return; }
     var kj=document.getElementById('btn-konj-deck'); if(kj){kj.dataset.deck='_gabung';kj.hidden=!gabunganAktif;}
     var kd=document.getElementById('btn-kanji-deck'); if(kd){kd.dataset.deck='_gabung';kd.hidden=!gabunganAktif;}
     sesiId++;
@@ -4262,8 +4274,10 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     renderDaftarPratinjau();
   }
 
-  function mulaiLatihanBandel() {
-    var list = kumpulkanKartuKumpulan();
+  var deckFilter = null, kartuTersaring = [];
+  function mulaiLatihanBandel(daftar) {
+    deckFilter = null;
+    var list = Array.isArray(daftar) ? daftar : kumpulkanKartuKumpulan();
     if (!list.length) { tampilToast(gabunganAktif ? 'Deck gabungan masih kosong.' : 'Belum ada kartu bandel.'); return; }
     modeHutang = null;
     modeBandel = true;
@@ -4295,6 +4309,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
 
   function tampilkanBeranda(dariPop) {
+    deckFilter = null;
     gabunganAktif = null;
     deckAktif = null;
     modeHutang = null;
@@ -4704,6 +4719,14 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   el('btn-mulai-kuis-deck').addEventListener('click', function() {
     if (!pratinjauAktif) return;
     if (pratinjauAktif.tipe === 'bandel') mulaiLatihanBandel();
+    else if (/^(jatuh|hutang|baru)$/.test(filterPratinjauAktif)) {
+      var d = pratinjauAktif.deck;
+      if (!kartuTersaring.length) return;
+      targetTotal = 0; antreanTarget = [];
+      mulaiLatihanBandel(kartuTersaring.slice());
+      deckFilter = d;
+      el('nama-deck').textContent = d.nama;
+    }
     else bukaDeck(pratinjauAktif.deck);
   });
   el('btn-kelola-dari-pratinjau').addEventListener('click', function() {
