@@ -1564,7 +1564,14 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     }
     simpanJson(localStorage, 'kotoba_decks', decks);
   }
-  var bank = [], daftarSeringSalah = [], statistikArah = {}, srs = {}, sesiId = 0, tersembunyiSejak = 0, catatan = {}, modeHutang = null, modeBandel = false, konteks = {}, deckFilter = null;
+  var bank = [], daftarSeringSalah = [], statistikArah = {}, srs = {}, sesiId = 0, tersembunyiSejak = 0, catatan = {}, modeHutang = null, modeBandel = false, konteks = {}, deckFilter = null, satuArah = null;
+  // Kuis hasil filter meminjam mode target; mode pilihanmu dikembalikan saat keluar
+  function pulihkanModeFilter() {
+    if (!satuArah) return;
+    modeAktif = satuArah.mode; arahTarget = satuArah.arah; satuArah = null;
+    antreanTarget = []; targetTotal = 0;
+    sinkronTeksTombolMode();
+  }
   var daftarBandel = muatJson(localStorage, 'kotoba_bandel', []);
   var gabunganAktif = null;
   if (!Array.isArray(daftarBandel)) daftarBandel = [];
@@ -2271,6 +2278,13 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     }
     bank.forEach(function(item) {
       var berlaku = arahBerlaku(item);
+      if (satuArah) {
+        // satu soal per kartu; kartu hutang ditanya di arah yang belum lulus
+        var rs = item._deckId ? muatJson(localStorage, kunci('srs', item._deckId), {})[kunciItem(item)] : null;
+        var gagal = rs && rs.h ? arahBelumLulus(item, rs) : [];
+        if (berlaku.length) antreanTarget.push({ item: item, arah: acakDari(gagal.length ? gagal : berlaku) });
+        return;
+      }
       semuaArah.forEach(function(a) {
         if (arahTarget.indexOf(a.id) === -1) return;
         if (berlaku.indexOf(a) !== -1) {
@@ -2498,7 +2512,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     if (!modeHutang && modeAktif === 'target' && arahTarget.length > 0) {
       if (targetTotal === 0) bangunAntreanTarget();
       if (antreanTarget.length === 0) {
-        var barisT = ['Semua ' + targetTotal + ' soal (' + arahTarget.length + ' arah) sudah dijawab benar!'];
+        var barisT = ['Semua ' + targetTotal + ' soal (' + (satuArah ? 'arah acak' : arahTarget.length + ' arah') + ') sudah dijawab benar!'];
         var tamatT = tandaiTamatTarget();
         barisT.push('Salah selama target: ' + salahTargetSesi + ' kali · Baru masuk hutang: ' + masukHutangSesi + ' kartu');
         if (tamatT) barisT.push('🏆 Deck ini ditandai tamat 6 arah.');
@@ -4240,6 +4254,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
 
   function bukaPratinjauDeck(d, dariPop) {
+    pulihkanModeFilter();
     var kj=document.getElementById('btn-konj-deck'); if(kj){kj.dataset.deck=d.id;kj.hidden=/bunpou|bunpo|文法/i.test(d.nama);}
     var kd=document.getElementById('btn-kanji-deck'); if(kd){kd.dataset.deck=d.id;kd.hidden=/bunpou|bunpo|文法/i.test(d.nama);}
     sesiId++;
@@ -4324,6 +4339,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
 
   function tampilkanBeranda(dariPop) {
+    pulihkanModeFilter();
     deckFilter = null;
     gabunganAktif = null;
     deckAktif = null;
@@ -4737,8 +4753,13 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     else if (/^(jatuh|hutang|baru)$/.test(filterPratinjauAktif)) {
       var d = pratinjauAktif.deck;
       if (!kartuTersaring.length) return;
+      pulihkanModeFilter();
+      satuArah = { mode: modeAktif, arah: arahTarget };
+      modeAktif = 'target';
+      arahTarget = semuaArah.map(function(a) { return a.id; });
       targetTotal = 0; antreanTarget = [];
       mulaiLatihanBandel(kartuTersaring.slice());
+      btnModeArah.style.display = 'none';
       deckFilter = d;
       el('nama-deck').textContent = d.nama;
     }
