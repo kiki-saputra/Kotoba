@@ -3168,8 +3168,8 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     A.sort(function(a, b) { return (b.p - a.p) || (a.l - b.l); });
     F.sort(function(a, b) { return a.l - b.l; });
     J.sort(function(a, b) { return (a.u - b.u) || (a.l - b.l) || (a.acak - b.acak); });
-    J = J.slice(0, Math.max(0, Math.min(aturJaga().n, batasHutang()) - terpakai));
-    var utama = A.concat(F).slice(0, Math.max(0, batasHutang() - J.length - terpakai));
+    J = J.slice(0, Math.max(0, aturJaga().n - terpakai));
+    var utama = A.concat(F).slice(0, Math.max(0, batasHutang()));
     return { tgl: t, ids: kocokArray(J.map(function(x) { return [x.d, x.k, x.h, 1]; }).concat(utama.concat(kocokArray(B).slice(0, jumlahBaru())).map(function(x) { return [x.d, x.k, x.h]; }))), acak: 1, i: 0, lunas: 0, masuk: 0 };
   }
 
@@ -3196,7 +3196,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     });
     if (!tambah.length) return q;
     var jaga = sisa.filter(function(x) { return x[3]; });
-    var slot = Math.max(0, batasHutang() - jaga.length - sudah.filter(function(x) { return x[2] !== 2; }).length);
+    var slot = Math.max(0, batasHutang() - sudah.filter(function(x) { return x[2] !== 2 && !x[3]; }).length);
     var ulang = sisa.filter(function(x) { return x[2] === 1 && !x[3]; }).concat(tambah, sisa.filter(function(x) { return !x[2] && !x[3]; }));
     q.ids = sudah.concat(kocokArray(ulang.slice(0, slot).concat(jaga, sisa.filter(function(x) { return x[2] === 2; }))));
     simpanJson(localStorage, 'kotoba_antrean', q);
@@ -3328,7 +3328,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     var lamaUlang = sudah.filter(function(x) { return x[2] !== 2; }).length;
     var lamaBaru = sudah.length - lamaUlang;
     q.ids = sudah.concat(kocokArray(
-      sisa.filter(function(x) { return x[2] !== 2; }).slice(0, Math.max(0, batasHutang() - sudah.filter(function(x) { return x[2] !== 2 && !x[3]; }).length - sudah.filter(function(x) { return x[3]; }).length)).concat(
+      sisa.filter(function(x) { return x[3]; }).concat(sisa.filter(function(x) { return x[2] !== 2 && !x[3]; }).slice(0, Math.max(0, batasHutang() - sudah.filter(function(x) { return x[2] !== 2 && !x[3]; }).length))).concat(
         sisa.filter(function(x) { return x[2] === 2; }).slice(0, Math.max(0, jumlahBaru() - lamaBaru)))));
     q.acak = 1;
     simpanJson(localStorage, 'kotoba_antrean', q);
