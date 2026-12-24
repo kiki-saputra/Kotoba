@@ -1564,7 +1564,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     }
     simpanJson(localStorage, 'kotoba_decks', decks);
   }
-  var bank = [], daftarSeringSalah = [], statistikArah = {}, srs = {}, sesiId = 0, tersembunyiSejak = 0, catatan = {}, modeHutang = null, modeBandel = false, konteks = {};
+  var bank = [], daftarSeringSalah = [], statistikArah = {}, srs = {}, sesiId = 0, tersembunyiSejak = 0, catatan = {}, modeHutang = null, modeBandel = false, konteks = {}, deckFilter = null;
   var daftarBandel = muatJson(localStorage, 'kotoba_bandel', []);
   var gabunganAktif = null;
   if (!Array.isArray(daftarBandel)) daftarBandel = [];
@@ -1958,6 +1958,21 @@ body.ikon-warna .ik::before{content:attr(data-e)}
         rB.hs = 0; rB.hd = 0; rB.tg = 2; rB.ok = []; rB.a = rB.a || [];
         if (arahDipilih && rB.a.indexOf(arahDipilih.nama) === -1) rB.a.push(arahDipilih.nama);
         rB.nx = tB; rB.dep = 1;
+      } else if (rB.h && deckFilter) {
+        // Kuis hasil filter di deck: jawaban benar ikut dihitung untuk melunasi hutang
+        if (easeVal === '3') rB.tg = Math.max(rB.tg || 2, 3);
+        else if (!rB.tg) rB.tg = 2;
+        if (rB.hd !== tB) { rB.hs = (rB.hs || 0) + 1; rB.hd = tB; }
+        rB.dep = 0; rB.nx = tB + 1;
+        rB.ok = rB.ok || [];
+        if (arahDipilih && rB.ok.indexOf(arahDipilih.nama) === -1) rB.ok.push(arahDipilih.nama);
+        if (rB.hs >= rB.tg && !arahBelumLulus(item, rB).length) {
+          rB.h = 0; rB.hs = 0; rB.tg = 2; rB.a = []; rB.ok = [];
+          if (rB.i < 1) rB.i = 1;
+          rB.st = 'review';
+          rB.i = batasiKeTarget(rB.i);
+          rB.due = tB + rB.i;
+        }
       }
       srB[kkB] = rB;
       simpanTunda(kunci('srs', item._deckId), srB);
@@ -4274,7 +4289,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     renderDaftarPratinjau();
   }
 
-  var deckFilter = null, kartuTersaring = [];
+  var kartuTersaring = [];
   function mulaiLatihanBandel(daftar) {
     deckFilter = null;
     var list = Array.isArray(daftar) ? daftar : kumpulkanKartuKumpulan();
