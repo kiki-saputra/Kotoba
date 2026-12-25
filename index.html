@@ -973,8 +973,9 @@ html,body{touch-action:manipulation}
 .fc button.hapal{background:#4ade80}
 .fc button.ikon{flex:0 0 44px;height:52px;padding:0;border:0;color:var(--teks);font-size:22px}
 .lapis.fc>div{min-height:100%}
-.fc .tumpuk{margin:auto 0}
-.fc .balik{height:min(44vh,380px)}
+.fc .tumpuk{flex:1 0 auto;display:flex;flex-direction:column;margin:4px 0 20px}
+.fc .panggung{flex:1 0 auto;display:flex;flex-direction:column}
+.fc .balik{flex:1 0 auto;height:auto;min-height:max(260px,44vh)}
 .fc .sisi,.fc .cap{border-radius:24px}
 .fc .sisi{border:2px solid var(--a);gap:12px;padding:20px 16px 48px;background:var(--kartu)}
 .fc .sisi hr{width:82%;height:1px;border:0;margin:6px 0;background:linear-gradient(90deg,transparent,var(--a),transparent)}
