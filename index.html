@@ -4998,6 +4998,48 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     }
     function urung() { if (!jejak.length) return; henti(); if (jejak.pop()) sudah--; else belum.pop(); i--; gambar(); }
     function nilai(hafal) { henti(); jejak.push(hafal); if (hafal) sudah++; else belum.push(urut[i]); i++; gambar(); }
+    // === Golongan kata kerja (tebakan dari bentuk ます atau kamus) ===
+    function tebakGolongan(x) {
+      var bersih = function(t) { return String(t || '').replace(/[（(\[［【].*?[）)\]］】]/g, '').replace(/[\s～〜~]/g, ''); };
+      var k = bersih(x.kanji || x.reading), r = bersih(x.reading || x.kanji);
+      if (/ございます$|[をへ。、？?！!]/.test(k)) return 0;
+      var adaKanji = /[\u4e00-\u9fff々]/.test(k);
+      if (!/ます$/.test(k)) {
+        // Bentuk kamus: する, くる, atau kanji + akhiran kana
+        if (/する$/.test(k) || /^(くる|来る)$|て(くる|来る)$/.test(k)) return 3;
+        if (!adaKanji || !/[うくぐすつぬぶむる]$/.test(k) || /^(全く|暫く|直ぐ|真っ直ぐ|恐らく|多く|近く|遠く)$/.test(k)) return 0;
+        if (/(帰る|入る|走る|知る|切る|要る|限る|参る|減る|焦る|喋る|滑る|蹴る|握る|照る|散る|練る|湿る)$/.test(k)) return 1;
+        return /[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/.test(r) || /^(見る|着る|似る|煮る|寝る|出る|居る|得る)$/.test(k) ? 2 : 1;
+      }
+      if (/来ます$/.test(k) || (!adaKanji && /^(きます$|.*てきます$)/.test(k) && /来|datang/i.test(x.meaning || ''))) return 3;
+      if (/します$/.test(k)) {
+        var depan = k.slice(0, -3);
+        if (!depan || /([\u4e00-\u9fff々]{2}|[ァ-ヶー]|そうじ|べんきょう|せんたく|りょうり|さんぽ|けっこん|かいもの)$/.test(depan)) return 3;
+        return 1;
+      }
+      // Golongan 2 yang bunyinya mirip golongan 1
+      if (/(見|着|似|煮|診)ます$|(起き|借り|浴び|足り|過ぎ|信じ|感じ|閉じ|落ち|生き|出来|でき|すぎ|あび)ます$|^居ます$/.test(k)) return 2;
+      if (/(降|下)ります$/.test(k) && /おります$/.test(r)) return 2;
+      if (!adaKanji && /^(います|みます|おきます|かります|おります|たります|おちます|しんじます)$/.test(k)) return 2;
+      return /[えけげせぜてでねへべぺめれ]ます$/.test(r) || /[寝出]ます$/.test(k) ? 2 : 1;
+    }
+    function pasangGolongan(x, wadah) {
+      var tebakan = tebakGolongan(x);
+      if (!tebakan) return;
+      var kunci = (x.kanji || '') + '|' + (x.reading || '');
+      var g = (muatJson(localStorage, 'kotoba_gol', {}) || {})[kunci] || tebakan;
+      var b = buat('button', '', 'Golongan ' + g, wadah);
+      b.type = 'button';
+      b.style.cssText = 'flex:none;padding:2px 10px;font-size:12px;font-weight:500;color:var(--redup);background:transparent;border:0;opacity:.75';
+      b.onpointerdown = b.onpointerup = function(e) { e.stopPropagation(); };
+      b.onclick = function(e) {
+        e.stopPropagation();
+        var semua = muatJson(localStorage, 'kotoba_gol', {}) || {};
+        g = g % 3 + 1; semua[kunci] = g;
+        simpanJson(localStorage, 'kotoba_gol', semua);
+        b.textContent = 'Golongan ' + g;
+      };
+    }
     function gambar() {
       isi.textContent = '';
       var k = kepalaLapis(isi, Math.min(i + 1, urut.length) + ' / ' + urut.length);
@@ -5054,6 +5096,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       var hira = utamaEl;
       if (x.reading && x.reading !== x.kanji) { hira = buat('em', '', x.reading, blk); hira.lang = 'ja'; }
       buat('span', '', x.meaning, blk);
+      pasangGolongan(x, blk);
       buat('small', '', 'Geser kanan: Hapal • kiri: Belum', blk);
       var cap = buat('div', 'cap', '', panggung);
       var x0 = null, y0 = 0, dx = 0, dy = 0, geser = false, lempar = false, vx = 0, xl = 0, tl = 0, lewat = false;
