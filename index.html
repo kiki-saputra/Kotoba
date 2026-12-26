@@ -1724,7 +1724,6 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 
   var daftarMode = [
     { id: 'acak', label: 'ARAH: ACAK ▾' },
-    { id: 'terlemah', label: 'ARAH: TERLEMAH ▾' }
   ].concat(semuaArah.map(function(a) {
     return { id: a.id, label: a.tombol };
   }));
@@ -1734,6 +1733,8 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   if (!Array.isArray(arahTarget)) arahTarget = [];
   var antreanTarget = []; // berisi [{ item, arah }]
   var targetTotal = 0;
+  var sekaliSaja = localStorage.getItem('kotoba_sekali') === '1'; // tiap kata sekali, arah diacak
+  var targetDipotong = false; // true kalau target dibatasi jumlah pilihan sendiri
   var targetSelesai = 0;
   if (modeAktif !== 'target' && !daftarMode.some(function(m) { return m.id === modeAktif; })) modeAktif = 'acak';
 
@@ -2263,7 +2264,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 
   function sinkronTeksTombolMode() {
     if (modeAktif === 'target' && arahTarget.length > 0) {
-      btnModeArah.textContent = 'TARGET: ' + arahTarget.length + ' ARAH ▾';
+      btnModeArah.textContent = sekaliSaja ? 'TARGET: 1× ACAK ▾' : 'TARGET: ' + arahTarget.length + ' ARAH ▾';
       return;
     }
     var m = daftarMode.find(function(x) { return x.id === modeAktif; }) || daftarMode[0];
@@ -2286,6 +2287,11 @@ body.ikon-warna .ik::before{content:attr(data-e)}
         if (berlaku.length) antreanTarget.push({ item: item, arah: acakDari(gagal.length ? gagal : berlaku) });
         return;
       }
+      if (sekaliSaja) {
+        var pilih = berlaku.filter(function(a) { return arahTarget.indexOf(a.id) !== -1; });
+        if (pilih.length) antreanTarget.push({ item: item, arah: acakDari(pilih) });
+        return;
+      }
       semuaArah.forEach(function(a) {
         if (arahTarget.indexOf(a.id) === -1) return;
         if (berlaku.indexOf(a) !== -1) {
@@ -2294,6 +2300,9 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       });
     });
     antreanTarget = kocokArray(antreanTarget);
+    var batas = satuArah ? 0 : parseInt(localStorage.getItem(kunci('jml')), 10) || 0;
+    targetDipotong = batas > 0 && batas < antreanTarget.length;
+    if (targetDipotong) antreanTarget = antreanTarget.slice(0, batas);
     targetTotal = antreanTarget.length;
     targetSelesai = 0;
   }
@@ -2513,7 +2522,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     if (!modeHutang && modeAktif === 'target' && arahTarget.length > 0) {
       if (targetTotal === 0) bangunAntreanTarget();
       if (antreanTarget.length === 0) {
-        var barisT = ['Semua ' + targetTotal + ' soal (' + (satuArah ? 'arah acak' : arahTarget.length + ' arah') + ') sudah dijawab benar!'];
+        var barisT = ['Semua ' + targetTotal + ' soal (' + (targetDipotong ? 'pilihan' : satuArah || sekaliSaja ? 'arah acak' : arahTarget.length + ' arah') + ') sudah dijawab benar!'];
         var tamatT = tandaiTamatTarget();
         barisT.push('Salah selama target: ' + salahTargetSesi + ' kali · Baru masuk hutang: ' + masukHutangSesi + ' kartu');
         if (tamatT) barisT.push('🏆 Deck ini ditandai tamat 6 arah.');
@@ -2662,7 +2671,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 
     function tutup() { lepaskan(lapis); }
 
-    // Pilihan mode bebas (Acak / Terlemah)
+    // Pilihan mode bebas (Acak)
     var bAcak = document.createElement('button');
     bAcak.type = 'button';
     bAcak.textContent = '🎲 Acak Bebas (tanpa batas selesai)' + (modeAktif === 'acak' ? '  ✓' : '');
@@ -2673,17 +2682,6 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       sinkronTeksTombolMode(); muatKartuBaru();
     };
     kotak.appendChild(bAcak);
-
-    var bLemah = document.createElement('button');
-    bLemah.type = 'button';
-    bLemah.textContent = '🎯 Terlemah (fokus arah sering salah)' + (modeAktif === 'terlemah' ? '  ✓' : '');
-    if (modeAktif === 'terlemah') bLemah.className = 'saat-ini';
-    bLemah.onclick = function() {
-      tutup(); modeAktif = 'terlemah'; antreanTarget = [];
-      simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
-      sinkronTeksTombolMode(); muatKartuBaru();
-    };
-    kotak.appendChild(bLemah);
 
     var info = document.createElement('p');
     info.style.marginTop = '8px';
@@ -2697,12 +2695,41 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       var jml = 0;
       bank.forEach(function(item) {
         var berlaku = arahBerlaku(item);
+        if (cbSekali.checked) {
+          if (berlaku.some(function(a) { return pilihanSementara.indexOf(a.id) !== -1; })) jml++;
+          return;
+        }
         semuaArah.forEach(function(a) {
           if (pilihanSementara.indexOf(a.id) !== -1 && berlaku.indexOf(a) !== -1) jml++;
         });
       });
-      infoJumlah.textContent = 'Total target: ' + jml + ' soal (' + bank.length + ' kata × ' + pilihanSementara.length + ' arah)';
+      var batas = parseInt(inJml.value, 10) || 0;
+      var dibatasi = batas > 0 && batas < jml;
+      if (dibatasi) jml = batas;
+      infoJumlah.textContent = 'Total target: ' + jml + ' soal (' + bank.length + ' kata' + (cbSekali.checked ? ', arah diacak)' : ' × ' + pilihanSementara.length + ' arah)') + (dibatasi ? ' · dibatasi' : '');
     }
+
+    var lblSekali = document.createElement('label');
+    lblSekali.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px;border:1.5px solid var(--a);border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;color:var(--a2)';
+    var cbSekali = document.createElement('input');
+    cbSekali.type = 'checkbox';
+    cbSekali.style.cssText = 'width:18px;height:18px;accent-color:var(--a)';
+    cbSekali.checked = sekaliSaja;
+    cbSekali.onchange = function() { perbaruiInfoJumlah(); };
+    lblSekali.appendChild(cbSekali);
+    lblSekali.appendChild(document.createTextNode('🎲 1 soal per kata (arah diacak)'));
+    kotak.appendChild(lblSekali);
+
+    var lblJml = document.createElement('label');
+    lblJml.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--garis);border-radius:12px;font-size:14px;font-weight:700;color:var(--teks)';
+    var inJml = document.createElement('input');
+    inJml.type = 'number'; inJml.min = '1'; inJml.inputMode = 'numeric'; inJml.placeholder = 'semua';
+    inJml.style.cssText = 'width:90px;padding:8px;border-radius:8px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:16px;text-align:center';
+    inJml.value = localStorage.getItem(kunci('jml')) || '';
+    inJml.oninput = function() { perbaruiInfoJumlah(); };
+    lblJml.appendChild(document.createTextNode('Jumlah soal deck ini'));
+    lblJml.appendChild(inJml);
+    kotak.appendChild(lblJml);
 
     var cekEls = [];
     semuaArah.forEach(function(a) {
@@ -2756,6 +2783,10 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       if (!pilihanSementara.length) { tampilToast('Centang minimal 1 arah soal!'); return; }
       arahTarget = pilihanSementara.slice();
       modeAktif = 'target';
+      sekaliSaja = cbSekali.checked;
+      var isiJml = parseInt(inJml.value, 10) || 0;
+      simpanStr(localStorage, kunci('jml'), isiJml > 0 ? String(isiJml) : '');
+      simpanStr(localStorage, 'kotoba_sekali', sekaliSaja ? '1' : '0');
       simpanJson(localStorage, 'kotoba_arah_target', arahTarget);
       simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
       bangunAntreanTarget();
@@ -3368,7 +3399,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     return semuaArah.every(function(a) { return arahTarget.indexOf(a.id) !== -1; });
   }
   function tandaiTamatTarget() {
-    if (modeBandel || modeHutang || !targetTotal || !semuaArahDipilih()) return false;
+    if (modeBandel || modeHutang || !targetTotal || sekaliSaja || targetDipotong || !semuaArahDipilih()) return false;
     var d = cari(deckAktif);
     if (!d || d.folder) return false;
     simpanJson(localStorage, kunci('tamat6', d.id), { n: bank.length, q: targetTotal, t: Date.now() });
@@ -3388,7 +3419,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     if (!d || d.folder) return;
     if (!antreanTarget.length) { hapusSesiTarget(d.id); return; }
     simpanJson(localStorage, kunci('sesi', d.id), {
-      a: arahTarget.slice(), s: targetSelesai, h: masukHutangSesi, x: salahTargetSesi, t: Date.now(),
+      a: arahTarget.slice(), k: sekaliSaja ? 1 : 0, p: targetDipotong ? 1 : 0, s: targetSelesai, h: masukHutangSesi, x: salahTargetSesi, t: Date.now(),
       q: antreanTarget.map(function(e) { return [kunciItem(e.item), e.arah.id]; })
     });
   }
@@ -3409,6 +3440,9 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     modeAktif = 'target';
     simpanJson(localStorage, 'kotoba_arah_target', arahTarget);
     simpanStr(localStorage, 'kotoba_mode_arah', modeAktif);
+    sekaliSaja = !!sv.k;
+    targetDipotong = !!sv.p;
+    simpanStr(localStorage, 'kotoba_sekali', sekaliSaja ? '1' : '0');
     antreanTarget = antre;
     targetSelesai = sv.s || 0;
     targetTotal = targetSelesai + antre.length;
