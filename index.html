@@ -5217,7 +5217,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   }
   // Daftar deck di beranda masuk berurutan
   function daftarMasuk(n) {
-    if (!n || gerakMati()) return;
+    return; // animasi daftar satu-satu dimatikan
     n.classList.remove('daftar-masuk'); void n.offsetWidth; n.classList.add('daftar-masuk');
     clearTimeout(n._dm);
     n._dm = setTimeout(function() { n.classList.remove('daftar-masuk'); }, 900);
@@ -6549,7 +6549,7 @@ function tutupJl(){
   if(jl.hidden||jl.classList.contains('menutup'))return;
   if(gerakMatiJl()){jl.hidden=true;return}
   jl.classList.add('menutup');
-  jl._tk=setTimeout(function(){jl.classList.remove('menutup');jl.hidden=true},360);
+  jl._tk=setTimeout(function(){jl.classList.remove('menutup');jl.hidden=true},260);
 }
 window.addEventListener('popstate',function(e){
   if(jl.hidden)return;
@@ -6989,7 +6989,7 @@ setTimeout(function(){try{muatPaper()}catch(e){}},1500);
         }
       }});
   }
-  ['gb','kj-modal-bentuk','panel-atur','hondana-panel','konj','kt','tl'].forEach(function(id){pasang(id,360)});
+  ['gb','kj-modal-bentuk','panel-atur','hondana-panel','konj','kt','tl'].forEach(function(id){pasang(id,260)});
 })();
 </script>
 <script id="ikon-kihongo-js">
@@ -7055,16 +7055,17 @@ if(document.body)mulai();else document.addEventListener('DOMContentLoaded',mulai
 .beranda #kalender .hari{border:0;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 /* Transisi lebih halus: sedikit lebih lama, geser + zoom lembut */
 @media(prefers-reduced-motion:no-preference){
-@keyframes gm-maju{from{opacity:0;transform:translate3d(28px,0,0) scale(.96)}to{opacity:1;transform:none}}
-@keyframes gm-mundur{from{opacity:0;transform:translate3d(-28px,0,0) scale(.96)}to{opacity:1;transform:none}}
-.gm-maju{animation:gm-maju .6s cubic-bezier(.25,.6,.2,1) backwards!important}
-.gm-mundur{animation:gm-mundur .6s cubic-bezier(.25,.6,.2,1) backwards!important}
-#konj:not([hidden]),#kt:not([hidden]),#tl:not([hidden]),#jl:not([hidden]),#jl .isi.a-maju{animation:gm-maju .6s cubic-bezier(.25,.6,.2,1) backwards}
-#jl .isi.a-mundur{animation:gm-mundur .6s cubic-bezier(.25,.6,.2,1) backwards}
-.lapis{animation-duration:.6s}
-#gb:not([hidden]) .gb-kotak,#kj-modal-bentuk:not([hidden]) .kj-sheet{animation-duration:.55s}
-#konj.menutup,#kt.menutup,#tl.menutup,#jl.menutup{animation:gm-keluar-kanan .36s cubic-bezier(.4,0,.6,1) forwards!important}
+@keyframes gm-maju{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes gm-mundur{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+.gm-maju{animation:gm-maju .35s cubic-bezier(.25,.6,.2,1) backwards!important}
+.gm-mundur{animation:gm-mundur .35s cubic-bezier(.25,.6,.2,1) backwards!important}
+#konj:not([hidden]),#kt:not([hidden]),#tl:not([hidden]),#jl:not([hidden]),#jl .isi.a-maju{animation:gm-maju .35s cubic-bezier(.25,.6,.2,1) backwards}
+#jl .isi.a-mundur{animation:gm-mundur .35s cubic-bezier(.25,.6,.2,1) backwards}
+.lapis{animation-duration:.35s}
+#gb:not([hidden]) .gb-kotak,#kj-modal-bentuk:not([hidden]) .kj-sheet{animation-duration:.35s}
+#konj.menutup,#kt.menutup,#tl.menutup,#jl.menutup{animation:gm-keluar-kanan .25s cubic-bezier(.4,0,.6,1) forwards!important}
 }
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu>*,.opsi>.op:not(.benar):not(.salah):not(.pop)){animation:none!important}
 </style>
 </body>
 </html>
