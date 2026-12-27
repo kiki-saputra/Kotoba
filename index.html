@@ -22,7 +22,7 @@
   var path = location.pathname;
   var folder = path.slice(0, path.lastIndexOf('/') + 1) || '/';
   var wt = '#141210';
-  try { wt = { amoled: '#000000', navy: '#0b0a2a' }[localStorage.getItem('kotoba_tema')] || wt; } catch (e) {}
+  try { wt = { amoled: '#000000', navy: '#0b0a2a', terang: '#f5f5f4' }[localStorage.getItem('kotoba_tema')] || wt; } catch (e) {}
   var manifest = {
     name: "Kihongo",
     short_name: "Kihongo",
@@ -920,6 +920,22 @@ html,body{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.balik{transition:none}.gelombang{animation:none;text-decoration:underline wavy var(--a)}}
 :root[data-tema="amoled"]{--bg:#000;--kartu:#0d0d0d;--kartu2:#1a1a1a;--garis:#303030;--redup:#a3a3a3}
 :root[data-tema="navy"]{--bg:#0b0a2a;--kartu:#1f1f3d;--kartu2:#2b2c4e;--garis:#44476b;--redup:#a9accb}
+:root[data-tema="terang"]{--bg:#f5f5f4;--kartu:#fff;--kartu2:#e7e5e4;--garis:#d6d3d1;--teks:#1c1917;--redup:#57534e;--on-a:#fff;color-scheme:light}
+:root[data-tema="terang"] .pilih-warna button.aktif{border-color:#1c1917}
+:root[data-tema="terang"] #kalender .l1{background:#dbeafe;color:#1e3a8a}
+:root[data-tema="terang"] #kalender .l2{background:#93c5fd;color:#1e3a8a}
+:root[data-tema="terang"] #kalender .l3{background:#3b82f6;color:#fff}
+:root[data-tema="terang"] #kalender .l4{background:#1d4ed8;color:#fff}
+:root[data-tema="terang"] #kalender #btn-sebulan{border-color:#cbd5e1;color:#475569}
+:root[data-tema="terang"] .badge-prioritas,:root[data-tema="terang"] .sisa-ulang,:root[data-tema="terang"] .tag-mini-baca.hutang,:root[data-tema="terang"] .sindiran{color:#b91c1c}
+:root[data-tema="terang"] .kepala-perlu-diulang,:root[data-tema="terang"] .btn-bahaya,:root[data-tema="terang"] .btn-hapus-item,:root[data-tema="terang"] .tag-nilai.again,:root[data-tema="terang"] #konj .brs-bawah .salah,:root[data-tema="terang"] #kt .kt-judul,:root[data-tema="terang"] #kt .salah,:root[data-tema="terang"] #tl .kt-judul,:root[data-tema="terang"] #tl .salah,:root[data-tema="terang"] #jl .wkt.habis,:root[data-tema="terang"] #jl .salahkartu .j .x,:root[data-tema="terang"] #jl .ro.x{color:#dc2626}
+:root[data-tema="terang"] .tag-nilai.good,:root[data-tema="terang"] #kt #kt-kata.benar,:root[data-tema="terang"] #tl #tl-kata.benar,:root[data-tema="terang"] #jl .salahkartu .j .v,:root[data-tema="terang"] #jl .ro.v{color:#15803d}
+:root[data-tema="terang"] .tag-nilai.easy{color:#0369a1}
+:root[data-tema="terang"] .tombol-opsi.benar{color:#15803d!important;border-color:#16a34a!important}
+:root[data-tema="terang"] .tombol-opsi.salah{color:#dc2626!important;border-color:#dc2626!important}
+:root[data-tema="terang"] .modal-overlay,:root[data-tema="terang"] .dlg-pindah,:root[data-tema="terang"] #gb,:root[data-tema="terang"] #kj-modal-bentuk{background:rgba(0,0,0,.45)}
+:root[data-tema="terang"] #gb .gb-kotak{box-shadow:0 -8px 32px rgba(0,0,0,.15)}
+:root[data-tema="terang"] .fc button.belum,:root[data-tema="terang"] .fc button.hapal{color:#1c1917}
 .pilih-tema{display:flex;gap:8px;margin-top:8px}
 .pg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:13px;color:var(--redup)}
 .pg-bar button{padding:8px 14px;border-radius:12px;border:1.5px solid var(--a);background:transparent;color:var(--a2);font:700 13px var(--font);cursor:pointer;white-space:nowrap}
@@ -4067,7 +4083,14 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     ['Pink', '#f472b6', '#fbcfe8', '244,114,182'],
     ['Ungu', '#a78bfa', '#ddd6fe', '167,139,250']
   ];
-  var daftarTema = [['gelap', 'Gelap', '#141210'], ['amoled', 'AMOLED', '#000000'], ['navy', 'Navy', '#0b0a2a']];
+  var warnaTerang = {
+    Amber: ['#d97706', '#92400e', '217,119,6'],
+    Biru: ['#2563eb', '#1e40af', '37,99,235'],
+    Hijau: ['#059669', '#065f46', '5,150,105'],
+    Pink: ['#db2777', '#9d174d', '219,39,119'],
+    Ungu: ['#7c3aed', '#5b21b6', '124,58,237']
+  };
+  var daftarTema = [['gelap', 'Gelap', '#141210'], ['amoled', 'AMOLED', '#000000'], ['navy', 'Navy', '#0b0a2a'], ['terang', 'Terang', '#f5f5f4']];
   function pakaiTema() {
     var id = localStorage.getItem('kotoba_tema');
     var t = daftarTema.find(function(x) { return x[0] === id; }) || daftarTema[0];
@@ -4077,22 +4100,25 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     if (window.perbaruiManifes) window.perbaruiManifes(t[2]);
     el('pilih-tema').textContent = '';
     daftarTema.forEach(function(x) {
-      var b = tombol(x[1], function() { simpanStr(localStorage, 'kotoba_tema', x[0]); pakaiTema(); }, x === t ? 'aktif' : '');
+      var b = tombol(x[1], function() { simpanStr(localStorage, 'kotoba_tema', x[0]); pakaiWarna(); }, x === t ? 'aktif' : '');
       b.style.background = x[2];
+      b.style.color = x[0] === 'terang' ? '#1c1917' : '#f5f5f4';
       b.setAttribute('aria-pressed', x === t);
       el('pilih-tema').appendChild(b);
     });
   }
   function pakaiWarna() {
     pakaiTema();
+    var terang = document.documentElement.getAttribute('data-tema') === 'terang';
     var pilihan = localStorage.getItem('kotoba_warna') || 'Amber';
     var w = daftarWarna.find(function(x) { return x[0] === pilihan; }) || daftarWarna[0];
+    var aktif = terang && warnaTerang[w[0]] ? warnaTerang[w[0]] : [w[1], w[2], w[3]];
     var akar = document.documentElement.style;
-    akar.setProperty('--a', w[1]); akar.setProperty('--a2', w[2]); akar.setProperty('--rgb', w[3]);
+    akar.setProperty('--a', aktif[0]); akar.setProperty('--a2', aktif[1]); akar.setProperty('--rgb', aktif[2]);
     el('pilih-warna').innerHTML = '';
     daftarWarna.forEach(function(x) {
       var b = tombol('', function() { simpanStr(localStorage, 'kotoba_warna', x[0]); pakaiWarna(); }, x === w ? 'aktif' : '');
-      b.style.background = x[1];
+      b.style.background = terang && warnaTerang[x[0]] ? warnaTerang[x[0]][0] : x[1];
       b.setAttribute('aria-label', x[0]);
       el('pilih-warna').appendChild(b);
     });
