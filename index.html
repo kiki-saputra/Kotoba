@@ -2247,7 +2247,27 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     simpanTunda(kunci('salah'), daftarSeringSalah);
   }
 
+  // Catatan salah per kartu per arah: salah +2, benar -1
+  function catatLemah(item, arahNama, isBenar) {
+    if (!item) return;
+    var data = muatJson(localStorage, 'kotoba_lemah', {}) || {};
+    var key = kunciItem(item) + '|' + arahNama;
+    var skor = (data[key] || 0) + (isBenar ? -1 : 2);
+    if (skor > 0) data[key] = Math.min(skor, 6); else delete data[key];
+    simpanJson(localStorage, 'kotoba_lemah', data);
+  }
+
+  // Acak berbobot: arah yang sering salah di kartu ini lebih sering keluar
+  function pilihArahKartu(item, kandidat) {
+    var data = muatJson(localStorage, 'kotoba_lemah', {}) || {};
+    var bobot = kandidat.map(function(a) { return 1 + (data[kunciItem(item) + '|' + a.nama] || 0) * 3; });
+    var x = Math.random() * bobot.reduce(function(t, b) { return t + b; }, 0);
+    for (var i = 0; i < kandidat.length; i++) { x -= bobot[i]; if (x < 0) return kandidat[i]; }
+    return kandidat[kandidat.length - 1];
+  }
+
   function catatStatArah(arahNama, isBenar) {
+    catatLemah(itemIni, arahNama, isBenar);
     if ((modeBandel && itemIni && itemIni._deckId) || (itemIni && itemIni._sisip)) {
       var stAsal = muatJson(localStorage, kunci('stat', itemIni._deckId), {});
       if (!stAsal[arahNama]) stAsal[arahNama] = { total: 0, benar: 0 };
@@ -2289,7 +2309,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       }
       if (sekaliSaja) {
         var pilih = berlaku.filter(function(a) { return arahTarget.indexOf(a.id) !== -1; });
-        if (pilih.length) antreanTarget.push({ item: item, arah: acakDari(pilih) });
+        if (pilih.length) antreanTarget.push({ item: item, arah: pilihArahKartu(item, pilih) });
         return;
       }
       semuaArah.forEach(function(a) {
@@ -2637,7 +2657,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
             '<div class="kata-ulang"><span class="u-kanji"></span> <small>(<span class="u-reading"></span>)</small></div>' +
             '<div class="arti-ulang"></div>' +
           '</div>' +
-          '<span class="sisa-ulang">sisa ' + (parseInt(item.sisa, 10) || 0) + '×</span>';
+          '<span class="sisa-ulang">' + Math.ceil((parseInt(item.sisa, 10) || 0) / 2) + '× Easy lagi</span>';
         chip.querySelector('.u-kanji').textContent = item.kanji;
         chip.querySelector('.u-reading').textContent = item.reading;
         chip.querySelector('.u-kanji').lang = 'ja';
