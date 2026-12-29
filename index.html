@@ -5969,6 +5969,43 @@ window.addEventListener('popstate',function(e){if($('tl').hidden)return;e.stopIm
  if(tLapis===1){if(!tRekap&&tJawaban.length)tRekapFn();else history.back()}
  else $('tl').hidden=true},true);
 window.addEventListener('resize',function(){if($('tl').hidden||!tSoal)return;tUkuran();tGaris()});
+/* Cocokkan Pasangan */
+var cp=el('div');cp.id='cp';cp.hidden=true;document.body.appendChild(cp);
+var cpCss=el('style',null,'#cp{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--teks);overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#cp[hidden]{display:none}#cp .isi{max-width:520px;margin:auto}#cp button{font:inherit;color:inherit;background:var(--kartu);border:2px solid var(--garis);border-radius:16px;padding:10px 14px}#cp .baris{display:flex;gap:10px;align-items:center;margin-bottom:12px}#cp .baris b{flex:1;font-size:20px}#cp button.on{background:var(--a);border-color:var(--a);color:var(--on-a)}#cp .bar{height:8px;background:var(--kartu2);border-radius:8px;margin-bottom:16px}#cp .bar i{display:block;height:100%;background:var(--a);border-radius:8px}#cp .papan{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(80px,auto);gap:10px}#cp .papan button{overflow-wrap:anywhere}#cp .papan .ja{font-size:24px}#cp .papan .pilih{border-color:var(--a);background:var(--kartu2)}#cp .papan .benar{border-color:#22c55e;opacity:.35}#cp .papan .salah{border-color:#ef4444}');
+document.head.appendChild(cpCss);
+var cpList=[],cpMode='a',cpPapan=[],cpI=0,cpSalah=0,cpBeres=0,cpToken=0;
+function cpMulai(){
+ var antre=acak(cpList),b;cpPapan=[];cpI=0;cpSalah=0;
+ /* maks 3 papan @5; dalam satu papan tidak boleh ada teks kembar */
+ while(cpPapan.length<3&&antre.length){b=[];var sisa=[];
+  antre.forEach(function(v){if(!v.k||!v[cpMode])return;
+   if(b.length<5&&!b.some(function(x){return x.k===v.k||x[cpMode]===v[cpMode]}))b.push(v);else sisa.push(v)});
+  if(b.length<2)break;cpPapan.push(b);antre=sisa}
+ cpGambar()}
+function cpGambar(){
+ cpToken++;cp.textContent='';var w=el('div','isi');cp.appendChild(w);
+ function tbl(teks,cls,fn){var x=el('button',cls,teks);x.type='button';x.onclick=fn;return x}
+ var atas=el('div','baris');atas.appendChild(tbl('✕','',function(){history.back()}));atas.appendChild(el('b',null,'Cocokkan pasangan'));w.appendChild(atas);
+ var md=el('div','baris');[['a','Kanji ↔ arti'],['r','Kata ↔ cara baca']].forEach(function(m){md.appendChild(tbl(m[1],cpMode===m[0]?'on':'',function(){if(cpMode!==m[0]){cpMode=m[0];cpMulai()}}))});w.appendChild(md);
+ if(!cpPapan.length){w.appendChild(el('p',null,'Butuh minimal 2 kata yang berbeda untuk mode ini.'));return}
+ if(cpI>=cpPapan.length){w.appendChild(el('h3',null,'Selesai! Salah '+cpSalah+' kali'));w.appendChild(tbl('Main lagi','on',cpMulai));return}
+ var p=cpPapan[cpI],n=el('div','baris'),hit=el('span',null,'0 / '+p.length);n.appendChild(el('b',null,'Papan '+(cpI+1)+' dari '+cpPapan.length));n.appendChild(hit);w.appendChild(n);
+ var bar=el('div','bar'),isiBar=el('i');isiBar.style.width='0';bar.appendChild(isiBar);w.appendChild(bar);
+ w.appendChild(el('p',null,'Ketuk satu di kiri, lalu pasangannya di kanan.'));
+ var g=el('div','papan'),kiri=acak(p),kanan=acak(p),aktif=null,aktifV=null,token=cpToken;cpBeres=0;w.appendChild(g);
+ kiri.forEach(function(v,i){
+  var l=tbl(v.k,'ja',function(){if(aktif)aktif.classList.remove('pilih');aktif=l;aktifV=v;l.classList.add('pilih')});l.lang='ja';
+  var u=kanan[i],r=tbl(u[cpMode],cpMode==='r'?'ja':'',function(){
+   if(!aktif)return;var a=aktif;aktif=null;a.classList.remove('pilih');
+   if(u[cpMode]===aktifV[cpMode]){[a,r].forEach(function(x){x.classList.add('benar');x.disabled=true});
+    cpBeres++;hit.textContent=cpBeres+' / '+p.length;isiBar.style.width=(cpBeres/p.length*100)+'%';
+    if(cpBeres===p.length)setTimeout(function(){if(token===cpToken&&!cp.hidden){cpI++;cpGambar()}},600)}
+   else{cpSalah++;[a,r].forEach(function(x){x.classList.add('salah')});setTimeout(function(){a.classList.remove('salah');r.classList.remove('salah')},500)}});
+  g.appendChild(l);g.appendChild(r)})}
+function cpBuka(id){
+ var l=kumpul(id).list;if(l.length<2){(window.kihToast||alert)('Butuh minimal 2 kata ber-kanji.',2500);return}
+ cpList=l;cp.hidden=false;history.pushState({cp:1},'');cpMulai()}
+window.addEventListener('popstate',function(e){if(cp.hidden)return;e.stopImmediatePropagation();cp.hidden=true;cpToken++},true);
 function bukaMk(){
  gb.textContent='';var kt=el('div','gb-kotak');kt.appendChild(el('h3',null,'🈁 Master Kanji'));
  var isi=el('div','gb-isi');
@@ -5976,6 +6013,7 @@ function bukaMk(){
   var sm=el('small',null,sub);sm.style.color='var(--redup)';d.appendChild(sm);b.appendChild(d);b.onclick=function(){gb.hidden=true;fn()};isi.appendChild(b)}
  opsi('🧩 Susun Kanji','Susun kanji dari bacaan · semua deck',function(){buka(null)});
  opsi('✍️ Tulis Kanji','Tulis kanji dengan jari · semua deck',function(){tBuka(null)});
+ opsi('🔗 Cocokkan Pasangan','Pasangkan kanji dengan arti atau bacaan · semua deck',function(){cpBuka(null)});
  kt.appendChild(isi);
  var t=el('div',null,'Mau dari deck tertentu? Buka deck lewat Hondana, lalu pilih di halaman deck.');t.style.cssText='color:var(--redup);font-size:13px';kt.appendChild(t);
  var ak=el('div','gb-aksi');var bt=el('button',null,'Tutup');bt.type='button';bt.onclick=function(){gb.hidden=true};ak.appendChild(bt);kt.appendChild(ak);
@@ -6042,7 +6080,8 @@ atur(!!muat('kotoba_hondana_buka',false));
 var kd=tombol('🈁 Susun Kanji','btn-pelajari');kd.id='btn-kanji-deck';kd.onclick=function(){buka(kd.dataset.deck)};
 var kj=$('btn-konj-deck');
 var tlb=tombol('✍️ Tulis Kanji','btn-pelajari');tlb.id='btn-tulis-deck';tlb.onclick=function(){tBuka(kd.dataset.deck)};
-var bk=document.createElement('div');bk.id='baris-kanji';bk.appendChild(kd);bk.appendChild(tlb);(kj||$('btn-mulai-kuis-deck')).after(bk);
+var bk=document.createElement('div');bk.id='baris-kanji';bk.appendChild(kd);bk.appendChild(tlb);
+var cpb=tombol('🔗 Cocokkan','btn-pelajari');cpb.onclick=function(){cpBuka(kd.dataset.deck)};bk.appendChild(cpb);(kj||$('btn-mulai-kuis-deck')).after(bk);
 function selaras(){tlb.hidden=kd.hidden;bk.hidden=kd.hidden}selaras();
 if(window.MutationObserver)new MutationObserver(selaras).observe(kd,{attributes:true,attributeFilter:['hidden']});
 })();
