@@ -5976,11 +5976,11 @@ document.head.appendChild(cpCss);
 var cpList=[],cpMode='a',cpPapan=[],cpI=0,cpSalah=0,cpBeres=0,cpToken=0;
 function cpMulai(){
  var antre=acak(cpList),b;cpPapan=[];cpI=0;cpSalah=0;
- /* maks 3 papan @5; dalam satu papan tidak boleh ada teks kembar */
- while(cpPapan.length<3&&antre.length){b=[];var sisa=[];
+ /* semua kata, 5 per papan; dalam satu papan tidak boleh ada teks kembar */
+ while(antre.length){b=[];var sisa=[];
   antre.forEach(function(v){if(!v.k||!v[cpMode])return;
    if(b.length<5&&!b.some(function(x){return x.k===v.k||x[cpMode]===v[cpMode]}))b.push(v);else sisa.push(v)});
-  if(b.length<2)break;cpPapan.push(b);antre=sisa}
+  if(!b.length)break;cpPapan.push(b);antre=sisa}
  cpGambar()}
 function cpGambar(){
  cpToken++;cp.textContent='';var w=el('div','isi');cp.appendChild(w);
