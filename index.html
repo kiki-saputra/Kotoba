@@ -1089,8 +1089,6 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 #rei .rei-answer button{border-color:var(--a)}
 </style>
 <style>
-#kai-open{width:100%;text-align:left;box-sizing:border-box;color:var(--teks);font:inherit}
-#kai-open em{font-style:normal;color:var(--a2);font-size:14px}
 #kai{background:var(--bg);color:var(--teks);border:1px solid var(--garis);width:min(96vw,530px);height:92dvh;max-height:95dvh;margin:auto;border-radius:22px;padding:0;overscroll-behavior:contain}
 #kai::backdrop{background:#000a}
 .kw-wrap{display:flex;flex-direction:column;padding:16px;gap:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -1118,8 +1116,6 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 </style>
 <script src="kaiwa-mei.js" defer></script>
 <style>
-#lab-entry button{font:inherit;text-align:left;color:var(--teks);min-width:0;overflow-wrap:anywhere}
-#lab-entry #kai-open em{display:none}
 #lab{--ink:var(--teks);--muted:var(--redup);--pop:var(--a2);color:var(--ink);background:var(--bg);border:1px solid var(--garis);border-radius:24px;width:min(96vw,600px);max-width:96vw;margin:auto;max-height:95dvh;height:93dvh;padding:0;overscroll-behavior:contain;line-height:1.55}
 #lab::backdrop{background:#05080dc9}
 #lab *{box-sizing:border-box;overflow-wrap:anywhere}
@@ -1217,13 +1213,11 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     </div>
     <div id="ringkas" class="ringkas"></div>
     <div class="baris-duo" id="baris-jlpt">
-      <button type="button" class="kartu-wadah-bandel" id="rei-home"><span><b>📖 Kalimat</b><small>Contoh &amp; susun</small></span></button>
+      <button type="button" id="lab-open" class="kartu-wadah-bandel"><span><b>🎯 Latihan</b><small>14 aktivitas</small></span></button>
     </div>
-    <div class="baris-duo" id="lab-entry">
-      <button type="button" id="kai-open" class="kartu-wadah-bandel"><span><b>💬 Kaiwa</b><small>Obrolan N5–N3</small></span></button>
-      <button type="button" id="lab-open" class="kartu-wadah-bandel"><span><b>🎯 Latihan</b><small>10 aktivitas</small></span></button>
+    <div class="baris-duo" id="baris-koleksi">
+      <div id="wadah-bandel-beranda" class="kartu-wadah-bandel"></div>
     </div>
-    <div id="wadah-bandel-beranda" class="kartu-wadah-bandel"></div>
     <button id="btn-ingat" class="tbl" style="text-align:left" hidden></button>
     <button id="btn-naik" class="tbl" style="text-align:left" hidden></button>
     <div id="daftar-deck" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -4339,7 +4333,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 
   // Kalimat dibuat di perangkat. Satu sumber untuk bacaan, audio, dan potongan kuis.
   const kalimat = (function() {
-    const rumah = el('rei-home'), pintu = el('rei-deck');
+    const pintu = el('rei-deck');
     const dialog = document.createElement('dialog');
     dialog.id = 'rei';
     document.body.appendChild(dialog);
@@ -4646,7 +4640,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       btn(wadah,'例  Contoh kalimat',()=>buka(d,false),'btn-pelajari');
       btn(wadah,'文  Susun kalimat',()=>buka(d,true),'btn-pelajari');
     }
-    rumah.onclick = () => buka(null,false);
+    document.addEventListener('latihan-kalimat',()=>buka(null,false));
     return {jalur,buat,segarkan:()=>{jenis=muatJson(localStorage,'kotoba_rei_pola',bawaan||{});},deck:d=>pasang(pintu,d),setelah:function(x,id){
       if(localStorage.getItem('kotoba_rei_kuis')!=='1'||!jalur(cari(id)))return false;
       const list=buat(x);
@@ -4771,6 +4765,20 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       node(main,'h2','Mau latihan apa?');
       small(main,'Latihan mandiri · jadwal SRS tetap');
       const g=node(main,'div','','grid');
+      const tambahan=[
+        ['例','Kalimat','Contoh & susun','kalimat'],
+        ['会','Kaiwa','Obrolan N5–N3','kaiwa'],
+        ['動','Konjugasi','Semua kata kerja','konjugasi'],
+        ['字','Master Kanji','Susun, tulis & cocokkan','kanji']
+      ];
+      tambahan.forEach(([icon,name,desc,id])=>{
+        const b=button(g,'',()=>{
+          if(id==='konjugasi'||id==='kanji') dlg.close();
+          document.dispatchEvent(new Event('latihan-'+id));
+        },'tile');
+        b.dataset.mode=id;
+        node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
+      });
       lessons.forEach(([icon,name,desc],i)=>{
         const b=button(g,'',()=>openMode(i),'tile');b.dataset.mode=i;
         node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
@@ -6710,8 +6718,7 @@ window.addEventListener('popstate',function(e){if($('konj').hidden)return;e.stop
  if(lapis===1){if(jawaban.length)rekap();else history.back()}
  else $('konj').hidden=true},true);
 function tombol(teks,kelas){var t=document.createElement('button');t.type='button';t.className=kelas;t.textContent=teks;return t}
-var semua=tombol('','kartu-wadah-bandel');semua.innerHTML='<div><b>🔀 Konjugasi</b><small>Semua kata kerja</small></div>';semua.onclick=function(){buka(null)};
-var baris=document.createElement('div');baris.className='baris-duo';$('wadah-bandel-beranda').before(baris);baris.append($('wadah-bandel-beranda'),semua);
+document.addEventListener('latihan-konjugasi',function(){buka(null)});
 var satu=tombol('🔀 Konjugasi','btn-pelajari');satu.id='btn-konj-deck';satu.onclick=function(){buka(satu.dataset.deck)};
 $('btn-mulai-kuis-deck').after(satu);
 })();
@@ -7130,10 +7137,9 @@ function bukaMk(){
  var t=el('div',null,'Mau dari deck tertentu? Buka deck lewat Hondana, lalu pilih di halaman deck.');t.style.cssText='color:var(--redup);font-size:13px';kt.appendChild(t);
  var ak=el('div','gb-aksi');var bt=el('button',null,'Tutup');bt.type='button';bt.onclick=function(){gb.hidden=true};ak.appendChild(bt);kt.appendChild(ak);
  gb.appendChild(kt);gb.hidden=false;gb.onclick=function(e){if(e.target===gb)gb.hidden=true}}
-var kk=tombol('','kartu-wadah-bandel');kk.innerHTML='<div><b>🈁 Master Kanji</b><small>Susun &amp; tulis kanji</small></div>';kk.onclick=bukaMk;
+document.addEventListener('latihan-kanji',bukaMk);
 var hd=tombol('','kartu-wadah-bandel');hd.id='btn-hondana';hd.innerHTML='<div><b>📚 Hondana</b><small>Deck &amp; folder</small></div>';
-var br=document.createElement('div');br.className='baris-kt';br.appendChild(kk);br.appendChild(hd);
-var w=$('wadah-bandel-beranda');(w.parentNode.classList.contains('baris-duo')?w.parentNode:w).after(br);
+var br=$('baris-koleksi');br.appendChild(hd);
 var pn=document.createElement('div');pn.id='hondana-panel';
 var aksi=document.createElement('div');aksi.className='aksi-hondana';
 pn.appendChild($('daftar-deck'));aksi.appendChild($('btn-deck-baru'));
@@ -8623,7 +8629,7 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     }
     say(q[0]);
   }
-  get('kai-open').onclick=()=>{ui.showModal();home()};
+  document.addEventListener('latihan-kaiwa',()=>{ui.showModal();home()});
   ui.onclose=stop;
 })();
 </script>
