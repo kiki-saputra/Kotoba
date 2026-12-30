@@ -19,8 +19,9 @@ def build(patterns=None):
         return '<style>\n' + (ROOT / match[1]).read_text(encoding='utf-8') + '</style>'
 
     def script(match):
-        source = (ROOT / match[1]).read_text(encoding='utf-8')
-        if match[1] == 'latihan/kalimat.js' and patterns:
+        path = match[1].split('?', 1)[0]
+        source = (ROOT / path).read_text(encoding='utf-8')
+        if path == 'latihan/kalimat.js' and patterns:
             pack = json.loads(patterns.read_text(encoding='utf-8'))
             if pack.get('kihongoPola') != 1 or not isinstance(pack.get('jenis'), dict):
                 raise ValueError('Paket pola tidak valid')

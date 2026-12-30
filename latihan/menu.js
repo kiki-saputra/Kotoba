@@ -130,7 +130,7 @@ Kihongo.latihan = function ({ adalahBandel, toggleBandel, renderWadahBandelBeran
     frame(-1);session=null;
     stats=muatJson(localStorage,'kotoba_latihan_v1',{})||{};
     node(main,'h2','Mau latihan apa?');
-    small(main,'Latihan mandiri · jadwal SRS tetap');
+    small(main,'Rekap 10 · Survival & Analisis · SRS tetap');
     const g=node(main,'div','','grid');
     const symbols={kalimat:'buku',kaiwa:'suara',konjugasi:'acak',kanji:'kanji',
       0:'suara',1:'petir',2:'topi',3:'buku-tumpuk',4:'target',5:'senyum',

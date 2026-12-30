@@ -1,6 +1,6 @@
 // Simpan HTML dan dependensi saat instalasi.
 const ROOT = self.registration.scope;
-const CACHE = 'kihongo-shell-v2-' + ROOT;
+const CACHE = 'kihongo-shell-rekap10-1-' + ROOT;
 const INDEX = new URL('index.html', ROOT).href;
 
 self.addEventListener('install', event => {
@@ -8,7 +8,7 @@ self.addEventListener('install', event => {
     const response = await fetch(INDEX, {cache: 'reload'});
     if (!response.ok) throw Error('Gagal memuat index.html');
     const html = await response.clone().text();
-    const assets = [...html.matchAll(/(?:href|src)="((?:css|js|latihan)\/[^"]+\.(?:css|js))"/g)]
+    const assets = [...html.matchAll(/(?:href|src)="((?:css|js|latihan)\/[^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)]
       .map(m => new Request(new URL(m[1], ROOT), {cache:'reload'}));
     const cache = await caches.open(CACHE);
     await cache.addAll(assets);
@@ -26,7 +26,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const response = await fetch(req);
+      const response = await fetch(req, {cache:'no-cache'});
       if (response.ok) {
         try { await cache.put(key, response.clone()); } catch {}
       }
