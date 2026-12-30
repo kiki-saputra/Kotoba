@@ -1117,6 +1117,47 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 #kai .kw-reply+details{font-size:13px}
 </style>
 <script src="kaiwa-mei.js" defer></script>
+<style>
+#lab-entry button{font:inherit;text-align:left;color:var(--teks);min-width:0;overflow-wrap:anywhere}
+#lab-entry #kai-open em{display:none}
+#lab{--ink:var(--teks);--muted:var(--redup);--pop:var(--a2);color:var(--ink);background:var(--bg);border:1px solid var(--garis);border-radius:24px;width:min(96vw,600px);max-width:96vw;margin:auto;max-height:95dvh;height:93dvh;padding:0;overscroll-behavior:contain;line-height:1.55}
+#lab::backdrop{background:#05080dc9}
+#lab *{box-sizing:border-box;overflow-wrap:anywhere}
+#lab [hidden]{display:none!important}
+#lab header{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3;background:var(--bg);padding:12px 14px;border-bottom:1px solid var(--garis)}
+#lab header strong{flex:1}
+#lab main{display:grid;gap:13px;padding:16px;grid-template-columns:minmax(0,1fr)}
+#lab h2,#lab h3,#lab p{margin:0}
+#lab h2{font-size:22px;line-height:1.45}
+#lab small,#lab .dim{color:var(--muted);font-size:13px}
+#lab button,#lab select,#lab input,#lab textarea{font:inherit;color:var(--ink);background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:11px 13px;min-width:0;max-width:100%;min-height:44px}
+#lab button,#lab summary{cursor:pointer}
+#lab button:active{transform:scale(.98)}
+#lab button:disabled{opacity:.55}
+#lab button.primary{background:var(--a);color:#10141c;font-weight:750}
+#lab button.ok{border:2px solid #43c797;opacity:1}
+#lab button.err{border:2px solid #e78d77;opacity:1}
+#lab button.selected{border-color:var(--a);color:var(--pop)}
+#lab .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#lab .tile{display:grid;text-align:left;gap:5px;align-content:start}
+#lab .glyph{color:var(--pop);font:650 21px serif}
+#lab .row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#lab .row>*{flex:auto}
+#lab .panel{background:var(--kartu);border:1px solid var(--garis);border-radius:17px;padding:15px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#lab .panel button{background:var(--bg)}
+#lab .jp{font-size:21px;line-height:1.85;white-space:pre-wrap;word-break:normal;line-break:strict}
+#lab .time{font-size:34px;color:var(--pop);font-variant-numeric:tabular-nums}
+#lab textarea,#lab audio,#lab input,#lab select{width:100%}
+#lab textarea{min-height:140px;resize:vertical}
+#lab summary{color:var(--pop);padding:6px 0}
+#lab .chat{display:grid;gap:9px;padding:12px;background:color-mix(in srgb,var(--a) 9%,var(--bg));border-radius:18px;max-height:42dvh;overflow:auto}
+#lab .chat p{width:fit-content;max-width:86%;border-radius:15px 15px 15px 3px;padding:9px 13px;background:var(--kartu);white-space:pre-wrap}
+#lab .chat p.mine{justify-self:end;border-radius:15px 15px 3px 15px;background:#a1e6bb;color:#102418}
+#lab progress{width:100%;accent-color:var(--a);height:9px}
+#lab .notice{color:var(--pop);font-size:14px}
+#lab .notice:empty{display:none}
+</style>
+<script src="latihan-audio.js" defer></script>
 </head>
 <body>
 
@@ -1178,7 +1219,10 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     <div class="baris-duo" id="baris-jlpt">
       <button type="button" class="kartu-wadah-bandel" id="rei-home"><span><b>📖 Kalimat</b><small>Contoh &amp; susun</small></span></button>
     </div>
-    <button type="button" id="kai-open" class="kartu-wadah-bandel"><span><b>💬 Kaiwa</b><small>Obrolan sehari-hari · N5–N3</small></span><em>会話  ›</em></button>
+    <div class="baris-duo" id="lab-entry">
+      <button type="button" id="kai-open" class="kartu-wadah-bandel"><span><b>💬 Kaiwa</b><small>Obrolan N5–N3</small></span></button>
+      <button type="button" id="lab-open" class="kartu-wadah-bandel"><span><b>🎯 Latihan</b><small>10 aktivitas</small></span></button>
+    </div>
     <div id="wadah-bandel-beranda" class="kartu-wadah-bandel"></div>
     <button id="btn-ingat" class="tbl" style="text-align:left" hidden></button>
     <button id="btn-naik" class="tbl" style="text-align:left" hidden></button>
@@ -4603,12 +4647,501 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       btn(wadah,'文  Susun kalimat',()=>buka(d,true),'btn-pelajari');
     }
     rumah.onclick = () => buka(null,false);
-    return {deck:d=>pasang(pintu,d),setelah:function(x,id){
+    return {jalur,buat,segarkan:()=>{jenis=muatJson(localStorage,'kotoba_rei_pola',bawaan||{});},deck:d=>pasang(pintu,d),setelah:function(x,id){
       if(localStorage.getItem('kotoba_rei_kuis')!=='1'||!jalur(cari(id)))return false;
       const list=buat(x);
       bacaDi(node(wadahLanjut,'section',null,'rei-inline'),acakDari(list));
       return true;
     }};
+  })();
+
+  // Latihan memakai data deck sebagai sumber baca. Skor disimpan terpisah dari SRS.
+  (function latihanTambahan(){
+    const lessons=[
+      ['聴','Choukai','Pahami dialog'],
+      ['瞬','Shunkan Sakubun','Terjemahkan spontan'],
+      ['面','Mensetsu','Simulasi wawancara'],
+      ['読','Dokkai','Baca cerita pendek'],
+      ['弱','Analisis','Latih arah terlemah'],
+      ['話','Simulasi LINE','Balas chat Jepang'],
+      ['日','Nikki','Jurnal harian'],
+      ['敬','Keigo','Bicara lebih sopan'],
+      ['書','Dikte','Ketik yang didengar'],
+      ['命','Survival','Tiga nyawa']
+    ];
+    const listening=[["N5", "駅で何時に会う？", "九時は早いから、十時にしよう。", "えきでなんじにあう", "くじははやいからじゅうじにしよう", "Jam berapa bertemu di stasiun? Jam sembilan terlalu pagi, jadi jam sepuluh saja.", "何時に会いますか。", "十時;九時;八時;十一時", "にしよう menunjukkan pilihan akhir."], ["N5", "お茶と水、どっちがいい？", "お茶はもう飲んだから、水をお願い。", "おちゃとみずどっちがいい", "おちゃはもうのんだからみずをおねがい", "Mau teh atau air? Karena tadi sudah minum teh, minta air saja.", "何を飲みたいですか。", "水;お茶;コーヒー;牛乳", "もう飲んだ berarti sudah minum."], ["N5", "どうやって学校に行くの？", "いつもは歩くけど、今日はバスだよ。", "どうやってがっこうにいくの", "いつもはあるくけどきょうはばすだよ", "Bagaimana kamu pergi ke sekolah? Biasanya jalan kaki, tapi hari ini naik bus.", "今日はどうやって行きますか。", "バス;歩いて;電車;自転車", "けど membedakan kebiasaan dan pilihan hari ini."], ["N5", "財布はどこ？", "机の上じゃなくて、かばんの中だよ。", "さいふはどこ", "つくえのうえじゃなくてかばんのなかだよ", "Dompet di mana? Bukan di atas meja, tapi di dalam tas.", "財布はどこですか。", "かばんの中;机の上;机の下;駅の前", "じゃなくて mengoreksi dugaan pertama."], ["N4", "明日の映画、どうする？", "雨が降っても行くよ。", "あしたのえいがどうする", "あめがふってもいくよ", "Bagaimana dengan film besok? Meski hujan aku tetap pergi.", "雨が降ったら、どうしますか。", "映画を見に行く;家で寝る;来週にする;まだ決めていない", "ても berarti meskipun."], ["N4", "宿題、もう出した？", "書き終わったけど、まだ出してないよ。", "しゅくだいもうだした", "かきおわったけどまだだしてないよ", "PR sudah dikumpulkan? Sudah selesai ditulis tapi belum dikumpulkan.", "宿題はどうなりましたか。", "書いたが出していない;もう出した;まだ書いていない;なくした", "まだ〜ていない menunjukkan hal yang belum dilakukan."], ["N4", "先にご飯を食べる？", "その前に、荷物を送ってくるね。", "さきにごはんをたべる", "そのまえににもつをおくってくるね", "Mau makan dulu? Sebelum itu aku kirim paket dulu, ya.", "まず何をしますか。", "荷物を送る;ご飯を食べる;荷物を開ける;料理する", "その前に mengubah urutan kegiatan."], ["N4", "予約は三人でいい？", "一人増えたから、四人にして。", "よやくはさんにんでいい", "ひとりふえたからよにんにして", "Reservasi tiga orang cukup? Bertambah satu orang, jadikan empat.", "何人で予約しますか。", "四人;三人;一人;五人", "増える berarti bertambah."], ["N3", "資料は全員に送りますか？", "部長に確認してもらってからにしてください。", "しりょうはぜんいんにおくりますか", "ぶちょうにかくにんしてもらってからにしてください", "Kirim dokumen ke semua orang? Tolong tunggu sampai kepala bagian memeriksanya.", "送る前に何が必要ですか。", "部長の確認;全員の署名;印刷;会議の予約", "てもらってから berarti setelah meminta orang lain melakukan sesuatu."], ["N3", "この店、週末は混むよね。", "予約しない限り、入れないらしいよ。", "このみせしゅうまつはこむよね", "よやくしないかぎりはいれないらしいよ", "Tempat ini ramai saat akhir pekan, ya. Katanya kalau tidak reservasi, tidak bisa masuk.", "どうすれば入れそうですか。", "予約する;早く帰る;外で待つだけ;注文を変える", "ない限り menunjukkan syarat yang harus dipenuhi."], ["N3", "締め切り、金曜だったよね？", "一日早まって、木曜になったよ。", "しめきりきんようだったよね", "いちにちはやまってもくようになったよ", "Tenggatnya Jumat, ya? Dimajukan sehari jadi Kamis.", "新しい締め切りはいつですか。", "木曜;金曜;土曜;水曜", "早まる berarti maju ke waktu lebih awal."], ["N3", "会議室、もう空いてる？", "さっき使い始めたばかりみたい。", "かいぎしつもうあいてる", "さっきつかいはじめたばかりみたい", "Ruang rapat sudah kosong? Sepertinya baru saja mulai dipakai.", "会議室は今どんな状態ですか。", "使用中;空いている;掃除中;予約だけ入っている", "たばかり menunjukkan suatu tindakan baru saja terjadi."]], formal=[["N5", "明日行くよ。", "明日行きます。", "Besok saya pergi.", "行く menjadi 行きます untuk percakapan sopan."], ["N5", "もう食べた？", "もう食べましたか。", "Sudah makan?", "Bentuk lampau sopan diikuti か untuk bertanya."], ["N5", "今、何してる？", "今、何をしていますか。", "Sedang melakukan apa sekarang?", "Kembalikan を dan ubah してる menjadi しています."], ["N5", "ちょっと待って。", "少し待ってください。", "Tolong tunggu sebentar.", "てください adalah permintaan sopan."], ["N4", "昨日、財布を忘れちゃった。", "昨日、財布を忘れてしまいました。", "Kemarin saya lupa membawa dompet.", "ちゃった menjadi てしまいました untuk menyampaikan penyesalan."], ["N4", "手伝おうか？", "お手伝いしましょうか。", "Bolehkah saya membantu?", "ましょうか menawarkan bantuan."], ["N4", "ここに座ってもいい？", "ここに座ってもいいですか。", "Bolehkah saya duduk di sini?", "てもいいですか meminta izin."], ["N4", "今日は残業できない。", "今日は残業できません。", "Hari ini saya tidak bisa lembur.", "できません adalah bentuk negatif sopan."], ["N3", "名前を教えて。", "お名前を伺ってもよろしいですか。", "Bolehkah saya menanyakan nama Anda?", "伺う merendahkan tindakan bertanya dari pihak pembicara."], ["N3", "社長はもう来た？", "社長はもういらっしゃいましたか。", "Apakah direktur sudah datang?", "いらっしゃる menghormati tindakan direktur di lingkungan internal."], ["N3", "後で電話するね。", "後ほどお電話いたします。", "Saya akan menelepon nanti.", "いたす adalah bentuk rendah hati dari する."], ["N3", "この資料、見て。", "こちらの資料をご覧ください。", "Silakan lihat dokumen ini.", "ご覧になる menghormati tindakan melihat dari lawan bicara."]], reading=[["N5", "朝のパン", "毎朝、駅の前でパンを買います。今日は店が休みでした。だから、家から持ってきたバナナを会社で食べました。", "Setiap pagi saya membeli roti di depan stasiun. Hari ini tokonya tutup. Jadi saya makan pisang yang saya bawa dari rumah di kantor.", "今日はどこで食べましたか。", "会社;駅;家;店", "家から menunjukkan asal pisang. 会社で menunjukkan tempat makan."], ["N5", "猫のミケ", "うちの猫はミケです。昼はいつも窓のそばで寝ます。でも、夜は私のベッドに来ます。", "Kucing kami namanya Mike. Siang hari selalu tidur di dekat jendela. Tapi malam hari ia datang ke tempat tidur saya.", "昼、ミケはどこにいますか。", "窓のそば;ベッドの上;庭;玄関", "昼 berarti siang. Kalimat kedua menjelaskan kebiasaan siang hari."], ["N5", "図書館", "図書館は月曜日が休みです。火曜日から金曜日までは午後七時までです。土曜日と日曜日は午後五時に閉まります。", "Perpustakaan tutup hari Senin. Selasa sampai Jumat buka sampai pukul tujuh malam. Sabtu dan Minggu tutup pukul lima sore.", "日曜日は何時に閉まりますか。", "午後五時;午後七時;午前五時;休みです", "日曜日 termasuk dalam 土曜日と日曜日."], ["N4", "忘れ物", "電車を降りてから、傘がないことに気づいた。駅員さんに聞いたら、誰かが届けてくれていた。名前を書いておいてよかった。", "Setelah turun dari kereta, aku sadar payungku hilang. Saat kutanya petugas stasiun, ternyata seseorang sudah menyerahkannya. Untung sudah kutulis namaku.", "何をしておいてよかったですか。", "傘に名前を書く;新しい傘を買う;電話をする;駅で待つ", "ておく menunjukkan persiapan yang berguna kemudian."], ["N4", "引っ越し", "来月、会社の近くに引っ越すことにした。今より部屋は狭くなるけれど、歩いて通える。これで朝は三十分長く寝られる。", "Bulan depan aku memutuskan pindah ke dekat kantor. Kamarnya akan lebih kecil tetapi bisa jalan kaki ke kantor. Jadi paginya bisa tidur tiga puluh menit lebih lama.", "新しい部屋のいいところは何ですか。", "会社まで歩ける;部屋が広い;家賃が安い;駅に近い", "けれど membandingkan kekurangan kamar dan keuntungan lokasinya."], ["N4", "料理教室", "料理教室に参加する人は、エプロンを持ってきてください。包丁は教室にあります。材料は先生が用意してくれるので、買わなくてもいいです。", "Peserta kelas memasak diminta membawa celemek. Pisau ada di kelas. Bahan disiapkan guru, jadi tidak perlu dibeli.", "何を持っていく必要がありますか。", "エプロン;包丁;材料;お皿", "持ってきてください menyatakan permintaan membawa sesuatu."], ["N3", "雨の日の配達", "本日の配達は大雨の影響で遅れています。お急ぎの方に限り、午後三時以降、店舗で商品をお渡しします。ご来店の前に必ずお電話ください。", "Pengiriman hari ini terlambat akibat hujan lebat. Khusus pelanggan yang mendesak, barang dapat diambil di toko mulai pukul tiga sore. Harap menelepon sebelum datang.", "急いでいる人はまず何をしますか。", "店に電話する;三時前に店へ行く;注文を取り消す;配達員を探す", "必ず dan 前に menunjukkan tindakan wajib sebelum datang."], ["N3", "新しい会議", "以前は全員が順番に報告していたため、会議に一時間もかかっていた。先月から報告は事前に共有し、当日は相談が必要な点だけを話すようにした。その結果、会議の時間は半分になった。", "Dulu semua orang melapor bergiliran sehingga rapat makan waktu satu jam. Sejak bulan lalu laporan dibagikan lebih dahulu dan hanya hal yang perlu didiskusikan yang dibahas. Waktu rapat berkurang separuh.", "会議が短くなった理由は何ですか。", "事前に報告を共有したから;参加者が減ったから;報告をやめたから;相談を禁止したから", "事前に berarti terlebih dahulu. Laporan tetap ada tetapi dibagikan sebelum rapat."], ["N3", "小さな本屋", "駅前の本屋には、店員が手書きで感想を添えた棚がある。ネットで買うほうが便利だが、思いがけない一冊に出会えるので、私はついその店に寄ってしまう。", "Di toko buku dekat stasiun ada rak dengan ulasan tulisan tangan pegawai. Membeli daring lebih praktis, tetapi aku sering mampir karena bisa menemukan buku yang tak terduga.", "筆者が店に寄るのはなぜですか。", "意外な本を見つけられるから;値段が安いから;店員が友達だから;注文が簡単だから", "思いがけない berarti tak terduga. が mengantar alasan yang mengalahkan pertimbangan praktis."]], samples=[["自己紹介をお願いします。", "はじめまして。リナと申します。よろしくお願いいたします。"], ["なぜ日本で働きたいですか。", "日本で技術を学び、将来その経験を生かしたいからです。"], ["あなたの長所は何ですか。", "最後まで責任を持って仕事をするところです。"], ["仕事で困ったとき、どうしますか。", "まず状況を整理して、先輩に相談します。"], ["日本語をどうやって勉強していますか。", "毎日、日本語の会話を聞いて、声に出して練習しています。"], ["何か質問はありますか。", "入社後の研修について教えていただけますか。"]];
+    const dlg=document.createElement('dialog');
+    dlg.id='lab'; document.body.append(dlg);
+    const node=(p,tag,txt='',cls='')=>{
+      const n=document.createElement(tag);n.className=cls;n.textContent=txt;p.append(n);return n;
+    };
+    const row=p=>node(p,'div','','row'),panel=p=>node(p,'div','','panel');
+    const text=(p,s,c)=>node(p,'p',s,c),small=(p,s)=>node(p,'small',s);
+    const jp=(p,s)=>{const n=text(p,s,'jp');n.lang='ja';return n};
+    function button(p,s,f,c=''){
+      const b=node(p,'button',s,c);b.type='button';b.onclick=f;return b;
+    }
+    function select(p,label,options){
+      const s=node(p,'select');s.setAttribute('aria-label',label);
+      options.forEach(([id,name])=>node(s,'option',name).value=id);
+      return s;
+    }
+    function fold(p,title,contents){
+      const f=node(p,'details');node(f,'summary',title);text(f,contents);return f;
+    }
+    const norm=s=>s.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[。、！？!?「」・,.\s]/g,'');
+    let mode=-1,main,session,stats,notice,version=0,timer,rec,stream,blob,spoken,clean;
+    const sound=new Audio();
+    function silence(){
+      sound.onended=sound.onerror=null;sound.pause();
+      if(spoken){spoken.onerror=spoken.onend=null;window.speechSynthesis?.cancel();spoken=null;}
+    }
+    function stop(){
+      version++;clearInterval(timer);silence();
+      if(rec){rec.onstop=null;if(rec.state==='recording')rec.stop();rec=null;}
+      stream?.getTracks().forEach(t=>t.stop());stream=null;
+      if(blob)URL.revokeObjectURL(blob);blob=null;
+      if(clean){clean();clean=null;}
+    }
+    function frame(i){
+      stop();mode=i;dlg.replaceChildren();dlg.scrollTop=0;
+      const h=node(dlg,'header');
+      if(i>=0)button(h,'‹ Menu',menu);
+      node(h,'strong',i<0?'練習 · Latihan':lessons[i][1]);
+      button(h,'Tutup',()=>dlg.close());
+      main=node(dlg,'main');
+      notice=text(main,'','notice');notice.setAttribute('role','status');
+    }
+    dlg.onclose=stop;
+    window.addEventListener('pagehide',()=>{if(dlg.open)dlg.close();stop()});
+    function play(lines,rate=1){
+      if(stream){notice.textContent='Hentikan rekaman lebih dulu.';return}
+      silence();notice.textContent='';
+      const id=version;
+      function next(i){
+        if(id!==version||i>=lines.length)return;
+        const s=lines[i],clip=clips[s]||window.latihanAudio?.[s]||window.kaiAudio?.[s];
+        const error=()=>{if(id===version)notice.textContent='Audio tidak tersedia. Aktifkan suara Jepang di perangkat atau buka teks.';};
+        if(clip){
+          sound.src='data:audio/mpeg;base64,'+clip;sound.playbackRate=rate;
+          sound.onended=()=>next(i+1);sound.play().catch(e=>{if(e.name!=='AbortError')error()});
+        }else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+          const u=spoken=new SpeechSynthesisUtterance(s);u.rate=rate;u.lang='ja-JP';
+          u.onend=()=>next(i+1);u.onerror=error;speechSynthesis.speak(u);
+        }else error();
+      }
+      next(0);
+    }
+    function listen(p,...lines){
+      const bar=row(p);button(bar,'▶ Dengarkan',()=>play(lines));button(bar,'0,75×',()=>play(lines,.75));
+    }
+    function record(p){
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+        small(p,'Rekaman perlu browser dengan akses mikrofon di HTTPS. Kamu tetap bisa menjawab lisan.');return;
+      }
+      const player=node(p,'audio');player.controls=true;player.hidden=true;
+      const b=button(p,'● Rekam jawaban',async()=>{
+        if(rec){if(rec.state==='recording'){b.disabled=true;rec.stop()}return}
+        const id=version;silence();player.pause();b.disabled=true;
+        try{
+          const src=await navigator.mediaDevices.getUserMedia({audio:true});
+          if(id!==version){src.getTracks().forEach(t=>t.stop());return}
+          stream=src;
+          const r=rec=new MediaRecorder(src),chunks=[];
+          r.ondataavailable=e=>chunks.push(e.data);
+          r.onstop=()=>{
+            src.getTracks().forEach(t=>t.stop());
+            if(id!==version||r!==rec)return;
+            stream=rec=null;b.disabled=false;b.textContent='● Rekam ulang';
+            if(blob)URL.revokeObjectURL(blob);
+            player.src=blob=URL.createObjectURL(new Blob(chunks,{type:r.mimeType}));player.hidden=false;
+          };
+          r.start();b.disabled=false;b.textContent='■ Hentikan';
+          setTimeout(()=>{if(rec===r&&r.state==='recording')r.stop()},60000);
+        }catch{
+          if(id===version){stream?.getTracks().forEach(t=>t.stop());stream=rec=null;b.disabled=false;notice.textContent='Mikrofon tidak tersedia. Periksa izin atau jawab tanpa rekaman.'}
+        }
+      });
+      small(p,'Rekaman maksimal 60 detik, hanya di halaman ini. Pindah soal akan membuang rekaman.');
+    }
+    function save(){simpanJson(localStorage,'kotoba_latihan_v1',stats)}
+    function menu(){
+      frame(-1);session=null;
+      stats=muatJson(localStorage,'kotoba_latihan_v1',{})||{};
+      node(main,'h2','Mau latihan apa?');
+      small(main,'Latihan mandiri · jadwal SRS tetap');
+      const g=node(main,'div','','grid');
+      lessons.forEach(([icon,name,desc],i)=>{
+        const b=button(g,'',()=>openMode(i),'tile');b.dataset.mode=i;
+        node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
+        const s=stats[i];if(s?.n)small(b,i===9?'Rekor '+s.best:s.n+' sesi selesai');
+      });
+    }
+    el('lab-open').onclick=()=>{dlg.showModal();menu()};
+    function begin(list,render,cap=10,shuffle=true){
+      if(!list.length){notice.textContent='Belum ada materi yang cocok. Pilih deck atau level lain.';return}
+      session={list:(shuffle?kocokArray(list):list).slice(0,cap),render,i:0,score:0,hp:3};question();
+    }
+    function question(){
+      const s=session;frame(mode);
+      if(s.i>=s.list.length||s.hp===0){
+        const log=stats[mode]??={n:0,best:0};
+        log.n++;log.best=Math.max(log.best,s.score);save();
+        node(main,'h2',s.hp===0?'Nyawamu habis':'Sesi selesai!');
+        const label=[1,2].includes(mode)?'Kamu tandai sudah lancar':'Benar';
+        text(main,label+' · '+s.score+' / '+s.i);
+        if(mode===9)text(main,'Rekor terbaik · '+log.best);
+        button(main,'Latihan lagi',()=>openMode(mode),'primary');button(main,'Ke menu',menu);return;
+      }
+      small(main,(s.i+1)+' / '+s.list.length+'   ·   '+(mode===9?'♥'.repeat(s.hp)+'   ·   ':'')+'Skor '+s.score);
+      const progress=node(main,'progress');progress.max=s.list.length;progress.value=s.i+1;
+      s.render(s.list[s.i]);
+    }
+    function advance(ok){
+      if(ok)session.score++;else if(mode===9)session.hp--;
+      session.i++;question();
+    }
+    function choices(prompt,options,why,after){
+      const correct=options[0],answers=[];
+      node(main,'h3',prompt);
+      const list=node(main,'div','','panel');
+      for(const value of kocokArray(options)){
+        const b=button(list,value,()=>{
+          answers.forEach(a=>{a.disabled=true;if(a.textContent===correct)a.className='ok'});
+          const ok=value===correct;if(!ok)b.className='err';
+          const result=panel(main);
+          node(result,'b',ok?'Benar!':'Jawaban · '+correct);
+          if(why)text(result,why);
+          if(after)after(result);
+          button(main,'Lanjut →',()=>advance(ok),'primary').scrollIntoView({block:'nearest'});
+        });
+        answers.push(b);
+      }
+    }
+    function byLevel(rows,fn){
+      const pick=select(main,'Level',[['','Semua level'],...['N5','N4','N3'].map(x=>[x,x])]);
+      button(main,'Mulai latihan',()=>begin(rows.filter(x=>!pick.value||x[0]===pick.value),fn,rows.length),'primary');
+    }
+    function comprehension(r){
+      const audio=mode===0;
+      if(audio){
+        small(main,r[0]+' · Dengarkan percakapan dua orang.');listen(main,r[1],r[2]);
+      }else{
+        const card=panel(main);node(card,'b',r[0]+' · '+r[1]);jp(card,r[2]);
+      }
+      choices(r.at(-3),r.at(-2).split(';'),r.at(-1),p=>{
+        if(audio){jp(p,r[1]+'\n'+r[2]);small(p,r[3]+' · '+r[4])}
+        text(p,r.at(-4));
+      });
+    }
+    function dictate(r){
+      small(main,r[0]+' · Tulis dengan kanji atau kana. Tanda baca bebas.');
+      listen(main,r[1]);
+      const input=node(main,'input');input.placeholder='聞いた文を入力';input.lang='ja';
+      const msg=text(main,'');let tries=0;
+      const check=button(main,'Periksa',()=>{
+        if(!norm(input.value)||input.disabled)return;
+        const ok=[r[1],r[2]].some(a=>norm(a)===norm(input.value));
+        if(!ok&&++tries<3){msg.textContent=tries+'/3 · Coba putar lebih lambat.';return}
+        input.disabled=check.disabled=true;msg.textContent=ok?'Benar!':'Coba perhatikan bagian yang berbeda.';
+        jp(main,r[1]);text(main,r[2]);text(main,'Konteks dialog · '+r[3]);button(main,'Lanjut →',()=>advance(ok),'primary');
+      },'primary');
+      input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')check.click()};
+    }
+    function polite(r){
+      small(main,r[0]+' · Pilih padanan sopan dengan makna yang sama.');
+      jp(main,r[1]);text(main,r[3]);
+      choices('Bagaimana versi sopannya?',[r[2],...kocokArray(formal.filter(a=>a!==r&&a[0]===r[0])).slice(0,2).map(a=>a[2])],r[4],p=>listen(p,r[1],r[2]));
+    }
+    function oral(r){
+      const interview=mode===2;
+      const card=panel(main);small(card,r.tag);
+      if(interview){jp(card,r.prompt);listen(card,r.prompt);if(clips[r.prompt])small(card,'Audio Mensetsu tersedia')}
+      else node(card,'h2',r.prompt);
+      const t=node(main,'b',r.sec+' dtk','time');
+      const start=button(main,'Mulai waktu',()=>{
+        start.hidden=true;const end=Date.now()+r.sec*1000;
+        timer=setInterval(()=>{
+          const n=Math.max(0,Math.ceil((end-Date.now())/1000));t.textContent=n+' dtk';
+          if(!n){clearInterval(timer);t.textContent='Waktu habis';if(rec?.state==='recording')rec.stop();show()}
+        },200);
+      });
+      record(main);
+      function show(){
+        if(reveal.hidden)return;
+        clearInterval(timer);reveal.hidden=start.hidden=true;
+        const p=panel(main);small(p,interview?'Jawaban acuan':'Contoh jawaban');
+        jp(p,r.answer);if(r.casual)text(p,'Kasual · '+r.casual);
+        listen(p,r.answer);if(r.note)text(p,r.note);
+        small(p,'Bandingkan sendiri dengan jawabanmu. Bentuk lain juga bisa benar.');
+        const bar=row(main);button(bar,'Perlu latihan',()=>advance(false));button(bar,'Sudah lancar',()=>advance(true),'primary');
+        p.scrollIntoView({block:'nearest'});
+      }
+      const reveal=button(main,'Lihat jawaban',show,'primary');
+    }
+    const vocab=()=>decks.filter(d=>kalimat.jalur(d)&&bankOf(d).length);
+    const bankOf=d=>muatBaca(kunci('bank',d.id),[]);
+    function interviewDeck(d){
+      if(d.folder)return false;
+      for(let i=0;d&&i<12;i++,d=cari(d.induk)){
+        if(/mensetsu|面接/i.test(d.nama))return true;
+        if(!d.induk)break;
+      }
+      return false;
+    }
+    // Audio pribadi tidak masuk ke backup progres atau repositori.
+    let clips={},loadClips;
+    function arsipSuara(value){
+      return new Promise((ok,no)=>{
+        const req=indexedDB.open('kihongo-wawancara',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('audio');
+        req.onerror=req.onblocked=()=>no(Error());
+        req.onsuccess=()=>{
+          const db=req.result;
+          try{
+            const tx=db.transaction('audio',value?'readwrite':'readonly'),t=tx.objectStore('audio');
+            const r=value?t.put(value,'pertanyaan'):t.get('pertanyaan');
+            tx.oncomplete=()=>ok(value||r.result||{});
+            tx.onabort=()=>no(tx.error);
+          }catch(err){no(err)}finally{db.close()}
+        };
+      });
+    }
+    function audioInterview(p){
+      const box=node(p,'details'),summary=node(box,'summary');
+      function count(){summary.textContent='Audio Mensetsu · '+Object.keys(clips).length+' pertanyaan'}
+      count();
+      if(!loadClips)loadClips=arsipSuara().then(v=>{clips=v}).catch(()=>{});
+      loadClips.then(count);
+      small(box,'Pilih Kihongo-Audio-Mensetsu.json. Audio disimpan di browser ini, terpisah dari backup. Simpan juga file aslinya.');
+      const f=node(box,'input');f.type='file';f.accept='.json';f.setAttribute('aria-label','Impor audio Mensetsu');
+      const msg=small(box,'');
+      async function apply(data){
+        await loadClips;clips=data;count();
+        try{await arsipSuara(data);msg.textContent=Object.keys(data).length?'Audio tersimpan.':'Paket audio dihapus.'}
+        catch{msg.textContent='Perubahan hanya berlaku sampai halaman ditutup. Penyimpanan browser tidak tersedia.'}
+      }
+      f.onchange=async()=>{
+        if(!f.files[0])return;
+        try{
+          const pack=JSON.parse(await f.files[0].text());
+          if(pack.versiMensetsu!==1||!pack.suara||!Object.keys(pack.suara).length||!Object.values(pack.suara).every(x=>typeof x==='string'&&/^[a-zA-Z0-9+/]+=*$/.test(x)))throw Error();
+          await apply(pack.suara);
+        }catch{msg.textContent='File tidak dikenali. Gunakan paket audio Mensetsu.'}
+        f.value='';
+      };
+      const remove=button(box,'Hapus paket audio',()=>{remove.hidden=true;confirm.hidden=false});
+      const confirm=row(box);confirm.hidden=true;
+      button(confirm,'Batal',()=>{remove.hidden=false;confirm.hidden=true});
+      button(confirm,'Ya, hapus audio',()=>{apply({});remove.hidden=false;confirm.hidden=true});
+    }
+    function setupOral(){
+      const interview=mode===2;
+      const list=interview?decks.filter(d=>interviewDeck(d)&&bankOf(d).length):vocab();
+      const menu=list.map(d=>[d.id,(interview?d.nama:kalimat.jalur(d))+' · '+bankOf(d).length]);
+      if(list.length)menu.unshift(['all',interview?'Semua deck Mensetsu':'Semua deck · dahulukan yang dipelajari']);
+      menu.push(['sample',interview?'6 pertanyaan contoh':'12 kalimat kasual dan sopan']);
+      const source=select(main,'Sumber latihan',menu);
+      if(interview)audioInterview(main);
+      const limit=select(main,'Waktu',(interview?[30,45,60]:[5,10,15]).map(n=>[n,n+' detik']));
+      if(!interview)limit.value='10';
+      text(main,interview?'Pilih hingga 10 pertanyaan acak per sesi. Jawaban dari kartu tetap di perangkat.':'Terjemahkan ke bahasa Jepang secara spontan. Materi deck memakai pola otomatis. Pilih paket contoh untuk membandingkan ragam kasual dan sopan.');
+      small(main,'Audio yang belum tersedia menggunakan suara Jepang perangkat. Kamu bisa berlatih tanpa mikrofon.');
+      button(main,'Mulai latihan',()=>{
+        let cards=[];
+        if(source.value==='sample'){
+          cards=interview?samples.map(([prompt,answer])=>({prompt,answer,tag:'面接 · Contoh'})):formal.map(([level,casual,answer,prompt,note])=>({tag:level,casual,answer,prompt,note}));
+        }else{
+          for(const d of list.filter(d=>source.value==='all'||source.value===d.id)){
+            const sr=muatBaca(kunci('srs',d.id),{});
+            for(const x of bankOf(d)){
+              if(interview)cards.push({tag:d.nama,prompt:x.kanji,answer:x.meaning});
+              else cards.push({x,tag:d.nama,known:!!sr[kunciItem(x)]});
+            }
+          }
+          if(!interview){
+            kalimat.segarkan();
+            const chosen=[],seen=new Set();
+            for(const c of kocokArray(cards).sort((a,b)=>Number(b.known)-Number(a.known))){
+              const s=acakDari(kalimat.buat(c.x));
+              if(!s||s.istilah||seen.has(s.jp))continue;
+              seen.add(s.jp);chosen.push({tag:c.tag+' · '+(c.known?'Pernah dipelajari':'Baru'),prompt:s.arti,answer:s.jp,note:s.g});
+              if(chosen.length===10)break;
+            }
+            cards=chosen;
+          }
+        }
+        begin(cards.map(x=>({...x,sec:Number(limit.value)})),oral);
+      },'primary');
+    }
+    function wordMenu(){
+      const decksOK=vocab();
+      const pick=select(main,'Deck',[['','Semua deck kosakata'],...decksOK.map(d=>[d.id,kalimat.jalur(d)])]);
+      const info=node(main,'div','','panel');
+      function refresh(){
+        info.replaceChildren();notice.textContent='';
+        const use=decksOK.filter(d=>!pick.value||pick.value===d.id);
+        const totals=use.map(d=>muatBaca(kunci('stat',d.id),{}));
+        const ranks=semuaArah.map(a=>{
+          let n=0,ok=0;
+          totals.forEach(st=>{n+=st[a.nama]?.total||0;ok+=st[a.nama]?.benar||0});
+          return {a,n,ok,ratio:n?ok/n:2};
+        }).sort((a,b)=>a.ratio-b.ratio||b.n-a.n);
+        function playWords(direction){
+          const bank=use.flatMap(bankOf);
+          const pools=new Map();
+          for(const dir of direction?[direction]:semuaArah){
+            const map=new Map();
+            for(const x of bank){
+              if(!arahBerlaku(x).includes(dir))continue;
+              const q=x[dir.soal],a=x[dir.jawab];
+              if(!map.has(q))map.set(q,new Set());
+              map.get(q).add(a);
+            }
+            const values=[...new Set([...map.values()].flatMap(s=>[...s]))];
+            if(values.length>1)pools.set(dir,{map,values});
+          }
+          const questions=[],used=new Set();
+          for(const x of kocokArray(bank)){
+            const key=kunciItem(x);
+            if(used.has(key))continue;
+            const dirs=arahBerlaku(x).filter(d=>pools.has(d));
+            if(!dirs.length)continue;
+            const d=acakDari(dirs),pool=pools.get(d),q=x[d.soal],correct=x[d.jawab];
+            const decoys=kocokArray(pool.values.filter(v=>!pool.map.get(q).has(v))).slice(0,3);
+            if(!decoys.length)continue;
+            questions.push({x,d,q,options:[correct,...decoys]});used.add(key);
+            if(questions.length===(direction?20:100))break;
+          }
+          begin(questions,r=>{
+            small(main,r.d.nama);jp(main,r.q);
+            choices('Pilih jawaban',r.options,[r.x.kanji,r.x.reading,r.x.meaning].join(' · '));
+          },100,false);
+        }
+        if(mode===9){
+          node(info,'h2','♥ ♥ ♥');text(info,'Satu jawaban salah mengurangi satu nyawa. Bertahan hingga 100 kartu dalam satu sesi.');
+          small(info,'Rekor · '+(stats[9]?.best||0)+' benar');
+          button(info,'Mulai Survival',()=>playWords(null),'primary');return;
+        }
+        text(info,ranks[0].n?'Akurasi terendah · '+ranks[0].a.nama:'Belum ada statistik. Kamu bisa memilih arah untuk berlatih.');
+        small(info,'Dari kuis utama. Sampel kecil bisa membuat persentase berubah cepat. Ketuk arah untuk berlatih hingga 20 soal.');
+        ranks.forEach(({a,n,ok},i)=>{
+          const b=button(info,a.nama+' · '+(n?Math.round(100*ok/n)+'% ('+ok+'/'+n+')':'Belum ada data'),()=>playWords(a),!i&&n?'selected':'');
+          if(n){const m=node(b,'progress');m.max=n;m.value=ok}
+        });
+      }
+      pick.onchange=refresh;refresh();
+    }
+    function diary(){
+      const key='kotoba_nikki',entries=muatJson(localStorage,key,{})||{};
+      const date=node(main,'input');date.type='date';date.value=kunciTgl(new Date());date.setAttribute('aria-label','Tanggal jurnal');
+      const tags=['今日、何をしましたか。','どんな一日でしたか。','明日は何をしたいですか。','今日は何を食べましたか。','最近、何を勉強していますか。'];
+      const prompt=jp(main,acakDari(tags));
+      button(main,'Ganti ide',()=>{prompt.textContent=acakDari(tags.filter(x=>x!==prompt.textContent))});
+      const box=node(main,'textarea');box.lang='ja';box.placeholder='今日は…';box.maxLength=5000;
+      const status=small(main,'');status.setAttribute('role','status');
+      const bar=row(main);button(bar,'▶ Baca',()=>{
+        if(!box.value.trim())return;
+        const local=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^ja/i.test(v.lang));
+        if(!local){notice.textContent='Untuk privasi, pembacaan jurnal perlu suara Jepang lokal.';return}
+        silence();spoken=new SpeechSynthesisUtterance(box.value);spoken.lang='ja-JP';spoken.voice=local;speechSynthesis.speak(spoken);
+      });
+      button(bar,'Simpan',()=>persist(),'primary');
+      const del=button(bar,'Hapus',()=>{
+        del.hidden=true;confirmRow.hidden=false;
+      });
+      const confirmRow=row(main);confirmRow.hidden=true;
+      button(confirmRow,'Batal',()=>{del.hidden=false;confirmRow.hidden=true});
+      button(confirmRow,'Hapus entri ini',()=>{delete entries[day];box.value='';persist();load()});
+      small(main,'Tersimpan otomatis di browser dan ikut dalam backup JSON. Jangan bagikan backup berisi catatan pribadi.');
+      const history=panel(main);
+      let day=date.value,dirty=false;
+      function load(){
+        if(!date.value){date.value=day;return}
+        silence();day=date.value;box.value=entries[day]||'';dirty=false;
+        status.textContent=box.value.length+' / 5000';confirmRow.hidden=true;del.hidden=false;
+      }
+      function persist(){
+        clearInterval(timer);
+        if(box.value.trim())entries[day]=box.value;
+        else delete entries[day];
+        const ok=simpanJson(localStorage,key,entries);
+        status.textContent=(ok?'Tersimpan · ':'Belum tersimpan permanen · ')+box.value.length+' / 5000';dirty=false;
+        listEntries();
+      }
+      function listEntries(){
+        history.replaceChildren();node(history,'b','Catatan sebelumnya');
+        const dates=Object.keys(entries).sort().reverse();
+        if(!dates.length)small(history,'Belum ada catatan.');
+        dates.forEach(d=>button(history,d+' · '+entries[d].slice(0,30),()=>{if(dirty)persist();date.value=d;load()}));
+      }
+      date.onchange=()=>{if(dirty)persist();load()};
+      box.oninput=()=>{dirty=true;clearInterval(timer);status.textContent='Menulis · '+box.value.length+' / 5000';timer=setTimeout(persist,450)};
+      clean=()=>{if(dirty)persist()};load();listEntries();
+    }
+    // Baris berisi pesan, arti, dan dua respons dengan reaksi berbeda.
+    const chats=[
+      ['Ren','Ajakan makan','飯 (めし) adalah sebutan akrab untuk makanan. 行かない？ biasa dipakai untuk mengajak.',[
+        ['今ひま〜？','Lagi senggang?','うん、暇だよ|Iya, lagi senggang.|よかった！|暇,ひま,うん','あと少しで終わる|Sebentar lagi selesai.|じゃ、ちょっと待つね。|終わる,おわる,あと少し'],
+        ['このあと飯行かない？','Habis ini makan, yuk?','いいね、行こう！|Asyik, yuk!|やった！|いいね,行こう,いこう','お腹すいた〜|Lapar nih.|俺も笑|すいた,空いた'],
+        ['何食べたい？','Mau makan apa?','ラーメンかな|Ramen kali ya.|駅前にうまい店あるよ！|らーめん','カレーがいいな|Pengin kari.|新しい店、行ってみよ！|かれー'],
+        ['駅で待ち合わせでいい？','Ketemu di stasiun aja?','おっけー|Oke.|じゃ、改札で！|おっけー,ok,うん','店で会おう|Ketemu di restorannya aja.|場所送るね！|店,みせ']]],
+      ['Yui','Telat ketemu','ごめん、寝坊した！ cocok untuk teman dekat. 着いたら berarti begitu sampai.',[
+        ['もう着いた？','Udah sampai?','ごめん、寝坊した！|Maaf, kesiangan!|まじか笑|寝坊,ねぼう','まだ電車の中！|Masih di kereta!|そっか！|電車,でんしゃ'],
+        ['あとどれくらい？','Berapa lama lagi?','あと十分くらい|Sekitar sepuluh menit.|じゃ、ここで待つね。|十分,10分,じゅっぷん','あと三十分かな|Sekitar setengah jam.|じゃあ先にお茶してるね。|三十分,30分,さんじゅっぷん'],
+        ['焦らなくていいよ〜','Gak perlu buru-buru.','ありがと！|Makasih!|いえいえ！|ありがと','ほんとごめんね|Maaf banget, ya.|気にしないで！|ごめん'],
+        ['着いたら教えて！','Kalau udah sampai kabari!','うん、連絡するね|Iya, nanti kukabari.|待ってるね！|連絡,れんらく,うん','電話するよ|Nanti kutelepon.|了解！|電話,でんわ']]],
+      ['Sora','Cerita sepulang kerja','おつかれ adalah sapaan sesama rekan. それな dipakai di antara teman untuk menunjukkan persetujuan.',[
+        ['おつかれ！もう家？','Capek, ya! Sudah di rumah?','今帰ったとこ|Baru sampai.|おかえり〜|帰った,かえった','まだ会社だよ|Masih di kantor.|え、まだ？|会社,かいしゃ'],
+        ['今日めっちゃ忙しかったね','Hari ini sibuk banget, ya.','それな！|Bener banget!|だよね！|それな,うん','もうへとへと…|Aku lelah banget.|わかる〜|へとへと,疲れた'],
+        ['明日休みでよかった〜','Untung besok libur.','ほんとにね！|Iya, bener!|やっとだね。|ほんと,本当','助かったよ|Syukurlah.|私も！|助か,たすか'],
+        ['明日何するの？','Besok mau ngapain?','一日中寝る！|Tidur seharian!|ゆっくり休んでね！|寝る,ねる','散歩しようかな|Mungkin jalan-jalan.|いいね！楽しんで！|散歩,さんぽ']]]
+    ];
+    function chatMenu(){
+      text(main,'Simulasi lokal · tidak mengirim pesan ke siapa pun. Pilih topik lalu ketik dalam bahasa Jepang atau pakai balasan contoh.');
+      chats.forEach(c=>button(main,c[0]+' · '+c[1],()=>chat(c),'tile'));
+    }
+    function chat([name,title,note,lines]){
+      frame(5);node(main,'b',name+' · '+title);
+      const log=node(main,'div','','chat');log.setAttribute('aria-live','polite');
+      const area=node(main,'div','','panel');let i=0;
+      const say=(s,mine=false)=>{text(log,s,mine?'mine':'').lang='ja';log.scrollTop=log.scrollHeight};
+      function next(){
+        area.replaceChildren();
+        if(i===lines.length){
+          const a=stats[5]??={n:0};a.n++;save();
+          node(area,'b','Obrolan selesai');text(area,note);button(area,'Ganti topik',()=>openMode(5));return;
+        }
+        const [q,tr,...raw]=lines[i],opts=raw.map(v=>v.split('|'));
+        say(q);fold(area,'Arti pesan',tr);
+        const input=node(area,'input');input.lang='ja';input.placeholder='Balas dalam bahasa Jepang';
+        const help=node(area,'details');node(help,'summary','Balasan contoh');
+        function send(s,o){
+          say(s,true);say(o[2]);i++;next();
+        }
+        opts.forEach(o=>button(help,o[0]+' · '+o[1],()=>send(o[0],o)));
+        const submit=button(area,'Kirim',()=>{
+          const v=norm(input.value);if(!v)return;
+          const strength=o=>Math.max(0,...o[3].split(',').map(norm).filter(k=>v.includes(k)).map(k=>k.length));
+          const match=opts.find(o=>norm(o[0])===v)||opts.filter(strength).sort((a,b)=>strength(b)-strength(a))[0];
+          if(match)send(input.value,match);
+          else {help.open=true;msg.textContent='Belum dikenali oleh skenario ini. Coba salah satu contoh.'}
+        },'primary');
+        const msg=small(area,'Pencocokan kata kunci · bukan koreksi tata bahasa.');
+        input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)submit.click()};
+      }
+      next();
+    }
+    function openMode(i){
+      frame(i);
+      if(i===0||i===3)byLevel(i===0?listening:reading,comprehension);
+      if(i===1||i===2)setupOral();
+      if(i===4||i===9)wordMenu();
+      if(i===5)chatMenu();
+      if(i===6)diary();
+      if(i===7)byLevel(formal,polite);
+      if(i===8)byLevel(listening.flatMap(([l,a,b,ra,rb,tr])=>[[l,a,ra,tr],[l,b,rb,tr]]),dictate);
+    }
   })();
 
   var pratinjauAktif = null; // { tipe: 'deck', deck: d } atau { tipe: 'bandel' }
