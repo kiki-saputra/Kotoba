@@ -1,0 +1,24 @@
+.rei-pintu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.rei-pintu[hidden],#rei [hidden],.rei-inline [hidden]{display:none!important}
+.rei-pintu button{padding:13px 6px;font-size:14px;min-width:0}
+#rei{margin:auto;background:var(--bg);color:var(--teks);border:1px solid var(--garis);border-radius:22px;padding:0;width:min(96vw,590px);height:92dvh;max-height:96dvh;overscroll-behavior:contain;font:inherit}
+#rei::backdrop{background:#000a}
+.rei-wrap{padding:18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.rei-wrap,.rei-inline{overflow-wrap:anywhere;line-height:1.55;text-align:left}
+.rei-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.rei-grow{flex:1}
+#rei button,.rei-inline button,#rei select,#rei input[type=search]{color:var(--teks);background:var(--kartu);border:1px solid var(--garis);padding:10px 12px;font:inherit;font-size:14px;border-radius:12px;cursor:pointer;max-width:100%;min-height:42px}
+#rei select,#rei input[type=search]{width:100%;min-width:0}
+#rei button.rei-main{background:var(--a);color:#17130e;font-weight:800;border-color:transparent}
+#rei button:disabled{opacity:.45}
+#rei button:active,.rei-inline button:active{transform:scale(.97)}
+#rei small,.rei-inline small,#rei label{color:var(--redup);font-size:13px}
+#rei h2,#rei h3,#rei p,.rei-inline p{margin:8px 0 12px}
+#rei section,.rei-inline{padding:15px;background:var(--kartu);border:1px solid var(--garis);border-radius:18px;margin:12px 0}
+#rei .rei-jp,.rei-inline .rei-jp{font-size:23px;line-height:1.7;font-weight:650}
+#rei .rei-kana,.rei-inline .rei-kana,#rei summary,.rei-inline summary{color:var(--a2)}
+#rei summary,.rei-inline summary{cursor:pointer;margin-top:12px}
+.rei-answer{padding:10px;border:1px dashed var(--a);border-radius:14px;min-height:72px}
+.rei-pool{padding:16px 0}
+#rei .rei-answer button,#rei .rei-pool button{font-size:18px;background:var(--bg)}
+#rei .rei-answer button{border-color:var(--a)}

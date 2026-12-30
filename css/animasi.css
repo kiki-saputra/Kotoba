@@ -1,0 +1,62 @@
+/* ===== Animasi tambahan ===== */
+/* Kartu flashcard: kartu berikutnya mengintip, kartu baru masuk dari belakang */
+.tumpuk::before{content:'';position:absolute;inset:0;border-radius:24px;background:var(--kartu);border:1px solid var(--garis);transform:translate3d(0,16px,0) scale(.95);opacity:.55;pointer-events:none}
+.tumpuk.terakhir::before{display:none}
+@keyframes kartu-masuk{from{opacity:.55;transform:translate3d(0,16px,0) scale(.95)}to{opacity:1;transform:none}}
+.panggung.masuk{animation:kartu-masuk .34s cubic-bezier(.22,.8,.24,1)}
+/* Flip kartu: kurva lebih tegas + sedikit terangkat di tengah */
+.balik{transition:transform .55s cubic-bezier(.4,.2,.2,1)}
+@keyframes balik-angkat{0%,100%{scale:1}45%{scale:1.06}}
+.balik.angkat{animation:balik-angkat .55s ease-in-out}
+/* Umpan balik jawaban kuis */
+@keyframes opsi-benar{0%{transform:scale(1)}40%{transform:scale(1.035);box-shadow:0 0 0 6px rgba(74,222,128,.25)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+@keyframes opsi-salah{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.tombol-opsi.benar{animation:opsi-benar .5s cubic-bezier(.22,.8,.24,1)}
+.tombol-opsi.salah{animation:opsi-salah .42s ease-in-out}
+@keyframes streak-pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+#badge-streak-jalan.pop{display:inline-block;animation:streak-pop .4s cubic-bezier(.22,.8,.24,1)}
+.tombol-lanjut-salah{animation:gm-buka .3s cubic-bezier(.22,.8,.24,1) backwards}
+/* Daftar deck masuk berurutan */
+@keyframes deck-masuk{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+#beranda.daftar-masuk #daftar-deck>*{animation:deck-masuk .38s cubic-bezier(.22,.8,.24,1) backwards;animation-delay:360ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(1){animation-delay:0ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(2){animation-delay:30ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(3){animation-delay:60ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(4){animation-delay:90ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(5){animation-delay:120ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(6){animation-delay:150ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(7){animation-delay:180ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(8){animation-delay:210ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(9){animation-delay:240ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(10){animation-delay:270ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(11){animation-delay:300ms}
+#beranda.daftar-masuk #daftar-deck>:nth-child(12){animation-delay:330ms}
+/* Animasi keluar */
+@keyframes gm-redup-out{to{opacity:0}}
+@keyframes gm-pop-out{to{opacity:0;transform:translate3d(0,14px,0) scale(.97)}}
+@keyframes gm-buka-out{to{opacity:0;transform:translate3d(0,-8px,0)}}
+@keyframes gm-keluar-kanan{to{opacity:0;transform:translate3d(38px,0,0)}}
+@keyframes gm-toast-out{to{opacity:0;transform:translate3d(0,14px,0)}}
+.menutup{pointer-events:none}
+.dlg-pindah.menutup,.modal-overlay.menutup{animation:gm-redup-out .22s ease-in forwards!important}
+.dlg-pindah.menutup>div,.modal-overlay.menutup .modal-box{animation:gm-pop-out .22s ease-in forwards!important}
+#toast.menutup{animation:gm-toast-out .22s ease-in forwards!important}
+#gb.menutup,#kj-modal-bentuk.menutup{animation:gm-redup-out .24s ease-in forwards!important}
+#gb.menutup .gb-kotak,#kj-modal-bentuk.menutup .kj-sheet{animation:gm-turun .26s ease-in forwards!important}
+#panel-atur.menutup,#hondana-panel.menutup{animation:gm-buka-out .2s ease-in forwards!important}
+#konj.menutup,#kt.menutup,#tl.menutup{animation:gm-keluar-kanan .26s ease-in forwards!important}
+/* Motivasi saat latihan */
+.motivasi{background:rgba(34,197,94,.12);border:1px solid rgba(74,222,128,.4);color:var(--teks);border-radius:14px;padding:12px 14px;margin-bottom:8px;text-align:center;font-size:14px;font-weight:700;line-height:1.45;animation:gm-buka .3s cubic-bezier(.22,.8,.24,1) backwards}
+/* Keseragaman tema */
+input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--a)}
+#gb .gb-kotak{border:1px solid var(--garis);border-bottom:0;box-shadow:0 -8px 32px rgba(0,0,0,.4)}
+.modal-overlay,.dlg-pindah,#gb,#kj-modal-bentuk{background:rgba(0,0,0,.7)}
+/* Tombol: umpan balik tekan seragam */
+button{transition:transform .12s ease,background-color .15s ease,border-color .15s ease,color .15s ease,opacity .15s ease}
+button:not(:disabled):active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){
+.panggung.masuk,.balik.angkat,.tombol-opsi.benar,.tombol-opsi.salah,#badge-streak-jalan.pop,.tombol-lanjut-salah,.motivasi,#beranda.daftar-masuk #daftar-deck>*,
+.menutup,.menutup .modal-box,.menutup>div,.menutup .gb-kotak,.menutup .kj-sheet{animation:none!important}
+.balik,button{transition:none}
+button:not(:disabled):active{transform:none}
+}

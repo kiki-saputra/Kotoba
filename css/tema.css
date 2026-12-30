@@ -1,0 +1,30 @@
+/* Kotak ala Nuvio: sudut besar, tanpa garis tegas, tepi berkilau tipis */
+.beranda :is(.ringkas,.kartu-wadah-bandel,#kalender,.kartu-deck),.beranda .tbl:not(.utama){
+  border:0;border-radius:22px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 1px 1px 0 rgba(255,255,255,.13)}
+.beranda .kartu-wadah-bandel{padding:18px 16px;transition:transform .15s ease}
+.beranda .kartu-wadah-bandel:active{transform:scale(.96);box-shadow:inset 0 0 0 2px var(--a)}
+.beranda .ringkas{padding:18px 14px}
+.beranda .utama{border:0;border-radius:999px;background:rgba(var(--rgb),.16)}
+.beranda #kalender .chip>*{background:var(--kartu2);box-shadow:inset 1px 1px 0 rgba(255,255,255,.1)}
+.beranda #kalender .hari{border:0;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+/* Transisi lebih halus: sedikit lebih lama, geser + zoom lembut */
+@media(prefers-reduced-motion:no-preference){
+@keyframes gm-maju{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes gm-mundur{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+.gm-maju{animation:gm-maju .35s cubic-bezier(.25,.6,.2,1) backwards!important}
+.gm-mundur{animation:gm-mundur .35s cubic-bezier(.25,.6,.2,1) backwards!important}
+#konj:not([hidden]),#kt:not([hidden]),#tl:not([hidden]),#jl:not([hidden]),#jl .isi.a-maju{animation:gm-maju .35s cubic-bezier(.25,.6,.2,1) backwards}
+#jl .isi.a-mundur{animation:gm-mundur .35s cubic-bezier(.25,.6,.2,1) backwards}
+.lapis{animation-duration:.35s}
+#gb:not([hidden]) .gb-kotak,#kj-modal-bentuk:not([hidden]) .kj-sheet{animation-duration:.35s}
+#konj.menutup,#kt.menutup,#tl.menutup,#jl.menutup{animation:gm-keluar-kanan .25s cubic-bezier(.4,0,.6,1) forwards!important}
+}
+#jl .isi:is(.a-maju,.a-mundur) :is(.menu>*,.opsi>.op:not(.benar):not(.salah):not(.pop)){animation:none!important}
+/* tanda Selesai: garis hijau jangan tertimpa kilau kotak */
+.beranda .kartu-deck.selesai{box-shadow:inset 4px 0 0 #4ade80,inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.13)!important}
+
+:is(#lab, #kai, #rei) :is(button, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

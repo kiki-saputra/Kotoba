@@ -1,0 +1,214 @@
+Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck }) {
+  const lessons=[
+    ['聴','Choukai','Pahami dialog'],
+    ['瞬','Shunkan Sakubun','Terjemahkan spontan'],
+    ['面','Mensetsu','Simulasi wawancara'],
+    ['読','Dokkai','Baca cerita pendek'],
+    ['弱','Analisis','Latih arah terlemah'],
+    ['話','Simulasi LINE','Balas chat Jepang'],
+    ['日','Nikki','Jurnal harian'],
+    ['敬','Keigo','Bicara lebih sopan'],
+    ['書','Dikte','Ketik yang didengar'],
+    ['命','Survival','Tiga nyawa']
+  ];
+  const {listening, formal, reading, samples}=Kihongo.materi;
+  const dlg=document.createElement('dialog');
+  dlg.id='lab'; document.body.append(dlg);
+  const node=(p,tag,txt='',cls='')=>{
+    const n=document.createElement(tag);n.className=cls;n.textContent=txt;p.append(n);return n;
+  };
+  const row=p=>node(p,'div','','row'),panel=p=>node(p,'div','','panel');
+  const text=(p,s,c)=>node(p,'p',s,c),small=(p,s)=>node(p,'small',s);
+  const jp=(p,s)=>{const n=text(p,s,'jp');n.lang='ja';return n};
+  function button(p,s,f,c=''){
+    const b=node(p,'button',s,c);b.type='button';b.onclick=f;return b;
+  }
+  function select(p,label,options){
+    const s=node(p,'select');s.setAttribute('aria-label',label);
+    options.forEach(([id,name])=>node(s,'option',name).value=id);
+    return s;
+  }
+  function fold(p,title,contents){
+    const f=node(p,'details');node(f,'summary',title);text(f,contents);return f;
+  }
+  const norm=s=>s.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[。、！？!?「」・,.\s]/g,'');
+  let mode=-1,main,session,stats,notice,version=0,timer,rec,stream,blob,spoken,clean;
+  const sound=new Audio();
+  function silence(){
+    sound.onended=sound.onerror=null;sound.pause();
+    if(spoken){spoken.onerror=spoken.onend=null;window.speechSynthesis?.cancel();spoken=null;}
+  }
+  function stop(){
+    version++;clearInterval(timer);silence();
+    if(rec){rec.onstop=null;if(rec.state==='recording')rec.stop();rec=null;}
+    stream?.getTracks().forEach(t=>t.stop());stream=null;
+    if(blob)URL.revokeObjectURL(blob);blob=null;
+    if(clean){clean();clean=null;}
+  }
+  function frame(i){
+    stop();mode=i;dlg.replaceChildren();dlg.scrollTop=0;
+    const h=node(dlg,'header');
+    if(i>=0)button(h,'‹ Menu',menu);
+    node(h,'strong',i<0?'練習 · Latihan':lessons[i][1]);
+    button(h,'Tutup',()=>dlg.close());
+    main=node(dlg,'main');
+    notice=text(main,'','notice');notice.setAttribute('role','status');
+  }
+  dlg.onclose=stop;
+  window.addEventListener('pagehide',()=>{if(dlg.open)dlg.close();stop()});
+  async function play(lines,rate=1){
+    if(!clips[lines[0]] && !window.latihanAudio){
+      const current=version;
+      await Kihongo.audio('latihanAudio');
+      if(current!==version)return;
+    }
+    if(stream){notice.textContent='Hentikan rekaman lebih dulu.';return}
+    silence();notice.textContent='';
+    const id=version;
+    function next(i){
+      if(id!==version||i>=lines.length)return;
+      const s=lines[i],clip=clips[s]||window.latihanAudio?.[s]||window.kaiAudio?.[s];
+      const error=()=>{if(id===version)notice.textContent='Audio tidak tersedia. Aktifkan suara Jepang di perangkat atau buka teks.';};
+      if(clip){
+        sound.src='data:audio/mpeg;base64,'+clip;sound.playbackRate=rate;
+        sound.onended=()=>next(i+1);sound.play().catch(e=>{if(e.name!=='AbortError')error()});
+      }else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+        const u=spoken=new SpeechSynthesisUtterance(s);u.rate=rate;u.lang='ja-JP';
+        u.onend=()=>next(i+1);u.onerror=error;speechSynthesis.speak(u);
+      }else error();
+    }
+    next(0);
+  }
+  function listen(p,...lines){
+    const bar=row(p);button(bar,'▶ Dengarkan',()=>play(lines));button(bar,'0,75×',()=>play(lines,.75));
+  }
+  function record(p){
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+      small(p,'Rekaman perlu browser dengan akses mikrofon di HTTPS. Kamu tetap bisa menjawab lisan.');return;
+    }
+    const player=node(p,'audio');player.controls=true;player.hidden=true;
+    const b=button(p,'● Rekam jawaban',async()=>{
+      if(rec){if(rec.state==='recording'){b.disabled=true;rec.stop()}return}
+      const id=version;silence();player.pause();b.disabled=true;
+      try{
+        const src=await navigator.mediaDevices.getUserMedia({audio:true});
+        if(id!==version){src.getTracks().forEach(t=>t.stop());return}
+        stream=src;
+        const r=rec=new MediaRecorder(src),chunks=[];
+        r.ondataavailable=e=>chunks.push(e.data);
+        r.onstop=()=>{
+          src.getTracks().forEach(t=>t.stop());
+          if(id!==version||r!==rec)return;
+          stream=rec=null;b.disabled=false;b.textContent='● Rekam ulang';
+          if(blob)URL.revokeObjectURL(blob);
+          player.src=blob=URL.createObjectURL(new Blob(chunks,{type:r.mimeType}));player.hidden=false;
+        };
+        r.start();b.disabled=false;b.textContent='■ Hentikan';
+        setTimeout(()=>{if(rec===r&&r.state==='recording')r.stop()},60000);
+      }catch{
+        if(id===version){stream?.getTracks().forEach(t=>t.stop());stream=rec=null;b.disabled=false;notice.textContent='Mikrofon tidak tersedia. Periksa izin atau jawab tanpa rekaman.'}
+      }
+    });
+    small(p,'Rekaman maksimal 60 detik, hanya di halaman ini. Pindah soal akan membuang rekaman.');
+  }
+  function save(){simpanJson(localStorage,'kotoba_latihan_v1',stats)}
+  function menu(){
+    frame(-1);session=null;
+    stats=muatJson(localStorage,'kotoba_latihan_v1',{})||{};
+    node(main,'h2','Mau latihan apa?');
+    small(main,'Latihan mandiri · jadwal SRS tetap');
+    const g=node(main,'div','','grid');
+    const tambahan=[
+      ['例','Kalimat','Contoh & susun','kalimat'],
+      ['会','Kaiwa','Obrolan N5–N3','kaiwa'],
+      ['動','Konjugasi','Semua kata kerja','konjugasi'],
+      ['字','Master Kanji','Susun, tulis & cocokkan','kanji']
+    ];
+    tambahan.forEach(([icon,name,desc,id])=>{
+      const b=button(g,'',()=>{
+        if(id==='konjugasi'||id==='kanji') dlg.close();
+        document.dispatchEvent(new Event('latihan-'+id));
+      },'tile');
+      b.dataset.mode=id;
+      node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
+    });
+    lessons.forEach(([icon,name,desc],i)=>{
+      const b=button(g,'',()=>openMode(i),'tile');b.dataset.mode=i;
+      node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
+      const s=stats[i];if(s?.n)small(b,i===9?'Rekor '+s.best:s.n+' sesi selesai');
+    });
+  }
+  el('lab-open').onclick=()=>{dlg.showModal();menu()};
+  function begin(list,render,cap=10,shuffle=true){
+    if(!list.length){notice.textContent='Belum ada materi yang cocok. Pilih deck atau level lain.';return}
+    session={list:(shuffle?kocokArray(list):list).slice(0,cap),render,i:0,score:0,hp:3};question();
+  }
+  function question(){
+    const s=session;frame(mode);
+    if(s.i>=s.list.length||s.hp===0){
+      const log=stats[mode]??={n:0,best:0};
+      log.n++;log.best=Math.max(log.best,s.score);save();
+      node(main,'h2',s.hp===0?'Nyawamu habis':'Sesi selesai!');
+      const label=[1,2].includes(mode)?'Kamu tandai sudah lancar':'Benar';
+      text(main,label+' · '+s.score+' / '+s.i);
+      if(mode===9)text(main,'Rekor terbaik · '+log.best);
+      button(main,'Latihan lagi',()=>openMode(mode),'primary');button(main,'Ke menu',menu);return;
+    }
+    small(main,(s.i+1)+' / '+s.list.length+'   ·   '+(mode===9?'♥'.repeat(s.hp)+'   ·   ':'')+'Skor '+s.score);
+    const progress=node(main,'progress');progress.max=s.list.length;progress.value=s.i+1;
+    s.render(s.list[s.i]);
+  }
+  function advance(ok){
+    if(ok)session.score++;else if(mode===9)session.hp--;
+    session.i++;question();
+  }
+  function choices(prompt,options,why,after){
+    const correct=options[0],answers=[];
+    node(main,'h3',prompt);
+    const list=node(main,'div','','panel');
+    for(const value of kocokArray(options)){
+      const b=button(list,value,()=>{
+        answers.forEach(a=>{a.disabled=true;if(a.textContent===correct)a.className='ok'});
+        const ok=value===correct;if(!ok)b.className='err';
+        const result=panel(main);
+        node(result,'b',ok?'Benar!':'Jawaban · '+correct);
+        if(why)text(result,why);
+        if(after)after(result);
+        button(main,'Lanjut →',()=>advance(ok),'primary').scrollIntoView({block:'nearest'});
+      });
+      answers.push(b);
+    }
+  }
+  function byLevel(rows,fn){
+    const pick=select(main,'Level',[['','Semua level'],...['N5','N4','N3'].map(x=>[x,x])]);
+    button(main,'Mulai latihan',()=>begin(rows.filter(x=>!pick.value||x[0]===pick.value),fn,rows.length),'primary');
+  }
+  const vocab=()=>daftarDeck().filter(d=>kalimat.jalur(d)&&bankOf(d).length);
+  const bankOf=d=>muatBaca(kunci('bank',d.id),[]);
+  let clips={};
+  const ui = {
+    get clips(){return clips}, set clips(v){clips=v}, get rec(){return rec},
+    get main(){return main}, get mode(){return mode}, get stats(){return stats},
+    get timer(){return timer}, set timer(value){timer=value},
+    get notice(){return notice}, set clean(value){clean=value},
+    get spoken(){return spoken}, set spoken(value){spoken=value}
+  };
+  const setupOral = Kihongo.lisan({ panel, small, jp, listen, node, button, record, text, row, advance, kalimat, muatBaca, kunci, cari, select, samples, formal, kunciItem, kocokArray, acakDari, begin, daftarDeck, vocab, bankOf, ui });
+  const wordMenu = Kihongo.kosakata({ select, kalimat, node, muatBaca, kunci, semuaArah, arahBerlaku, kocokArray, kunciItem, acakDari, begin, small, jp, choices, text, button, vocab, bankOf, ui });
+  const chatMenu = Kihongo.chat({ text, button, frame, node, save, openMode, fold, norm, small, ui });
+  const diary = Kihongo.nikki({ muatJson, node, kunciTgl, jp, acakDari, button, small, row, silence, panel, simpanJson, localStorage, ui });
+  const dictate = Kihongo.dikte({ small, listen, node, text, button, norm, jp, advance, ui });
+  const polite = Kihongo.keigo({ small, jp, text, choices, kocokArray, formal, listen, ui });
+  const comprehension = Kihongo.pemahaman({ small, listen, panel, node, jp, choices, text, ui });
+  function openMode(i){
+    frame(i);
+    if([0,1,2,7,8].includes(i))Kihongo.audio("latihanAudio");
+    if(i===0||i===3)byLevel(i===0?listening:reading,comprehension);
+    if(i===1||i===2)setupOral();
+    if(i===4||i===9)wordMenu();
+    if(i===5)chatMenu();
+    if(i===6)diary();
+    if(i===7)byLevel(formal,polite);
+    if(i===8)byLevel(listening.flatMap(([l,a,b,ra,rb,tr])=>[[l,a,ra,tr],[l,b,rb,tr]]),dictate);
+  }
+};

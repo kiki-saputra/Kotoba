@@ -50,4 +50,13 @@ Buka **Latihan** di sebelah JLPT. Kalimat, Kaiwa, Konjugasi, dan Master Kanji ad
 - **Nikki** menyimpan jurnal per tanggal di browser. Isi jurnal ikut dalam backup JSON. Gunakan salinan pribadi untuk menjaga privasi.
 - **Survival** memberi tiga nyawa per sesi dengan maksimal 100 kartu.
 
-Audio umum dalam `latihan-audio.js` dan `kaiwa-mei.js` dibuat dengan Open JTalk dan HTS Voice Mei © 2009–2013 Nagoya Institute of Technology ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Audio untuk kalimat dinamis mengikuti dukungan suara Jepang perangkat. Mikrofon membutuhkan izin browser dan umumnya HTTPS atau localhost.
+Audio umum dalam `audio/latihan-audio.js` dan `audio/kaiwa-mei.js` dibuat dengan Open JTalk dan HTS Voice Mei © 2009–2013 Nagoya Institute of Technology ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Audio untuk kalimat dinamis mengikuti dukungan suara Jepang perangkat. Mikrofon membutuhkan izin browser dan umumnya HTTPS atau localhost.
+
+
+## Pengembangan
+
+Jalankan `python -m http.server 8000 --bind 127.0.0.1` dan buka http://127.0.0.1:8000/. Urutan modul di index.html dipakai juga oleh pembuat HTML portable. Modul inti ada di js/, aktivitas di latihan/, tampilan di css/. Modul berbagi fungsi lewat window.Kihongo. Service worker menyimpan halaman dan modul untuk akses offline. Buka latihan bersuara saat online terlebih dahulu untuk menyimpan audionya.
+
+Jalankan `python tools/portable.py` untuk menghasilkan dist/Kihongo.html dengan audio dan soal lokal jika tersedia di soal/*.txt (isi JSON). Untuk salinan pribadi tambahkan `--patterns paket.json`. Simpan paket pribadi dan hasilnya di luar Git. Progres belajar tetap di browser. Gunakan backup sebelum pindah alamat atau perangkat.
+
+Untuk uji setelah membuat HTML, pasang Playwright dengan `python -m pip install playwright`, jalankan `python -m playwright install chromium`, lalu `python tests/smoke.py`.
