@@ -1145,8 +1145,10 @@ body.ikon-warna .ik::before{content:attr(data-e)}
         </div>
       </details>
     </div>
-    <div class="rei-pintu" id="rei-home"></div>
     <div id="ringkas" class="ringkas"></div>
+    <div class="baris-duo" id="baris-jlpt">
+      <button type="button" class="kartu-wadah-bandel" id="rei-home"><span><b>📖 Kalimat</b><small>Contoh &amp; susun</small></span></button>
+    </div>
     <div id="wadah-bandel-beranda" class="kartu-wadah-bandel"></div>
     <button id="btn-ingat" class="tbl" style="text-align:left" hidden></button>
     <button id="btn-naik" class="tbl" style="text-align:left" hidden></button>
@@ -4570,7 +4572,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       btn(wadah,'例  Contoh kalimat',()=>buka(d,false),'btn-pelajari');
       btn(wadah,'文  Susun kalimat',()=>buka(d,true),'btn-pelajari');
     }
-    pasang(rumah,null);
+    rumah.onclick = () => buka(null,false);
     return {deck:d=>pasang(pintu,d),setelah:function(x,id){
       if(localStorage.getItem('kotoba_rei_kuis')!=='1'||!jalur(cari(id)))return false;
       const list=buat(x);
@@ -7622,12 +7624,9 @@ function vHasilAcak(){
 /* ---------- KARTU DI BERANDA ---------- */
 var kt=document.createElement('button');kt.type='button';kt.id='btn-jlpt-n4';kt.className='kartu-wadah-bandel';
 var d=document.createElement('div'),bb=document.createElement('b'),sm=document.createElement('small');
-bb.textContent='📝 JLPT';sm.textContent='Simulasi & latihan soal asli · N3 & N4';
+bb.textContent='📝 JLPT';sm.textContent='Latihan N3 & N4';
 d.appendChild(bb);d.appendChild(sm);kt.appendChild(d);kt.onclick=bukaJl;
-var wb=$('wadah-bandel-beranda');
-var duo=wb?(wb.parentNode.classList.contains('baris-duo')?wb.parentNode:wb):null;
-if(duo)duo.before(kt);
-else $('beranda').appendChild(kt);
+$('baris-jlpt').prepend(kt);
 /* Muat soal JLPT di latar belakang supaya menu langsung siap */
 setTimeout(function(){try{muatPaper()}catch(e){}},1500);
 })();
