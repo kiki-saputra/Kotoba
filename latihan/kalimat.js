@@ -181,7 +181,10 @@ Kihongo.kalimat = function ({ el, cari, muatJson, kunciItem, tampilToast, ucap, 
     dialog.replaceChildren();
     const box=node(dialog,'div',null,'rei-wrap');
     const head=node(box,'div',null,'rei-row');
-    node(head,'b','例文  ·  Kalimat','rei-grow');btn(head,'Tutup',()=>dialog.close());
+    const back=btn(head,'',()=>dialog.close(),'lat-nav');
+    back.setAttribute('aria-label','Tutup');
+    node(back,'span','','ik ik-bawah');
+    node(head,'b','例文  ·  Kalimat','rei-grow');
     const tabs=node(box,'div',null,'rei-row');
     const contoh=btn(tabs,'Contoh kalimat',()=>{latih=false;reset()});
     const susun=btn(tabs,'Susun kalimat',()=>{latih=true;reset()});
@@ -244,6 +247,8 @@ Kihongo.kalimat = function ({ el, cari, muatJson, kunciItem, tampilToast, ucap, 
       const {x,rows,known}=list[pos];
       const nav=node(area,'div',null,'rei-row');
       node(nav,'small',(pos+1)+' / '+list.length+(known?' · Pernah dipelajari':' · Baru'),'rei-grow');
+      const bar=node(area,'progress');bar.max=list.length;bar.value=pos+1;
+      bar.setAttribute('aria-label','Posisi kalimat');
       if(!latih){
         btn(nav,'‹ Sebelumnya',()=>{pos=(pos+list.length-1)%list.length;render()});
         btn(nav,'Berikutnya ›',maju);
@@ -292,6 +297,7 @@ Kihongo.kalimat = function ({ el, cari, muatJson, kunciItem, tampilToast, ucap, 
         }
         stat.n++;if(ok)stat.ok++;simpanJson(localStorage,key,stat);skor();
         card.replaceChildren();
+        card.classList.add(ok?'ok':'err');
         node(card,'b',ok?'Benar! Bagus sekali.':'3/3 · Kamu sudah berusaha. Yuk, pelajari susunannya.');
         bacaDi(card,s);card.querySelector('details').open=true;
         btn(card,'Lanjut →',maju,'rei-main');

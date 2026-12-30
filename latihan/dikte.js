@@ -7,6 +7,7 @@ Kihongo.dikte = function ({ small, listen, node, text, button, norm, jp, advance
     const check=button(ui.main,'Periksa',()=>{
       if(!norm(input.value)||input.disabled)return;
       const ok=[r[1],r[2]].some(a=>norm(a)===norm(input.value));
+      msg.className=ok?'ok':'err';
       if(!ok&&++tries<3){msg.textContent=tries+'/3 · Coba putar lebih lambat.';return}
       input.disabled=check.disabled=true;msg.textContent=ok?'Benar!':'Coba perhatikan bagian yang berbeda.';
       jp(ui.main,r[1]);text(ui.main,r[2]);text(ui.main,'Konteks dialog · '+r[3]);button(ui.main,'Lanjut →',()=>advance(ok),'primary');

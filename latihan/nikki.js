@@ -2,12 +2,14 @@ Kihongo.nikki = function ({ muatJson, node, kunciTgl, jp, acakDari, button, smal
   function diary(){
     const key='kotoba_nikki',entries=muatJson(localStorage,key,{})||{};
     const date=node(ui.main,'input');date.type='date';date.value=kunciTgl(new Date());date.setAttribute('aria-label','Tanggal jurnal');
+    const lengthBar=node(ui.main,'progress');
+    lengthBar.setAttribute('aria-label','Karakter jurnal');
     const tags=['今日、何をしましたか。','どんな一日でしたか。','明日は何をしたいですか。','今日は何を食べましたか。','最近、何を勉強していますか。'];
     const prompt=jp(ui.main,acakDari(tags));
     button(ui.main,'Ganti ide',()=>{prompt.textContent=acakDari(tags.filter(x=>x!==prompt.textContent))});
-    const box=node(ui.main,'textarea');box.lang='ja';box.placeholder='今日は…';box.maxLength=5000;
+    const box=node(ui.main,'textarea');box.lang='ja';box.placeholder='今日は…';box.maxLength=5000;lengthBar.max=box.maxLength;
     const status=small(ui.main,'');status.setAttribute('role','status');
-    const bar=row(ui.main);button(bar,'▶ Baca',()=>{
+    const bar=row(ui.main);button(bar,'Baca',()=>{
       if(!box.value.trim())return;
       const local=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^ja/i.test(v.lang));
       if(!local){ui.notice.textContent='Untuk privasi, pembacaan jurnal perlu suara Jepang lokal.';return}
@@ -26,14 +28,14 @@ Kihongo.nikki = function ({ muatJson, node, kunciTgl, jp, acakDari, button, smal
     function load(){
       if(!date.value){date.value=day;return}
       silence();day=date.value;box.value=entries[day]||'';dirty=false;
-      status.textContent=box.value.length+' / 5000';confirmRow.hidden=true;del.hidden=false;
+      lengthBar.value=box.value.length;status.textContent=box.value.length+' / 5000';confirmRow.hidden=true;del.hidden=false;
     }
     function persist(){
       clearInterval(ui.timer);
       if(box.value.trim())entries[day]=box.value;
       else delete entries[day];
       const ok=simpanJson(localStorage,key,entries);
-      status.textContent=(ok?'Tersimpan · ':'Belum tersimpan permanen · ')+box.value.length+' / 5000';dirty=false;
+      lengthBar.value=box.value.length;status.textContent=(ok?'Tersimpan · ':'Belum tersimpan permanen · ')+box.value.length+' / 5000';dirty=false;
       listEntries();
     }
     function listEntries(){
@@ -43,7 +45,7 @@ Kihongo.nikki = function ({ muatJson, node, kunciTgl, jp, acakDari, button, smal
       dates.forEach(d=>button(history,d+' · '+entries[d].slice(0,30),()=>{if(dirty)persist();date.value=d;load()}));
     }
     date.onchange=()=>{if(dirty)persist();load()};
-    box.oninput=()=>{dirty=true;clearInterval(ui.timer);status.textContent='Menulis · '+box.value.length+' / 5000';ui.timer=setTimeout(persist,450)};
+    box.oninput=()=>{dirty=true;clearInterval(ui.timer);lengthBar.value=box.value.length;status.textContent='Menulis · '+box.value.length+' / 5000';ui.timer=setTimeout(persist,450)};
     ui.clean=()=>{if(dirty)persist()};load();listEntries();
   }
   return diary;

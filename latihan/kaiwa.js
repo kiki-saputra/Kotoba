@@ -175,16 +175,26 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
   function frame(title,back){
     stop();ui.replaceChildren();
     const box=add(ui,'div','','kw-wrap'),top=add(box,'div','','kw-line');
-    if(back)button(top,'‹ Topik',home);
-    add(top,'b',title,'kw-grow');button(top,'Tutup',()=>ui.close());
+    function nav(label,icon,action){
+      const btn=button(top,'',action);
+      btn.setAttribute('aria-label',label);
+      add(btn,'span','','ik ik-'+icon).setAttribute('aria-hidden','true');
+    }
+    nav(back?'Kembali ke topik':'Kembali','bawah',back?home:()=>ui.close());
+    add(top,'b',title,'kw-grow');if(back)nav('Tutup','silang',()=>ui.close());
     notice=add(box,'small','','kw-status');notice.setAttribute('role','status');
     ui.scrollTop=0;return box;
+  }
+  function progress(box,value,total){
+    const bar=add(box,'progress');
+    bar.max=total;bar.value=value;bar.setAttribute('aria-label','Progres Kaiwa');
   }
   function home(){
     state=read();state.done??={};state.history??=[];state.mode??=0;
     const box=frame('日常会話 · Kaiwa');
     add(box,'h2','Mau ngobrol apa?');
     add(box,'small',Object.keys(state.done).length+' / 50 variasi selesai · 5 giliran per percakapan');
+    progress(box,Object.keys(state.done).length,50);
     const row=add(box,'div','','kw-line');
     modes.forEach((m,i)=>button(row,m,()=>{state.mode=i;save();home()},state.mode===i?'kw-on':''));
     add(box,'p',['Pilih, ketik, atau ucapkan balasan. Kedua pilihan bisa dipakai.','Dengarkan dulu, lalu balas. Teks bisa dibuka kapan saja.','Dengarkan ucapan lawan bicara, tirukan, lalu bandingkan dengan rekamanmu.'][state.mode]);
@@ -192,7 +202,7 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     const select=add(settings,'select');select.setAttribute('aria-label','Suara Jepang');
     function isi(){select.replaceChildren();add(select,'option','Audio bawaan · Mei').value='';voices().forEach(v=>add(select,'option',v.name).value=v.name);select.value=state.voice||'';}
     isi();settings.ontoggle=isi;select.onchange=()=>{state.voice=select.value;save()};
-    button(settings,'▶ Coba suara',()=>say('ねえ、今ちょっといい？'));
+    button(settings,'Coba suara',()=>say('ねえ、今ちょっといい？'));
     add(settings,'p','Audio bawaan dibuat dengan Open JTalk dan HTS Voice Mei © 2009–2013 Nagoya Institute of Technology (CC BY 3.0). Pilihan lain memakai suara perangkat. Pengenalan ucapan bisa mengirim audio ke layanan browser. Rekaman shadowing hanya diputar di halaman ini dan dibuang saat pindah giliran. Riwayat hanya menyimpan hasil latihan.');
     const credit=add(settings,'a','Lisensi suara Mei · CC BY 3.0');
     credit.href='https://creativecommons.org/licenses/by/3.0/';credit.target='_blank';credit.rel='noopener';
@@ -200,13 +210,19 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     for(const h of state.history){
       const t=data[h.t];if(t&&t.variants[h.v])add(hist,'p',new Date(h.time).toLocaleDateString('id-ID')+' · '+t.title+' · '+t.variants[h.v][0]+' · '+modes[h.m]+' · '+(h.m===2?'selesai':h.score+'/5'));
     }
+    const grid=add(box,'div','','kw-grid');
     data.forEach((t,i)=>{
-      const card=add(box,'details','','kw-card');
+      const card=add(grid,'details','','kw-card');
       const n=t.variants.filter((v,j)=>state.done[i+'-'+j]).length;
-      add(card,'summary',t.level+'  ·  '+t.title+'   '+n+'/5');
+      const label=add(card,'summary');
+      add(label,'b',t.title);
+      add(label,'small',t.level+' · '+n+'/5 selesai');
       add(card,'p',t.name+' · '+(i===8?'Senpai, balas sopan':i===9?'Kenalan baru':'Teman sebaya'));
       const line=add(card,'div','','kw-line');
-      t.variants.forEach(([w,k,a],j)=>button(line,(state.done[i+'-'+j]?'✓ ':'')+w+' · '+a,()=>start(i,j)));
+      t.variants.forEach(([w,k,a],j)=>{
+        const item=button(line,w+' · '+a,()=>start(i,j));
+        if(state.done[i+'-'+j])item.prepend(add(item,'span','','ik ik-centang'));
+      });
     });
   }
   function start(i,j){
@@ -221,7 +237,8 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
   const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s。、！？!?,.〜~ー…]/g,'');
   function speech(p,txt){
     const r=add(p,'div','','kw-line');
-    button(r,'▶ Putar',()=>say(txt));button(r,'0,72×',()=>say(txt,true));
+    const play=button(r,'Putar',()=>say(txt));
+    play.prepend(add(play,'span','','ik ik-main'));button(r,'0,72×',()=>say(txt,true));
   }
   function reveal(p,label,lines){
     const d=add(p,'details');add(d,'summary',label);lines.forEach(x=>add(d,'p',x));return d;
@@ -236,7 +253,7 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
   function record(p){
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){add(p,'small','Rekaman tidak didukung di sini. Tirukan suara langsung.');return;}
     const audio=add(p,'audio');audio.controls=true;audio.hidden=true;
-    const b=button(p,'● Rekam tiruan',async()=>{
+    const b=button(p,'Rekam tiruan',async()=>{
       if(recorder){b.disabled=true;if(recorder.state==='recording')recorder.stop();return;}
       const id=screen;b.disabled=true;
       silence();
@@ -249,12 +266,12 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
         r.onstop=()=>{
           src.getTracks().forEach(t=>t.stop());
           if(id!==screen||recorder!==r)return;
-          stream=recorder=null;b.disabled=false;b.textContent='● Rekam lagi';
+          stream=recorder=null;b.disabled=false;b.textContent='Rekam lagi';
           if(url)URL.revokeObjectURL(url);
           url=URL.createObjectURL(new Blob(chunks,{type:r.mimeType}));
           audio.src=url;audio.hidden=false;
         };
-        r.start();b.disabled=false;b.textContent='■ Berhenti merekam';
+        r.start();b.disabled=false;b.textContent='Berhenti merekam';
         setTimeout(()=>{if(recorder===r&&r.state==='recording')r.stop()},12000);
       }catch{if(id===screen){stream?.getTracks().forEach(t=>t.stop());stream=recorder=null;notice.textContent='Mikrofon tidak tersedia. Cek izin dan koneksi HTTPS.';b.disabled=false;}}
     });
@@ -262,7 +279,7 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
   }
   function mic(p,input){
     if(!ASR){add(p,'small','Pengenalan ucapan tidak tersedia di browser ini. Kamu bisa mengetik.');return;}
-    const b=button(p,'🎙 Ucapkan',()=>{
+    const b=button(p,'Ucapkan',()=>{
       if(recognition){recognition.stop();return;}
       silence();
       notice.textContent='';
@@ -270,8 +287,8 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
         const r=new ASR();recognition=r;r.lang='ja-JP';
         r.onresult=e=>{input.value=e.results[0][0].transcript;input.focus()};
         r.onerror=()=>{notice.textContent='Ucapan belum tertangkap. Cek izin mikrofon atau ketik jawaban.'};
-        r.onend=()=>{recognition=null;b.textContent='🎙 Ucapkan'};
-        r.start();b.textContent='■ Berhenti';
+        r.onend=()=>{recognition=null;b.textContent='Ucapkan'};
+        r.start();b.textContent='Berhenti';
       }catch{recognition=null;notice.textContent='Tidak dapat membuka mikrofon.';}
     });
     add(p,'small','Audio bisa diproses layanan browser. Cek transkrip sebelum mengirim.');
@@ -280,6 +297,7 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     const t=data[topic],shadow=state.mode===2,blind=state.mode===1;
     const box=frame(t.title,true);
     add(box,'small',t.level+' · '+t.variants[variant][0]+' · '+modes[state.mode]+' · '+Math.min(step+1,5)+'/5');
+    progress(box,Math.min(step+1,5),5);
     if(prev&&!shadow)add(box,'div',prev[0],'kw-me').lang='ja';
     const reaction=prev&&!shadow?prev.slice(3,6):['','',''];
     if(step===5){
@@ -289,28 +307,32 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
       state.history=state.history.slice(0,20);save();
       add(box,'h2',shadow?'Selesai menirukan 5 giliran!':score+'/5 balasan mandiri (pilih atau kirim)');
       add(box,'p',t.note);
-      button(box,'Ulangi',()=>start(topic,variant));button(box,'Variasi berikutnya →',()=>start(topic,(variant+1)%5),'kw-on');return;
+      button(box,'Ulangi',()=>start(topic,variant));button(box,'Variasi berikutnya',()=>start(topic,(variant+1)%5),'kw-on');return;
     }
     tries=0;
     const line=scene[step],q=line.q.map((s,i)=>reaction[i]+s);
     sentence(box,q,blind);
-    reveal(box,'Bedah ungkapan', [t.note]);
+    reveal(box.querySelector('.kw-chat'),'Bedah ungkapan', [t.note]);
     if(shadow){
       record(box);
-      button(box,'Sudah ditirukan →',()=>{step++;turn(null)},'kw-on');
+      button(box,'Sudah ditirukan',()=>{step++;turn(null)},'kw-on');
     }else{
       const choices=add(box,'details');add(choices,'summary','Pilih balasan');
       choices.open=state.mode===0;
       const send=(a,help=false)=>{if(!help)score++;step++;turn(a)};
       line.a.forEach(a=>{
-        const b=button(choices,a[0],()=>send(a),'kw-reply');b.lang='ja';
-        reveal(choices,'Bacaan & arti',[a[1],a[2]]);
+        const option=add(choices,'div','','kw-option');
+        const b=button(option,a[0],()=>send(a),'kw-reply');b.lang='ja';
+        reveal(option,'Bacaan & arti',[a[1],a[2]]);
       });
       const form=add(box,'form');
       const input=add(form,'input');input.placeholder='Ketik balasan Jepang';input.lang='ja';input.maxLength=140;input.setAttribute('aria-label','Balasan');
       const actions=add(form,'div','','kw-line');
       const submit=add(actions,'button','Kirim','kw-on');submit.type='submit';
+      const help=add(form,'details');add(help,'summary','Panduan balasan dan privasi');
+      form.prepend(help);
       mic(actions,input);
+      help.append(actions.querySelector('small'));
       const feedback=add(form,'p');feedback.setAttribute('role','status');
       form.onsubmit=e=>{
         e.preventDefault();if(tries>=3)return;const v=norm(input.value);if(!v)return;
@@ -321,11 +343,11 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
           form.hidden=true;choices.open=true;
           add(box,'p','Kamu sudah mencoba tiga kali. Ungkapanmu mungkin juga benar. Dengarkan contoh ini, lalu lanjutkan.');
           add(box,'b',line.a[0][0]);speech(box,line.a[0][0]);
-          button(box,'Pakai contoh →',()=>send(line.a[0],true),'kw-on');
+          button(box,'Pakai contoh',()=>send(line.a[0],true),'kw-on');
           choices.querySelectorAll('.kw-reply').forEach(b=>b.disabled=true);
         }else feedback.textContent=tries+'/3 · Belum cocok dengan contoh. Coba ungkapan lain atau buka pilihan balasan.';
       };
-      add(box,'small','Latihan berskenario. Pencocokan teks terbatas pada variasi yang disiapkan.');
+      add(help,'small','Latihan berskenario. Pencocokan teks terbatas pada variasi yang disiapkan.');
     }
     say(q[0]);
   }

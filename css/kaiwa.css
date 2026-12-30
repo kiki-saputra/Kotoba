@@ -1,24 +1,74 @@
-#kai{background:var(--bg);color:var(--teks);border:1px solid var(--garis);width:min(96vw,530px);height:92dvh;max-height:95dvh;margin:auto;border-radius:22px;padding:0;overscroll-behavior:contain}
-#kai::backdrop{background:#000a}
-.kw-wrap{display:flex;flex-direction:column;padding:16px;gap:12px;line-height:1.5;overflow-wrap:anywhere}
-.kw-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.kw-grow{flex:1}
-#kai h2,#kai p{margin:0}
-#kai h2{font-size:23px}
-#kai small{display:block;color:var(--redup);font-size:13px}
-#kai .kw-status:empty{display:none}
-#kai .kw-status{color:var(--a2)}
-#kai button,#kai select,#kai input{font:inherit;font-size:14px;color:var(--teks);background:var(--kartu);padding:10px 12px;border-radius:13px;border:1px solid var(--garis);cursor:pointer;max-width:100%;min-height:44px}
-#kai button:disabled{opacity:.5}
-#kai .kw-on{background:var(--a);color:#101013;font-weight:750}
-#kai input,#kai select,#kai audio{width:100%;box-sizing:border-box;margin:8px 0;font-size:16px}
-#kai .kw-card,#kai .kw-chat{background:var(--kartu);border:1px solid var(--garis);border-radius:17px;padding:12px}
-#kai .kw-card button,#kai .kw-chat button{background:var(--bg)}
-#kai .kw-chat{border-bottom-left-radius:3px;margin-right:5%}
-#kai .kw-me{align-self:flex-end;background:var(--a);color:#101013;border-radius:17px 17px 3px 17px;padding:10px 15px;font-size:18px}
-#kai .kw-jp{font-size:23px;line-height:1.55;margin:8px 0}
-#kai summary{cursor:pointer;color:var(--a2);padding:6px 0}
-#kai .kw-card summary{font-weight:650;color:var(--teks)}
-#kai details p,#kai form p{margin:6px 0}
-#kai .kw-reply{font-size:18px;text-align:left;width:100%;border-color:var(--a);margin-top:6px}
-#kai .kw-reply+details{font-size:13px}
+:is(#kai,#lab,#rei) {
+  margin:auto; padding:0; border:0; width:100%; height:100dvh;
+  max-width:none; max-height:none; background:var(--bg); color:var(--teks);
+  overscroll-behavior:contain; font:inherit;
+}
+:is(#kai,#lab,#rei)::backdrop {background:var(--bg)}
+:is(#kai,#rei) :is(.kw-wrap,.rei-wrap) {
+  width:min(100%,560px); min-height:100%; margin:auto; box-sizing:border-box;
+  display:flex; flex-direction:column; gap:12px; line-height:1.5;
+  padding:max(12px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));
+  overflow-wrap:anywhere;
+}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :is(.kw-line,.row,.rei-row) {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :is(.kw-grow,b.rei-grow,header strong) {flex:1; font-size:20px; color:var(--a2)}
+#kai :is(h2,p) {margin:0}
+#kai h2 {font-size:22px}
+#kai :is(p,small,summary) {font-size:13px; color:var(--redup)}
+#kai small {display:block}
+#kai :is(a,[role=status]) {color:var(--a2)}
+#kai [role=status]:empty {display:none}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :where(button,input:where(:not([type=checkbox],[type=range])),select,textarea,.panel,.tile,main>h3,main>.jp,.chat p,#kj-rekap details,.kt-soal,.kt-kartu,.kotak-soal,.rei-answer,.rei-wrap section,.kw-card,.kw-chat,.kw-option,.kw-me,form p:not(:empty)) {
+  border:0; border-radius:22px; padding:14px 16px;
+  background:color-mix(in srgb,var(--teks) 5%,var(--bg));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teks) 7%,transparent),
+             inset 1px 1px color-mix(in srgb,var(--teks) 13%,transparent);
+}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :is(button,input:where(:not([type=checkbox],[type=range])),select,textarea) {
+  font:inherit; font-size:14px; color:inherit; min-height:44px;
+  max-width:100%; padding:9px 13px; cursor:pointer;
+}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) button {display:inline-flex; align-items:center; justify-content:center; gap:6px}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) button:active {transform:scale(.97)}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) button:disabled {opacity:.55}
+#kai .kw-wrap>.kw-line:first-child button {width:44px; padding:0}
+#kai .kw-wrap>.kw-line:first-child button:first-child .ik {transform:rotate(90deg)}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :is(.kw-on,.kw-me,.kw-chat button:first-child,.primary,.selected,.mine,.rei-main,.utama,.on,.kj-simpan-btn) {
+  color:var(--a2); background:color-mix(in srgb,var(--a2) 16%,var(--bg)); box-shadow:none;
+}
+#kai .kw-on {font-weight:700}
+#kai .kw-wrap>button.kw-on {margin-top:auto}
+#kai :is(input,select,audio) {width:100%; font-size:16px; margin:6px 0; box-sizing:border-box}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) progress {appearance:none; width:100%; height:5px; border:0; border-radius:10px; overflow:hidden; background:var(--garis); accent-color:var(--a2)}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) progress::-webkit-progress-bar {background:var(--garis)}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) progress::-webkit-progress-value {background:var(--a2); border-radius:10px}
+#kai summary {cursor:pointer; list-style:none; padding:5px 0}
+#kai summary::-webkit-details-marker {display:none}
+#kai summary::after {content:''; display:inline-block; width:6px; height:6px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-3px) rotate(45deg); margin-left:9px}
+#kai details[open]>summary::after {transform:rotate(225deg)}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :is(.kw-grid,.grid) {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:stretch}
+#kai .kw-card {padding:0}
+#kai .kw-card summary {color:var(--teks); font-size:16px; padding:18px 16px}
+#kai .kw-card summary::after {display:none}
+#kai .kw-card[open] {grid-column:1/-1}
+#kai .kw-card>:not(summary) {margin:0 16px 14px}
+#kai .kw-wrap>progress+.kw-line button {flex:1; padding-inline:4px; font-size:13px}
+#kai .kw-chat {padding:18px 16px; text-align:center}
+#kai .kw-chat .kw-line {justify-content:center; margin-bottom:10px}
+#kai .kw-chat>small {color:var(--a2); font-weight:700}
+:is(#kai,#lab,#rei,#konj,#kt,#tl,#cp,#gb :where(.mk-menu)) :is(.kw-jp,.jp,.rei-jp) {font-size:clamp(23px,6.5vw,30px); line-height:1.65; margin:10px 0 16px}
+#kai .kw-me {align-self:flex-end; font-size:18px; padding:8px 15px}
+#kai .kw-chat+details>summary {font-size:16px; font-weight:650; color:var(--teks)}
+#kai .kw-option {margin-top:8px; padding:0 16px 6px}
+#kai .kw-reply {font-size:20px; line-height:1.6; justify-content:start; text-align:left; padding:9px 0 0; width:100%; background:none; box-shadow:none}
+#kai form {margin-top:auto}
+#kai form .kw-line {margin-top:6px}
+#kai form button {flex:1; min-height:48px; border-radius:999px}
+#kai form .kw-on {order:1}
+#kai form p:not(:empty) {margin-top:8px}
+#kai form details {margin:0 0 4px}
+#kai form small {margin-bottom:6px}
+#kai .kw-chat details {display:inline-block; margin-inline:6px}
+#kai .kw-chat details[open] {display:block}
+#kai .kw-wrap:has(form) {gap:8px}
+#kai .kw-card summary {height:auto}

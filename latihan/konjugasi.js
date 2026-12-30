@@ -116,7 +116,7 @@ function render(){var v=soal.v,g=grupDari(v),b=soal.b;t0Kj=Date.now();
  $('kj-soal').textContent=v.k;$('kj-sub').textContent=(v.r!==v.k?v.r+' · ':'')+v.arti;
  $('kj-grup').textContent='Kelompok '+g;
  $('kj-jawab').value='';$('kj-hasil').textContent='';$('kj-cek').textContent='Cek Jawaban →';
- $('kj-info').textContent=jawaban.length+' / '+daftar.length}
+ $('kj-info').textContent=jawaban.length+' / '+daftar.length;$('kj-progress').max=daftar.length;$('kj-progress').value=jawaban.length}
 $('kj-cek').onclick=function(){
  if(dijawab){tampil();$('kj-jawab').focus();return}
  var j=bersih($('kj-jawab').value),ok=kunciJ.indexOf(j)>=0;if(!j)return;dijawab=true;catatKj((Date.now()-t0Kj)/1000);antre.shift();
@@ -124,9 +124,9 @@ $('kj-cek').onclick=function(){
  var st=muat('kotoba_konj_stat',{}),o=st[soal.v.k]||{b:0,s:0};
  if(ok){o.b++;o.s=Math.max(0,o.s-1)}else o.s++;st[soal.v.k]=o;simpan('kotoba_konj_stat',st);
  $('kj-hasil').textContent=(ok?'✅ Benar: ':'❌ Jawaban: ')+kunciJ.filter(function(a,i){return kunciJ.indexOf(a)===i}).join(' / ');
- $('kj-hasil').style.color=ok?'#4ade80':'#f87171';
+ $('kj-hasil').className=ok?'ok':'err';
  $('kj-cek').textContent='Lanjut →';
- $('kj-info').textContent=jawaban.length+' / '+daftar.length};
+ $('kj-info').textContent=jawaban.length+' / '+daftar.length;$('kj-progress').max=daftar.length;$('kj-progress').value=jawaban.length};
 $('kj-jawab').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('kj-cek').click()}});
 $('kj-grup').onclick=function(){if(dijawab)return;var m=muat('kotoba_konj_grup',{});m[soal.v.k]=String(grupDari(soal.v)%3+1);simpan('kotoba_konj_grup',m);render()};
 function buka(id){daftar=kumpul(id);if(!daftar.length){(window.kihToast||alert)('Belum ada kata kerja berakhiran ます di sini.',2500);return}

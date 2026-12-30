@@ -1,4 +1,22 @@
 Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck }) {
+  // Ambil mask Material Symbols yang sudah dimuat. Preferensi ikon berwarna
+  // tetap berlaku di luar latihan, termasuk saat #gb menampilkan pemilih deck.
+  const scope='body.ikon-warna :is(#lab,#kai,#rei,#konj,#kt,#tl,#cp,#gb .mk-menu)';
+  const masks=[];
+  for(const sheet of document.styleSheets){
+    let rules;
+    try{rules=sheet.cssRules}catch{continue}
+    for(const rule of rules){
+      if(!/^\.ik-[a-z-]+$/.test(rule.selectorText))continue;
+      const mask=rule.style.maskImage||rule.style.webkitMaskImage;
+      if(mask)masks.push(scope+' '+rule.selectorText+'{mask:'+mask+' center/contain no-repeat!important;-webkit-mask:'+mask+' center/contain no-repeat!important}');
+    }
+  }
+  if(masks.length){
+    const style=document.createElement('style');
+    style.textContent=masks.join('\n');
+    document.head.append(style);
+  }
   const lessons=[
     ['聴','Choukai','Pahami dialog'],
     ['瞬','Shunkan Sakubun','Terjemahkan spontan'],
@@ -48,9 +66,14 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
   function frame(i){
     stop();mode=i;dlg.replaceChildren();dlg.scrollTop=0;
     const h=node(dlg,'header');
-    if(i>=0)button(h,'‹ Menu',menu);
+    function nav(label,fn,icon){
+      const b=button(h,label,fn,'lat-nav');
+      b.setAttribute('aria-label',label);
+      node(b,'span','','ik ik-'+icon).setAttribute('aria-hidden','true');
+    }
+    if(i>=0)nav('‹ Menu',menu,'bawah');
     node(h,'strong',i<0?'練習 · Latihan':lessons[i][1]);
-    button(h,'Tutup',()=>dlg.close());
+    nav('Tutup',()=>dlg.close(),i<0?'bawah':'silang');
     main=node(dlg,'main');
     notice=text(main,'','notice');notice.setAttribute('role','status');
   }
@@ -80,14 +103,14 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
     next(0);
   }
   function listen(p,...lines){
-    const bar=row(p);button(bar,'▶ Dengarkan',()=>play(lines));button(bar,'0,75×',()=>play(lines,.75));
+    const bar=row(p);const listenButton=button(bar,'Dengarkan',()=>play(lines));listenButton.prepend(node(listenButton,'span','','ik ik-main'));button(bar,'0,75×',()=>play(lines,.75));
   }
   function record(p){
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
       small(p,'Rekaman perlu browser dengan akses mikrofon di HTTPS. Kamu tetap bisa menjawab lisan.');return;
     }
     const player=node(p,'audio');player.controls=true;player.hidden=true;
-    const b=button(p,'● Rekam jawaban',async()=>{
+    const b=button(p,'Rekam jawaban',async()=>{
       if(rec){if(rec.state==='recording'){b.disabled=true;rec.stop()}return}
       const id=version;silence();player.pause();b.disabled=true;
       try{
@@ -99,11 +122,11 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
         r.onstop=()=>{
           src.getTracks().forEach(t=>t.stop());
           if(id!==version||r!==rec)return;
-          stream=rec=null;b.disabled=false;b.textContent='● Rekam ulang';
+          stream=rec=null;b.disabled=false;b.textContent='Rekam ulang';
           if(blob)URL.revokeObjectURL(blob);
           player.src=blob=URL.createObjectURL(new Blob(chunks,{type:r.mimeType}));player.hidden=false;
         };
-        r.start();b.disabled=false;b.textContent='■ Hentikan';
+        r.start();b.disabled=false;b.textContent='Hentikan';
         setTimeout(()=>{if(rec===r&&r.state==='recording')r.stop()},60000);
       }catch{
         if(id===version){stream?.getTracks().forEach(t=>t.stop());stream=rec=null;b.disabled=false;notice.textContent='Mikrofon tidak tersedia. Periksa izin atau jawab tanpa rekaman.'}
@@ -118,6 +141,9 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
     node(main,'h2','Mau latihan apa?');
     small(main,'Latihan mandiri · jadwal SRS tetap');
     const g=node(main,'div','','grid');
+    const symbols={kalimat:'buku',kaiwa:'suara',konjugasi:'acak',kanji:'kanji',
+      0:'suara',1:'petir',2:'topi',3:'buku-tumpuk',4:'target',5:'senyum',
+      6:'kalender',7:'jempol',8:'pensil',9:'api'};
     const tambahan=[
       ['例','Kalimat','Contoh & susun','kalimat'],
       ['会','Kaiwa','Obrolan N5–N3','kaiwa'],
@@ -130,11 +156,11 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
         document.dispatchEvent(new Event('latihan-'+id));
       },'tile');
       b.dataset.mode=id;
-      node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
+      node(b,'span','','ik ik-'+symbols[id]).setAttribute('aria-hidden','true');node(b,'b',name);small(b,desc);
     });
     lessons.forEach(([icon,name,desc],i)=>{
       const b=button(g,'',()=>openMode(i),'tile');b.dataset.mode=i;
-      node(b,'span',icon,'glyph');node(b,'b',name);small(b,desc);
+      node(b,'span','','ik ik-'+symbols[i]).setAttribute('aria-hidden','true');node(b,'b',name);small(b,desc);
       const s=stats[i];if(s?.n)small(b,i===9?'Rekor '+s.best:s.n+' sesi selesai');
     });
   }
@@ -154,7 +180,7 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
       if(mode===9)text(main,'Rekor terbaik · '+log.best);
       button(main,'Latihan lagi',()=>openMode(mode),'primary');button(main,'Ke menu',menu);return;
     }
-    small(main,(s.i+1)+' / '+s.list.length+'   ·   '+(mode===9?'♥'.repeat(s.hp)+'   ·   ':'')+'Skor '+s.score);
+    small(main,(s.i+1)+' / '+s.list.length+'   ·   '+(mode===9?s.hp+' nyawa'+'   ·   ':'')+'Skor '+s.score);
     const progress=node(main,'progress');progress.max=s.list.length;progress.value=s.i+1;
     s.render(s.list[s.i]);
   }
@@ -165,7 +191,7 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
   function choices(prompt,options,why,after){
     const correct=options[0],answers=[];
     node(main,'h3',prompt);
-    const list=node(main,'div','','panel');
+    const list=node(main,'div','','panel lat-options');
     for(const value of kocokArray(options)){
       const b=button(list,value,()=>{
         answers.forEach(a=>{a.disabled=true;if(a.textContent===correct)a.className='ok'});

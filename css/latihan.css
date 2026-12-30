@@ -1,36 +1,68 @@
-#lab{--ink:var(--teks);--muted:var(--redup);--pop:var(--a2);color:var(--ink);background:var(--bg);border:1px solid var(--garis);border-radius:24px;width:min(96vw,600px);max-width:96vw;margin:auto;max-height:95dvh;height:93dvh;padding:0;overscroll-behavior:contain;line-height:1.55}
-#lab::backdrop{background:#05080dc9}
-#lab *{box-sizing:border-box;overflow-wrap:anywhere}
-#lab [hidden]{display:none!important}
-#lab header{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3;background:var(--bg);padding:12px 14px;border-bottom:1px solid var(--garis)}
-#lab header strong{flex:1}
-#lab main{display:grid;gap:13px;padding:16px;grid-template-columns:minmax(0,1fr)}
-#lab h2,#lab h3,#lab p{margin:0}
-#lab h2{font-size:22px;line-height:1.45}
-#lab small,#lab .dim{color:var(--muted);font-size:13px}
-#lab button,#lab select,#lab input,#lab textarea{font:inherit;color:var(--ink);background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:11px 13px;min-width:0;max-width:100%;min-height:44px}
-#lab button,#lab summary{cursor:pointer}
-#lab button:active{transform:scale(.98)}
-#lab button:disabled{opacity:.55}
-#lab button.primary{background:var(--a);color:#10141c;font-weight:750}
-#lab button.ok{border:2px solid #43c797;opacity:1}
-#lab button.err{border:2px solid #e78d77;opacity:1}
-#lab button.selected{border-color:var(--a);color:var(--pop)}
-#lab .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#lab .tile{display:grid;text-align:left;gap:5px;align-content:start}
-#lab .glyph{color:var(--pop);font:650 21px serif}
-#lab .row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#lab .row>*{flex:auto}
-#lab .panel{background:var(--kartu);border:1px solid var(--garis);border-radius:17px;padding:15px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
-#lab .panel button{background:var(--bg)}
-#lab .jp{font-size:21px;line-height:1.85;white-space:pre-wrap;word-break:normal;line-break:strict}
-#lab .time{font-size:34px;color:var(--pop);font-variant-numeric:tabular-nums}
-#lab textarea,#lab audio,#lab input,#lab select{width:100%}
-#lab textarea{min-height:140px;resize:vertical}
-#lab summary{color:var(--pop);padding:6px 0}
-#lab .chat{display:grid;gap:9px;padding:12px;background:color-mix(in srgb,var(--a) 9%,var(--bg));border-radius:18px;max-height:42dvh;overflow:auto}
-#lab .chat p{width:fit-content;max-width:86%;border-radius:15px 15px 15px 3px;padding:9px 13px;background:var(--kartu);white-space:pre-wrap}
-#lab .chat p.mine{justify-self:end;border-radius:15px 15px 3px 15px;background:#a1e6bb;color:#102418}
-#lab progress{width:100%;accent-color:var(--a);height:9px}
-#lab .notice{color:var(--pop);font-size:14px}
+/* Layout khusus latihan. Permukaan, progres, dan tipografi mengikuti komponen Kaiwa. */
+:is(#lab,#rei,#cp,#kt,#tl,#konj,#gb .mk-menu) [hidden]{display:none!important}
+:is(#lab,#rei,#cp,#kt,#tl,#konj,#gb .mk-menu) .lat-nav{
+  display:inline-flex; width:44px; height:44px; padding:0; gap:0; flex:none; font-size:0
+}
+:is(#lab,#rei,#cp,#kt,#tl,#konj,#gb .mk-menu) .lat-nav .ik{font-size:16px}
+:is(#lab,#rei,#cp,#kt,#tl,#konj,#gb .mk-menu) .lat-nav .ik-bawah{transform:rotate(90deg)}
+:is(#lab,#rei,#konj,#kt,#tl,#cp) :is(button,input,textarea,select,summary):focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+#lab{line-height:1.5;overflow-wrap:anywhere}
+#lab header,#lab main{width:min(100%,560px);margin:auto;padding:12px 16px;display:flex;gap:12px}
+#lab header{align-items:center;position:sticky;top:0;z-index:3;background:var(--bg);padding-top:max(12px,env(safe-area-inset-top))}
+#lab main{flex-direction:column;min-height:calc(100dvh - 68px - env(safe-area-inset-top));padding-block:4px max(16px,env(safe-area-inset-bottom))}
+#lab :is(h2,h3,p){margin:0}
+#lab h2{font-size:22px}
+#lab :is(small,.dim),#rei .rei-kana{color:var(--redup);font-size:13px}
+#lab .tile{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:16px;text-align:left;align-content:start;min-width:0}
+#lab .tile b{font-size:16px}
+#lab .tile .ik,#gb .mk-menu .ik{color:var(--a2);font-size:18px}
+#lab .row>*{flex:auto;min-width:0}
+#lab .panel{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#lab .lat-options{background:none;box-shadow:none;padding:0}
+#lab .lat-options button{min-height:56px;font-size:18px;text-align:left;justify-content:start;padding:12px 16px}
+#lab .panel button:has(progress){display:grid;grid-template-columns:minmax(0,1fr);text-align:left}
+#lab .lat-options button:has(progress){flex-direction:column;align-items:stretch}
+#lab .jp{white-space:pre-wrap;line-break:strict}
+#lab .time{font-size:34px;color:var(--a2);font-variant-numeric:tabular-nums;text-align:center}
+#lab :is(textarea,audio,input,select){width:100%;min-width:0;font-size:16px}
+#lab textarea{min-height:200px;resize:vertical}
+#lab summary{color:var(--a2);padding:8px 0;cursor:pointer}
+#lab .chat{display:grid;gap:10px;max-height:42dvh;overflow:auto}
+#lab .chat p{width:fit-content;max-width:90%;white-space:pre-wrap;font-size:19px;line-height:1.65}
+#lab .chat p.mine{justify-self:end}
+#lab .notice{color:var(--a2);font-size:13px}
 #lab .notice:empty{display:none}
+#lab main>button.primary,#lab .chat+.panel,#lab main>textarea~.row:has(.primary){margin-top:auto}
+#lab main>button.primary~button.primary{margin-top:0}
+:is(#lab,#rei,#konj,#kt,#tl,#cp) :is(.primary,.utama,.rei-main,.kj-simpan-btn){font-weight:700;border-radius:999px;min-height:48px}
+:is(#lab,#rei,#konj,#kt,#tl,#cp) :is(.ok,.benar,.pilih){color:var(--a2);box-shadow:inset 0 0 0 1px var(--a2);opacity:1}
+:is(#lab,#rei,#konj,#kt,#tl,#cp) :is(.err,.salah){outline:1px dashed var(--redup);outline-offset:-3px;opacity:1}
+#rei .rei-wrap>.rei-row:nth-child(2) button{flex:1}
+#rei .rei-wrap section{margin:12px 0}
+#rei .rei-answer{min-height:72px;background:var(--bg)}
+#rei .rei-wrap section>.rei-main{width:100%;margin-top:10px}
+#rei .rei-wrap :is(select,input[type=search]){font-size:16px}
+body.ikon-warna :is(#lab,#kai,#rei,#konj,#kt,#tl,#cp,#gb .mk-menu) .ik{
+ display:inline-block;width:1.3em;height:1.3em;vertical-align:-.3em;background:currentColor!important
+}
+body.ikon-warna :is(#lab,#kai,#rei,#konj,#kt,#tl,#cp,#gb .mk-menu) .ik::before{content:none}
+#lab header:has(button:only-of-type) button{order:-1}
+#rei small.rei-grow{font-size:13px;color:var(--redup);flex-basis:100%}
+#rei .rei-row:has(small.rei-grow) button{flex:1}
+#lab main>h3{font-size:21px;line-height:1.65}
+#lab .lat-options button{overflow-wrap:anywhere}
+#lab .tile .ik{height:1.3em}
+#lab main>*{flex-shrink:0}
+#lab .lat-options button.ok,#lab .lat-options button.err{opacity:1}
+#lab .lat-options button.err{text-decoration:line-through}
+#konj #kj-jawab{margin-bottom:4px}
+#konj #kj-cek{margin-top:0}
+#konj #kj-hasil:empty{display:none}
+#konj #kj-main .kotak-soal{margin:auto 0}
+#lab main>h3,#lab main>.jp{text-align:center;padding:18px 16px}
+#lab main>p:is(.ok,.err){padding:12px 16px;border-radius:22px}
+#lab main>button.primary:disabled{margin-top:0}
+#lab main>button.primary:disabled~button.primary{margin-top:auto}
+#rei small.rei-grow{flex:1 0 100%}
+#rei .rei-wrap section .rei-row:has(.rei-main){margin-top:12px}
+#rei .rei-wrap section .rei-row .rei-main{flex:1}

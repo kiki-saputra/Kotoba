@@ -40,7 +40,7 @@ function gambar(){
  ub.forEach(function(h,n){var b=el('button','kt-ubin'+(pilih.indexOf(n)>=0?' pakai':''),h);b.type='button';
   b.onclick=function(){if(kunci||pilih.length>=soal.n||pilih.indexOf(n)>=0)return;pilih.push(n);gambar()};g.appendChild(b)});
  $('kt-ok').disabled=kunci||pilih.length!==soal.n;$('kt-hapus').disabled=kunci||!pilih.length;
- $('kt-info').textContent=(i+1)+' / '+antre.length}
+ $('kt-info').textContent=(i+1)+' / '+antre.length;$('kt-progress').max=antre.length;$('kt-progress').value=i+1}
 var t0Kt=Date.now();
 function catatKt(d){try{window.catatModul&&window.catatModul('🈁 Susun Kanji',d,60)}catch(e){}}
 function tampil(){t0Kt=Date.now();soal=antre[i];ub=ubin(soal);pilih=[];kunci=false;
@@ -173,7 +173,7 @@ cv.addEventListener('pointerup',tAkhir);cv.addEventListener('pointercancel',tAkh
 $('tl-undo').onclick=function(){if(tDibuka)return;tGores.pop();tGaris()};
 $('tl-hapus').onclick=function(){if(tDibuka)return;tGores=[];tGaris()};
 var t0Tl=Date.now();
-function catatTl(d){try{window.catatModul&&window.catatModul('✍️ Tulis Kanji',d,120)}catch(e){}}
+function catatTl(d){try{window.catatModul&&window.catatModul('Tulis Kanji',d,120)}catch(e){}}
 function tTampil(){
  t0Tl=Date.now();tSoal=tAntre[tI];tGores=[];tSedang=null;tDibuka=false;
  $('tl-rekap').hidden=true;$('tl-main').hidden=false;$('tl-jawab').hidden=true;
@@ -181,7 +181,7 @@ function tTampil(){
  var k=$('tl-kata');k.textContent='';
  tSoal.c.forEach(function(h){k.appendChild(KAN.test(h)?el('span','kt-slot',''):el('span','kt-lit',h))});
  $('tl-baca').textContent=tSoal.r;$('tl-arti').textContent=tSoal.a;
- $('tl-info').textContent=(tI+1)+' / '+tAntre.length;
+ $('tl-info').textContent=(tI+1)+' / '+tAntre.length;$('tl-progress').max=tAntre.length;$('tl-progress').value=tI+1;
  tUkuran();tGaris();if(tGarisMode==='kaligrafi')siapFontKal(tSoal.k);$('tl').scrollTop=0}
 $('tl-lihat').onclick=function(){
  if(tDibuka||!tSoal)return;tDibuka=true;tSedang=null;
@@ -223,8 +223,6 @@ window.addEventListener('popstate',function(e){if($('tl').hidden)return;e.stopIm
 window.addEventListener('resize',function(){if($('tl').hidden||!tSoal)return;tUkuran();tGaris()});
 /* Cocokkan Pasangan */
 var cp=el('div');cp.id='cp';cp.hidden=true;document.body.appendChild(cp);
-var cpCss=el('style',null,'#cp{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--teks);overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#cp[hidden]{display:none}#cp .isi{max-width:520px;margin:auto}#cp button{font:inherit;color:inherit;background:var(--kartu);border:2px solid var(--garis);border-radius:16px;padding:10px 14px}#cp .baris{display:flex;gap:10px;align-items:center;margin-bottom:12px}#cp .baris b{flex:1;font-size:20px}#cp button.on{background:var(--a);border-color:var(--a);color:var(--on-a)}#cp .bar{height:8px;background:var(--kartu2);border-radius:8px;margin-bottom:16px}#cp .bar i{display:block;height:100%;background:var(--a);border-radius:8px}#cp .papan{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(80px,auto);gap:10px}#cp .papan button{overflow-wrap:anywhere}#cp .papan .ja{font-size:24px}#cp .papan .pilih{border-color:var(--a);background:var(--kartu2)}#cp .papan .benar{border-color:#22c55e;opacity:.35}#cp .papan .salah{border-color:#ef4444}');
-document.head.appendChild(cpCss);
 var cpList=[],cpMode='a',cpPapan=[],cpI=0,cpSalah=0,cpBeres=0,cpToken=0;
 function cpMulai(){
  var antre=acak(cpList),b;cpPapan=[];cpI=0;cpSalah=0;
@@ -237,7 +235,7 @@ function cpMulai(){
 function cpGambar(){
  cpToken++;cp.textContent='';var w=el('div','isi');cp.appendChild(w);
  function tbl(teks,cls,fn){var x=el('button',cls,teks);x.type='button';x.onclick=fn;return x}
- var atas=el('div','baris');atas.appendChild(tbl('✕','',function(){history.back()}));atas.appendChild(el('b',null,'Cocokkan pasangan'));w.appendChild(atas);
+ var atas=el('div','baris');var back=tbl('Kembali','lat-nav',function(){history.back()});back.setAttribute('aria-label','Kembali');back.appendChild(el('span','ik ik-bawah'));atas.appendChild(back);atas.appendChild(el('b',null,'Cocokkan pasangan'));w.appendChild(atas);
  var md=el('div','baris');[['a','Kanji ↔ arti'],['r','Kata ↔ cara baca']].forEach(function(m){md.appendChild(tbl(m[1],cpMode===m[0]?'on':'',function(){if(cpMode!==m[0]){cpMode=m[0];cpMulai()}}))});w.appendChild(md);
  if(!cpPapan.length){w.appendChild(el('p',null,'Butuh minimal 2 kata yang berbeda untuk mode ini.'));return}
  if(cpI>=cpPapan.length){w.appendChild(el('h3',null,'Selesai! Salah '+cpSalah+' kali'));w.appendChild(tbl('Main lagi','on',cpMulai));return}
@@ -259,16 +257,16 @@ function cpBuka(id){
  cpList=l;cp.hidden=false;history.pushState({cp:1},'');cpMulai()}
 window.addEventListener('popstate',function(e){if(cp.hidden)return;e.stopImmediatePropagation();cp.hidden=true;cpToken++},true);
 function bukaMk(){
- gb.textContent='';var kt=el('div','gb-kotak');kt.appendChild(el('h3',null,'🈁 Master Kanji'));
+ gb.textContent='';var kt=el('div','gb-kotak mk-menu');kt.appendChild(el('h3',null,'Master Kanji'));
  var isi=el('div','gb-isi');
- function opsi(judul,sub,fn){var b=el('button','gb-baris');b.type='button';var d=el('div');d.appendChild(el('b',null,judul));d.appendChild(document.createElement('br'));
+ function opsi(judul,sub,fn){var b=el('button','gb-baris');b.type='button';b.appendChild(el('span','ik ik-'+['puzzle','pensil','acak'][isi.childElementCount]));var d=el('div');d.appendChild(el('b',null,judul));d.appendChild(document.createElement('br'));
   var sm=el('small',null,sub);sm.style.color='var(--redup)';d.appendChild(sm);b.appendChild(d);b.onclick=function(){gb.hidden=true;fn()};isi.appendChild(b)}
- opsi('🧩 Susun Kanji','Susun kanji dari bacaan · semua deck',function(){buka(null)});
- opsi('✍️ Tulis Kanji','Tulis kanji dengan jari · semua deck',function(){tBuka(null)});
- opsi('🔗 Cocokkan Pasangan','Pasangkan kanji dengan arti atau bacaan · semua deck',function(){cpBuka(null)});
+ opsi('Susun Kanji','Susun kanji dari bacaan · semua deck',function(){buka(null)});
+ opsi('Tulis Kanji','Tulis kanji dengan jari · semua deck',function(){tBuka(null)});
+ opsi('Cocokkan Pasangan','Pasangkan kanji dengan arti atau bacaan · semua deck',function(){cpBuka(null)});
  kt.appendChild(isi);
  var t=el('div',null,'Mau dari deck tertentu? Buka deck lewat Hondana, lalu pilih di halaman deck.');t.style.cssText='color:var(--redup);font-size:13px';kt.appendChild(t);
- var ak=el('div','gb-aksi');var bt=el('button',null,'Tutup');bt.type='button';bt.onclick=function(){gb.hidden=true};ak.appendChild(bt);kt.appendChild(ak);
+ var bt=el('button',null,'Tutup');bt.type='button';bt.onclick=function(){gb.hidden=true};bt.className='lat-nav';bt.setAttribute('aria-label','Tutup');bt.appendChild(el('span','ik ik-bawah'));kt.prepend(bt);
  gb.appendChild(kt);gb.hidden=false;gb.onclick=function(e){if(e.target===gb)gb.hidden=true}}
 document.addEventListener('latihan-kanji',bukaMk);
 var hd=tombol('','kartu-wadah-bandel');hd.id='btn-hondana';hd.innerHTML='<div><b>📚 Hondana</b><small>Deck &amp; folder</small></div>';

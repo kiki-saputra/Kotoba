@@ -23,11 +23,13 @@ Kihongo.chat = function ({ text, button, frame, node, save, openMode, fold, norm
   }
   function chat([name,title,note,lines]){
     frame(5);node(ui.main,'b',name+' · '+title);
+    const progress=node(ui.main,'progress');progress.max=lines.length;
+    progress.setAttribute('aria-label','Giliran');
     const log=node(ui.main,'div','','chat');log.setAttribute('aria-live','polite');
     const area=node(ui.main,'div','','panel');let i=0;
     const say=(s,mine=false)=>{text(log,s,mine?'mine':'').lang='ja';log.scrollTop=log.scrollHeight};
     function next(){
-      area.replaceChildren();
+      area.replaceChildren();progress.value=Math.min(i+1,lines.length);
       if(i===lines.length){
         const a=ui.stats[5]??={n:0};a.n++;save();
         node(area,'b','Obrolan selesai');text(area,note);button(area,'Ganti topik',()=>openMode(5));return;
