@@ -35,3 +35,19 @@ Data aktif deck dan SRS disimpan di localStorage. Paper JLPT impor menggunakan I
 ## Menjalankan secara lokal
 
 Jalankan `python3 -m http.server 8000` dari direktori repositori dan buka [Kihongo lokal](http://localhost:8000/). Gunakan profil browser terpisah untuk pengujian dengan data contoh.
+
+## Latihan
+
+Buka **Latihan** di sebelah Kaiwa. Hasil latihan tersimpan terpisah dari SRS.
+
+- **Choukai** dan **Dikte** memakai 12 dialog pendek. Dengarkan percakapan dan jawab pertanyaan, atau tulis ucapan yang diputar dalam kana atau tulisan aslinya.
+- **Shunkan Sakubun** menyediakan timer 5, 10, atau 15 detik. Pilih materi deck atau paket perbandingan kasual dan sopan.
+- **Mensetsu** membaca kartu dari folder MENSETSU atau 面接. Pertanyaan berasal dari kolom kanji, jawaban dari kolom arti. Jika punya paket audio pribadi, buka Audio Mensetsu lalu pilih file JSON di sana. Paket terpisah dari backup progres.
+- Untuk kedua latihan lisan, mulai waktu dan rekaman dengan tombol masing-masing. Putar ulang dan nilai sendiri sebelum pindah soal. Rekaman dibuang saat meninggalkan soal.
+- **Dokkai** dan **Keigo** menawarkan latihan N5–N3 dengan penjelasan jawaban.
+- **Analisis** mengurutkan akurasi enam arah dari kuis kosakata, lalu menyediakan hingga 20 soal latihan per arah.
+- **Simulasi LINE** adalah obrolan lokal berskenario yang memakai kata kunci. Tidak ada pesan yang dikirim ke LINE.
+- **Nikki** menyimpan jurnal per tanggal di browser. Isi jurnal ikut dalam backup JSON. Gunakan salinan pribadi untuk menjaga privasi.
+- **Survival** memberi tiga nyawa per sesi dengan maksimal 100 kartu.
+
+Audio umum dalam `latihan-audio.js` dan `kaiwa-mei.js` dibuat dengan Open JTalk dan HTS Voice Mei © 2009–2013 Nagoya Institute of Technology ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Audio untuk kalimat dinamis mengikuti dukungan suara Jepang perangkat. Mikrofon membutuhkan izin browser dan umumnya HTTPS atau localhost.
