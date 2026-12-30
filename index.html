@@ -1326,11 +1326,13 @@ body.ikon-warna .ik::before{content:attr(data-e)}
   var _tunda = {}, _tTunda = null, _tMulai = 0, _storageAsli = localStorage;
   function _bilasKunci(k) {
     if (!Object.prototype.hasOwnProperty.call(_tunda, k)) return;
-    var v = _tunda[k]; delete _tunda[k];
-    try { _storageAsli.setItem(k, JSON.stringify(v)); } catch (e) { peringatSimpan(); }
+    try { localStorage.setItem(k, JSON.stringify(_tunda[k])); } catch (e) { peringatSimpan(); }
   }
   function bilasSemua() {
     clearTimeout(_tTunda); _tTunda = null; _tMulai = 0;
+    Object.keys(gagalTulis).forEach(function(k) {
+      try { localStorage.setItem(k, gagalTulis[k]); } catch (e) { peringatSimpan(); }
+    });
     Object.keys(_tunda).forEach(_bilasKunci);
   }
   function simpanTunda(k, nilai) {
@@ -1340,17 +1342,34 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     clearTimeout(_tTunda);
     _tTunda = setTimeout(bilasSemua, kini - _tMulai >= 8000 ? 0 : 1500);
   }
+  // Pertahankan versi terbaru untuk dibaca dan diekspor meski kuota habis.
+  var gagalTulis = Object.create(null);
+  window.addEventListener('beforeunload', function(e) {
+    bilasSemua();
+    if (penyimpananDiblokir || Object.keys(gagalTulis).length || Object.keys(_tunda).length) {
+      e.preventDefault(); e.returnValue = true;
+    }
+  });
   localStorage = {
-    getItem: function(k) { _bilasKunci(k); return _storageAsli.getItem(k); },
-    setItem: function(k, v) { delete _tunda[k]; return _storageAsli.setItem(k, v); },
-    removeItem: function(k) { delete _tunda[k]; return _storageAsli.removeItem(k); },
-    clear: function() { _tunda = {}; return _storageAsli.clear(); },
+    getItem: function(k) {
+      _bilasKunci(k);
+      return k in gagalTulis ? gagalTulis[k] : _storageAsli.getItem(k);
+    },
+    setItem: function(k, v) {
+      delete _tunda[k];
+      try { _storageAsli.setItem(k, v); delete gagalTulis[k]; }
+      catch (e) { gagalTulis[k] = String(v); peringatSimpan(); throw e; }
+    },
+    removeItem: function(k) {
+      _storageAsli.removeItem(k); delete _tunda[k]; delete gagalTulis[k];
+    },
+    clear: function() { _storageAsli.clear(); _tunda = {}; gagalTulis = Object.create(null); },
     key: function(i) { bilasSemua(); return _storageAsli.key(i); },
     get length() { bilasSemua(); return _storageAsli.length; }
   };
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') bilasSemua(); });
   window.addEventListener('pagehide', bilasSemua);
-  window.addEventListener('beforeunload', bilasSemua);
+
   document.addEventListener('freeze', bilasSemua);
 
     // === NAVIGASI TOMBOL/GESTUR KEMBALI (HISTORY API) ===
@@ -1463,6 +1482,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     peringatTerakhir = Date.now();
     tampilToast('⚠ Gagal menyimpan. Penyimpanan penuh atau diblokir browser. Segera backup!', 4500);
   }
+  window.kihSimpanJson = function(k, v) { return simpanJson(localStorage, k, v); };
   function simpanStr(storage, k, v) {
     try { storage.setItem(k, v); return true; } catch (e) { peringatSimpan(); return false; }
   }
@@ -3902,7 +3922,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       } else {
         ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) {
           var mentah = localStorage.getItem(kunci(j, asal.id));
-          if (mentah !== null && mentah !== undefined) localStorage.setItem(kunci(j, cp.id), mentah);
+          if (mentah !== null && mentah !== undefined) simpanStr(localStorage, kunci(j, cp.id), mentah);
         });
       }
       return daftar;
@@ -4638,24 +4658,46 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     mintaPenyimpananTetap(); // dicoba lagi setelah ada interaksi (sebagian browser mensyaratkannya)
   }, { once: true });
   el('pilih-tingkat').addEventListener('change', function() { simpanStr(localStorage, 'kotoba_tingkat', this.value); });
-  function lakukanBackup() {
-    simpanStr(localStorage, 'kotoba_backup_terakhir', String(Date.now()));
-    var data = {};
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      if (k.indexOf('kotoba_') === 0 || k.indexOf('jlpt_') === 0) data[k] = localStorage.getItem(k);
+  function salinData(sertakanJlpt) {
+    bilasSemua();
+    if (Object.keys(_tunda).length) throw Error('Data belum dapat dikemas');
+    var hasil = Object.create(null);
+    for (var i = 0; i < _storageAsli.length; i++) {
+      var k = _storageAsli.key(i);
+      if (k.startsWith('kotoba_') || (sertakanJlpt && k.startsWith('jlpt_'))) {
+        hasil[k] = _storageAsli.getItem(k);
+        if (hasil[k] === null) throw Error('Data berubah');
+      }
     }
-    // Paper JLPT impor disimpan di IndexedDB, jadi diambil lewat jembatan dan dimasukkan dengan nama kunci yang sama seperti dulu
-    var janjiPaper = window.kihPaperSaya ? window.kihPaperSaya.ekspor().catch(function() { return undefined; }) : Promise.resolve(null);
-    janjiPaper.then(function(teksPaper) {
-      if (teksPaper === undefined) { dialogAlert('Backup dibatalkan: paper JLPT impor tidak bisa dibaca, jadi file backup akan kurang lengkap. Coba lagi.'); return; }
-      if (typeof teksPaper === 'string') data['jlpt_paper_saya'] = teksPaper;
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-      a.download = 'kihongo-backup-' + kunciTgl(new Date()) + '.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000);
-    });
+    return hasil;
+  }
+  function unduhData(data, nama) {
+    var a = document.createElement('a');
+    var url = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
+    try {
+      a.href = url;
+      a.download = nama + kunciTgl(new Date()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+    } finally {
+      a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+    }
+  }
+  async function lakukanBackup() {
+    try {
+      var paper = await window.kihPaperSaya.ekspor();
+      var data = Object.assign(salinData(true), gagalTulis);
+      if (typeof paper === 'string') data.jlpt_paper_saya = paper;
+      var waktu = String(Date.now());
+      data.kotoba_backup_terakhir = waktu;
+      unduhData(data, 'kihongo-backup-');
+      dialogTanya('Cek folder Unduhan. Apakah file backup sudah tersimpan?', 'Sudah', function() {
+        if (simpanStr(localStorage, 'kotoba_backup_terakhir', waktu)) tampilkanBeranda();
+      }, 'Konfirmasi backup');
+    } catch (e) {
+      dialogAlert('Backup gagal. Periksa penyimpanan dan coba lagi sebelum menutup halaman.');
+    }
   }
   el('pilih-batas').value = String(batasHutang());
   function bangunUlang() {
@@ -4702,57 +4744,91 @@ body.ikon-warna .ik::before{content:attr(data-e)}
     var f = e.target.files[0];
     if (!f) return;
     var r = new FileReader();
+    r.onerror = function() { dialogAlert('File backup tidak bisa dibaca.'); };
     r.onload = function() {
       var data, baru;
       try {
         data = JSON.parse(r.result);
         baru = JSON.parse(data.kotoba_decks);
-        if (!Array.isArray(baru)) throw 0;
-      } catch (err) { dialogAlert('File ini bukan backup Kihongo yang valid.'); return; }
-      dialogTanya('Ganti semua deck dan data di perangkat ini dengan isi backup? Data yang sekarang akan terhapus.', 'Ganti', function() {
-      var jembatan = window.kihPaperSaya || null;
-      var janjiLama = jembatan ? jembatan.ekspor().catch(function() { return undefined; }) : Promise.resolve(null);
-      janjiLama.then(function(paperLama) {
-      if (paperLama === undefined) { dialogAlert('Restore dibatalkan: paper JLPT impor yang ada sekarang tidak bisa dibaca, jadi tidak aman untuk diganti. Tidak ada yang berubah.'); return; }
-      var cadangan = {};
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (k.indexOf('kotoba_') === 0 || k.indexOf('jlpt_') === 0) cadangan[k] = localStorage.getItem(k);
-      }
-      // Backup lama (tanpa data JLPT) tidak boleh menghapus data JLPT yang sudah ada di perangkat
-      var adaJlpt = Object.keys(data).some(function(k) { return k.indexOf('jlpt_') === 0; });
-      function hapusSemuaKotoba() {
-        Object.keys(cadangan).concat(Object.keys(data)).forEach(function(k) {
-          if (k.indexOf('kotoba_') === 0 || (adaJlpt && k.indexOf('jlpt_') === 0)) localStorage.removeItem(k);
+        if (!Array.isArray(baru) || !baru.every(function(d) {
+          return d && typeof d.id === 'string' && d.id && typeof d.nama === 'string';
+        })) throw Error();
+        var tujuan = Object.create(null);
+        Object.keys(data).forEach(function(k) {
+          if (!/^(kotoba_|jlpt_)/.test(k)) return;
+          if (typeof data[k] !== 'string') throw Error();
+          if (k === 'jlpt_paper_saya' || /^kotoba_deck_.*_bank$/.test(k)) {
+            var isi = JSON.parse(data[k]);
+            if (!Array.isArray(isi) || !isi.every(function(x) {
+              return x && typeof x === 'object' && !Array.isArray(x) &&
+                (k !== 'jlpt_paper_saya' || typeof x.id === 'string');
+            })) throw Error();
+          }
+          if (/^kotoba_deck_.*_(srs|stat|cat)$/.test(k)) {
+            var rekaman = JSON.parse(data[k]);
+            if (!rekaman || typeof rekaman !== 'object') throw Error();
+          }
+          tujuan[k] = data[k];
         });
-      }
-      function kembalikanLama() {
-        hapusSemuaKotoba();
-        Object.keys(cadangan).forEach(function(k) { try { localStorage.setItem(k, cadangan[k]); } catch (e) {} });
-      }
-      var berhasil = true;
-      hapusSemuaKotoba();
-      Object.keys(data).forEach(function(k) {
-        if (!berhasil) return;
-        if (jembatan && k === 'jlpt_paper_saya') return; // paper impor ditangani terpisah (IndexedDB)
-        if ((k.indexOf('kotoba_') === 0 || k.indexOf('jlpt_') === 0) && typeof data[k] === 'string') berhasil = simpanStr(localStorage, k, data[k]);
-      });
-      if (!berhasil) {
-        kembalikanLama();
-        dialogAlert('Restore gagal (penyimpanan penuh atau bermasalah). Data lama dikembalikan, tidak ada yang berubah.');
+      } catch (err) { dialogAlert('File ini bukan backup Kihongo yang valid.'); return; }
+      dialogTanya('Ganti semua deck dan data di perangkat ini dengan isi backup? Data yang sekarang akan terhapus.', 'Ganti', async function() {
+      var adaJlpt = Object.keys(tujuan).some(function(k) { return k.startsWith('jlpt_'); });
+      var jembatan = window.kihPaperSaya, paperLama, cadangan;
+      try {
+        if (penyimpananDiblokir) throw Error();
+        if (adaJlpt) paperLama = await jembatan.ekspor();
+        cadangan = salinData(adaJlpt);
+        if (Object.keys(gagalTulis).length) throw Error();
+      } catch (e) {
+        dialogAlert('Restore dibatalkan. Data lama belum bisa dibaca atau disimpan dengan aman. Backup dulu dan periksa ruang penyimpanan.');
         return;
       }
-      var janjiPaperBaru = (jembatan && adaJlpt)
-        ? jembatan.impor(typeof data.jlpt_paper_saya === 'string' ? data.jlpt_paper_saya : null)
-        : Promise.resolve(true);
-      janjiPaperBaru.then(function(okPaper) {
-      if (!okPaper) {
-        kembalikanLama();
-        if (jembatan) jembatan.impor(paperLama).catch(function() {});
-        dialogAlert('Restore gagal (paper JLPT tidak bisa disimpan). Data lama dikembalikan, tidak ada yang berubah.');
+      // Tulis hanya perubahan. Batalkan dalam urutan terbalik agar ruang kembali tersedia.
+      var perubahan = [], cobaPaper = false;
+      if (adaJlpt) delete tujuan.jlpt_paper_saya;
+      function tulis(k, nilai) {
+        if (nilai === undefined) _storageAsli.removeItem(k);
+        else _storageAsli.setItem(k, nilai);
+      }
+      try {
+        Object.keys(tujuan).forEach(function(k) {
+          if (tujuan[k] === cadangan[k]) return;
+          tulis(k, tujuan[k]);
+          perubahan.push(k);
+        });
+        Object.keys(cadangan).forEach(function(k) {
+          if (k in tujuan) return;
+          tulis(k, undefined);
+          perubahan.push(k);
+        });
+        if (adaJlpt) {
+          cobaPaper = true;
+          if (!await jembatan.impor(data.jlpt_paper_saya || null)) throw Error();
+        }
+      } catch (e) {
+        var pulih = true;
+        if (cobaPaper) {
+          try {
+            if (await jembatan.ekspor() !== paperLama && !await jembatan.impor(paperLama)) pulih = false;
+          } catch (err) { pulih = false; }
+        }
+        perubahan.reverse().forEach(function(k) {
+          try {
+            tulis(k, cadangan[k]);
+            if (_storageAsli.getItem(k) !== (cadangan[k] ?? null)) pulih = false;
+          } catch (err) { pulih = false; }
+        });
+        if (pulih) dialogAlert('Restore gagal. Data lama tetap tersedia. Periksa ruang penyimpanan.');
+        else {
+          if (adaJlpt && paperLama !== null) cadangan.jlpt_paper_saya = paperLama;
+          dialogInfo('Pemulihan belum lengkap', ['Jangan tutup halaman. Unduh salinan data lama untuk dipulihkan setelah penyimpanan tersedia.'], [['Unduh data lama', function selamatkan() {
+            try { unduhData(cadangan, 'kihongo-pemulihan-'); }
+            catch (err) { dialogInfo('Unduhan gagal', ['Coba lagi sebelum menutup halaman.'], [['Coba lagi', selamatkan]]); }
+          }]]);
+        }
         return;
       }
-      sessionStorage.clear();
+      try { sessionStorage.clear(); } catch (e) { peringatSimpan(); }
       decks = baru; folderAktif = null;
       daftarBandel = muatJson(localStorage, 'kotoba_bandel', []);
       if (!Array.isArray(daftarBandel)) daftarBandel = [];
@@ -4769,8 +4845,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
       el('cek-asal').checked = localStorage.getItem('kotoba_asal') !== '0';
       tampilkanBeranda();
       dialogAlert('Restore berhasil.');
-      });
-      });
+
       });
     };
     r.readAsText(f);
@@ -5422,7 +5497,7 @@ body.ikon-warna .ik::before{content:attr(data-e)}
 (function(){
 var $=function(i){return document.getElementById(i)};
 function muat(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}}
-function simpan(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function simpan(k,v){return window.kihSimpanJson(k,v)}
 var I='いきぎしちにびみり',U='うくぐすつぬぶむる';
 var BENTUK=[['JISHO','Kamus 辞書形'],['TE','て-form'],['NAI','ない (negatif)'],['TA','た (lampau)'],['KANOU','Potensial'],['UKEMI','Pasif 受身'],['SHIEKI','Kausatif 使役'],['SHIEKI_UKEMI','Pasif-kausatif'],['IKOU','Kemauan 意向'],['KATEI','Pengandaian ば'],['MEIREI','Perintah 命令'],['KINSHI','Larangan な']];
 function bersih(s){return String(s||'').replace(/[（(［\[【].*?[）)］\]】]/g,'').replace(/[～〜\s。]/g,'')}
@@ -6285,7 +6360,7 @@ button:not(:disabled):active{transform:none}
 var $=function(id){return document.getElementById(id)};
 function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
 function acak(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-function simpan(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function simpan(k,v){return window.kihSimpanJson(k,v)}
 function muat(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}}
 function fm(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60),d=s%60;return (m<10?'0':'')+m+':'+(d<10?'0':'')+d}
 
