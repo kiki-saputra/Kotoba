@@ -23,7 +23,6 @@ Kihongo.antrean = function ({ localStorage, muatJson, cari, hariKe, hitunganHari
     var t = hariKe(), A = [], F = [], B = [], J = [], jg = deckJaga();
     var lewat = {}, terpakai = 0;
     var liburan = new Set(deckLibur()), totalHutang = 0, harian = hitunganHariIni();
-    var bandel = new Set(koleksi().daftarBandel.map(function(x) { return x.d + '|' + x.k; }));
     (sudahAda || []).forEach(function(x) { lewat[idAntrean(x)] = 1; if (x[3]) terpakai++; });
     koleksi().decks.forEach(function(d) {
       if (d.folder) return;
@@ -45,7 +44,6 @@ Kihongo.antrean = function ({ localStorage, muatJson, cari, hariKe, hitunganHari
         if (!r) { if (!libur) B.push({ d: d.id, k: kk, h: 2 }); return; }
         if (libur && !r.h) return;
         if (r.tun || (r.nx || 0) > t) return;
-        if (!r.h && r.due > t && !bandel.has(id)) return;
         (r.h ? A : F).push({ d: d.id, k: kk, h: r.h ? 1 : 0, l: r.l || 0, j: r.due <= t ? 1 : 0 });
       });
     });
@@ -60,7 +58,7 @@ Kihongo.antrean = function ({ localStorage, muatJson, cari, hariKe, hitunganHari
     var baru = kocokArray(B).slice(0, Math.max(0, sisaBaru));
     function entri(x) { return [x.d, x.k, x.h]; }
     var jaga = J.map(function(x) { return [x.d, x.k, x.h, 1]; });
-    return { adaptif: 1, tgl: t, ids: utama.map(entri).concat(jaga, baru.map(entri)), acak: 1, i: 0, lunas: 0, masuk: 0 };
+    return { adaptif: 2, tgl: t, ids: utama.map(entri).concat(jaga, baru.map(entri)), acak: 1, i: 0, lunas: 0, masuk: 0 };
   }
   function batasBaru(total) {
     var maks = jumlahBaru();

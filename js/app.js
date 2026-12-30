@@ -1620,7 +1620,8 @@
   function segarkanQ() {
     var q = muatQ(), t = hariKe();
     if (!q || q.tgl !== t) return q;
-    if (!q.adaptif) { q.adaptif = 1; susunUlang(q); }
+    // Versi 2 mengisi kembali slot fukushuu tanpa mengulang bagian yang selesai.
+    if (!q.adaptif || q.adaptif < 2) susunUlang(q);
     var sudah = q.ids.slice(0, q.i), harian = hitunganHariIni();
     var sisa = q.ids.slice(q.i).filter(function(x) { return !(harian[idAntrean(x)] >= batasSalah); });
     var ada = sisa.map(idAntrean), tambah = [], adaSet = {};
@@ -1762,6 +1763,7 @@
   function susunUlang(q) {
     var sudah = q.ids.slice(0, q.i);
     q.ids = sudah.concat(bangunAntrean(sudah).ids);
+    q.adaptif = 2;
     q.acak = 1;
     simpanJson(localStorage, 'kotoba_antrean', q);
   }
