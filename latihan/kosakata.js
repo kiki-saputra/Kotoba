@@ -1,4 +1,4 @@
-Kihongo.kosakata = function ({ select, kalimat, node, muatBaca, kunci, semuaArah, arahBerlaku, kocokArray, kunciItem, acakDari, begin, small, jp, choices, text, button, vocab, bankOf, ui }) {
+Kihongo.kosakata = function ({ select, kalimat, node, muatBaca, kunci, semuaArah, arahBerlaku, kocokArray, kunciItem, acakDari, begin, small, wordQuiz, text, button, vocab, bankOf, ui }) {
   function wordMenu(){
     const decksOK=vocab();
     const pick=select(ui.main,'Deck',[['','Semua deck kosakata'],...decksOK.map(d=>[d.id,kalimat.jalur(d)])]);
@@ -38,10 +38,7 @@ Kihongo.kosakata = function ({ select, kalimat, node, muatBaca, kunci, semuaArah
           questions.push({x,d,q,options:[correct,...decoys]});used.add(key);
           if(questions.length===(direction?20:100))break;
         }
-        begin(questions,r=>{
-          small(ui.main,r.d.nama);jp(ui.main,r.q);
-          choices('Pilih jawaban',r.options,[r.x.kanji,r.x.reading,r.x.meaning].join(' · '));
-        },100,false);
+        begin(questions,wordQuiz,100,false);
       }
       if(ui.mode===9){
         node(info,'h2','♥ ♥ ♥');text(info,'Satu jawaban salah mengurangi satu nyawa. Bertahan hingga 100 kartu dalam satu sesi.');

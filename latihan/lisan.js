@@ -2,7 +2,7 @@ Kihongo.lisan = function ({ panel, small, jp, listen, node, button, record, text
   function oral(r){
     const interview=ui.mode===2;
     const card=panel(ui.main);small(card,r.tag);
-    if(interview){jp(card,r.prompt);listen(card,r.prompt);if(ui.clips[r.prompt])small(card,'Audio Mensetsu tersedia')}
+    if(interview){jp(card,r.prompt);listen(card,r.prompt);if(ui.clips[r.prompt])small(card,'Paket pribadi tersimpan. Pemutaran memakai suara perangkat.')}
     else node(card,'h2',r.prompt);
     const t=node(ui.main,'b',r.sec+' dtk','time');
     const start=button(ui.main,'Mulai waktu',()=>{
@@ -90,7 +90,7 @@ Kihongo.lisan = function ({ panel, small, jp, listen, node, button, record, text
     const limit=select(ui.main,'Waktu',(interview?[30,45,60]:[5,10,15]).map(n=>[n,n+' detik']));
     if(!interview)limit.value='10';
     text(ui.main,interview?'Pilih hingga 10 pertanyaan acak per sesi. Jawaban dari kartu tetap di perangkat.':'Terjemahkan ke bahasa Jepang secara spontan. Materi deck memakai pola otomatis. Pilih paket contoh untuk membandingkan ragam kasual dan sopan.');
-    small(ui.main,'Audio yang belum tersedia menggunakan suara Jepang perangkat. Kamu bisa berlatih tanpa mikrofon.');
+    small(ui.main,'Pemutaran memakai suara Jepang perangkat. Kamu bisa berlatih tanpa mikrofon.');
     button(ui.main,'Mulai latihan',()=>{
       let cards=[];
       if(source.value==='sample'){

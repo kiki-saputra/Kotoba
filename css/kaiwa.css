@@ -61,8 +61,6 @@
 #kai .kw-chat+details>summary {font-size:16px; font-weight:650; color:var(--teks)}
 #kai .kw-option {margin-top:8px; padding:0 16px 6px}
 #kai .kw-reply {font-size:20px; line-height:1.6; justify-content:start; text-align:left; padding:9px 0 0; width:100%; background:none; box-shadow:none}
-#kai form {margin-top:auto}
-#kai form .kw-line {margin-top:6px}
 #kai form button {flex:1; min-height:48px; border-radius:999px}
 #kai form .kw-on {order:1}
 #kai form p:not(:empty) {margin-top:8px}
@@ -70,5 +68,16 @@
 #kai form small {margin-bottom:6px}
 #kai .kw-chat details {display:inline-block; margin-inline:6px}
 #kai .kw-chat details[open] {display:block}
-#kai .kw-wrap:has(form) {gap:8px}
 #kai .kw-card summary {height:auto}
+
+#kai form:not([hidden]) {display:flex;flex-direction:column;gap:12px}
+#kai form input {margin:0}
+#kai form details {order:2}
+#kai .kw-wrap:has(form:not([hidden]))>details {order:1}
+#kai .kw-wrap:has(form:focus-within) {padding-block:6px}
+#kai .kw-wrap:has(form:focus-within) :is(.kw-me,.kw-status) {order:2}
+#kai .kw-wrap:has(form:focus-within) .kw-chat {padding:6px 10px}
+#kai .kw-wrap:has(form:focus-within) .kw-jp {margin:0;font-size:22px}
+#kai .kw-wrap:has(form:focus-within) .kw-chat .kw-line {margin:0}
+#kai .kw-wrap:has(form:focus-within)>small {order:2}
+#kai .kw-wrap:has(form:focus-within) .kw-chat>small {display:inline}

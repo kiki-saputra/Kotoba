@@ -1,4 +1,4 @@
-// Simpan HTML dan dependensi saat instalasi. Audio masuk cache saat pertama digunakan.
+// Simpan HTML dan dependensi saat instalasi.
 const ROOT = self.registration.scope;
 const CACHE = 'kihongo-shell-v2-' + ROOT;
 const INDEX = new URL('index.html', ROOT).href;
@@ -21,7 +21,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(ROOT)) return;
   const file = req.url.slice(ROOT.length).split('?')[0];
-  if (!/^(?:index\.html|(?:js|css|latihan|audio)\/[^/]+\.(?:js|css))?$/.test(file)) return;
+  if (!/^(?:index\.html|(?:js|css|latihan)\/[^/]+\.(?:js|css))?$/.test(file)) return;
   const key = file === '' || file === 'index.html' ? INDEX : req;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

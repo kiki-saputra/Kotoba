@@ -51,9 +51,7 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
   }
   const norm=s=>s.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[。、！？!?「」・,.\s]/g,'');
   let mode=-1,main,session,stats,notice,version=0,timer,rec,stream,blob,spoken,clean;
-  const sound=new Audio();
   function silence(){
-    sound.onended=sound.onerror=null;sound.pause();
     if(spoken){spoken.onerror=spoken.onend=null;window.speechSynthesis?.cancel();spoken=null;}
   }
   function stop(){
@@ -64,7 +62,7 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
     if(clean){clean();clean=null;}
   }
   function frame(i){
-    stop();mode=i;dlg.replaceChildren();dlg.scrollTop=0;
+    stop();mode=i;dlg.id='lab';dlg.replaceChildren();dlg.scrollTop=0;
     const h=node(dlg,'header');
     function nav(label,fn,icon){
       const b=button(h,label,fn,'lat-nav');
@@ -77,27 +75,20 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
     main=node(dlg,'main');
     notice=text(main,'','notice');notice.setAttribute('role','status');
   }
-  dlg.onclose=stop;
+  dlg.onclose=()=>{stop();dlg.id='lab'};
   window.addEventListener('pagehide',()=>{if(dlg.open)dlg.close();stop()});
-  async function play(lines,rate=1){
-    if(!clips[lines[0]] && !window.latihanAudio){
-      const current=version;
-      await Kihongo.audio('latihanAudio');
-      if(current!==version)return;
-    }
+  function play(lines,rate=1){
     if(stream){notice.textContent='Hentikan rekaman lebih dulu.';return}
     silence();notice.textContent='';
     const id=version;
     function next(i){
       if(id!==version||i>=lines.length)return;
-      const s=lines[i],clip=clips[s]||window.latihanAudio?.[s]||window.kaiAudio?.[s];
+      const s=lines[i];
       const error=()=>{if(id===version)notice.textContent='Audio tidak tersedia. Aktifkan suara Jepang di perangkat atau buka teks.';};
-      if(clip){
-        sound.src='data:audio/mpeg;base64,'+clip;sound.playbackRate=rate;
-        sound.onended=()=>next(i+1);sound.play().catch(e=>{if(e.name!=='AbortError')error()});
-      }else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+      if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
         const u=spoken=new SpeechSynthesisUtterance(s);u.rate=rate;u.lang='ja-JP';
-        u.onend=()=>next(i+1);u.onerror=error;speechSynthesis.speak(u);
+        u.onend=()=>{spoken=null;next(i+1)};u.onerror=error;
+        try{speechSynthesis.resume();speechSynthesis.speak(u)}catch{error()}
       }else error();
     }
     next(0);
@@ -180,6 +171,7 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
       if(mode===9)text(main,'Rekor terbaik · '+log.best);
       button(main,'Latihan lagi',()=>openMode(mode),'primary');button(main,'Ke menu',menu);return;
     }
+    if(s.render===wordQuiz)return wordQuiz(s.list[s.i]);
     small(main,(s.i+1)+' / '+s.list.length+'   ·   '+(mode===9?s.hp+' nyawa'+'   ·   ':'')+'Skor '+s.score);
     const progress=node(main,'progress');progress.max=s.list.length;progress.value=s.i+1;
     s.render(s.list[s.i]);
@@ -205,6 +197,70 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
       answers.push(b);
     }
   }
+  // Salin hanya tampilan. cloneNode tidak membawa listener penilaian kuis utama.
+  function wordQuiz(r){
+    const s=session;
+    const source=el('wadah-kuis');
+    const page=source.parentElement.cloneNode(false);
+    const header=source.parentElement.querySelector('.top-bar').cloneNode(true);
+    const quiz=source.cloneNode(true);
+    page.append(header,quiz);
+    const parts={};
+    for(const part of page.querySelectorAll('[id]')){
+      parts[part.id]=part;
+      part.removeAttribute('id');
+    }
+    page.removeAttribute('style');
+    header.removeAttribute('style');
+    quiz.removeAttribute('style');
+    const back=parts['btn-beranda'];
+    back.textContent='‹ Menu';back.onclick=menu;
+    parts['nama-deck'].textContent=lessons[mode][1];
+    parts['badge-jumlah-bank'].textContent=(s.list.length-s.i)+' sisa';
+    const close=parts['btn-buka-kelola'];
+    close.textContent='Tutup';close.style.display='';close.onclick=()=>dlg.close();
+    parts['label-blok-rekap'].textContent=mode===9?s.hp+' nyawa':r.d.nama;
+    const score=parts['badge-streak-jalan'];
+    score.classList.remove('pop');
+    score.textContent='Skor '+s.score;
+    parts['teks-angka-progres'].textContent=(s.i+1)+' / '+s.list.length;
+    parts['isi-progres'].style.width=((s.i+1)/s.list.length*100)+'%';
+    // Seperti Hutang, arah ditetapkan oleh sesi.
+    parts['tombol-mode-arah'].style.display='none';
+    parts['badge-prioritas'].style.display='none';
+    for(const id of ['asal-deck','tanda-hutang','tanda-ulang'])parts[id].hidden=true;
+    quiz.querySelector('.baris-alat').remove();
+    parts['catatan-kartu'].remove();
+    const noReading=!r.x.reading||r.x.reading===r.x.kanji;
+    parts['label-arah'].textContent=noReading?r.d.badge.replace('KANJI','KATA'):r.d.badge;
+    const prompt=parts['teks-soal'];
+    prompt.textContent=r.q;
+    prompt.lang=r.d.soal==='meaning'?'id':'ja';
+    prompt.className='teks-soal'+(prompt.lang==='id'?' kecil':'');
+    const options=parts['daftar-opsi'], footer=parts['wadah-lanjut'];
+    options.replaceChildren();footer.replaceChildren();footer.style.display='none';
+    const values=kocokArray(r.options),correct=r.options[0];
+    values.forEach((value,index)=>{
+      const option=button(options,'',()=>{
+        const ok=value===correct;
+        Array.from(options.children).forEach((b,i)=>{
+          b.disabled=true;
+          if(values[i]===correct)b.classList.add('benar');
+        });
+        if(!ok)option.classList.add('salah');
+        node(footer,'div',[r.x.kanji,r.x.reading,r.x.meaning].join(' · '),'motivasi');
+        const next=button(footer,'Lanjut →',()=>advance(ok),'tombol-lanjut-salah');
+        footer.style.display='block';
+        next.scrollIntoView({block:'nearest'});
+      },'tombol-opsi');
+      node(option,'span','ABCD'[index],'huruf-opsi');
+      node(option,'span',value).lang=r.d.jawab==='meaning'?'id':'ja';
+    });
+    // Lepaskan cakupan CSS menu Latihan selama kuis.
+    dlg.id='kuis-latihan';
+    dlg.replaceChildren(page);
+    dlg.scrollTop=0;
+  }
   function byLevel(rows,fn){
     const pick=select(main,'Level',[['','Semua level'],...['N5','N4','N3'].map(x=>[x,x])]);
     button(main,'Mulai latihan',()=>begin(rows.filter(x=>!pick.value||x[0]===pick.value),fn,rows.length),'primary');
@@ -220,7 +276,7 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
     get spoken(){return spoken}, set spoken(value){spoken=value}
   };
   const setupOral = Kihongo.lisan({ panel, small, jp, listen, node, button, record, text, row, advance, kalimat, muatBaca, kunci, cari, select, samples, formal, kunciItem, kocokArray, acakDari, begin, daftarDeck, vocab, bankOf, ui });
-  const wordMenu = Kihongo.kosakata({ select, kalimat, node, muatBaca, kunci, semuaArah, arahBerlaku, kocokArray, kunciItem, acakDari, begin, small, jp, choices, text, button, vocab, bankOf, ui });
+  const wordMenu = Kihongo.kosakata({ select, kalimat, node, muatBaca, kunci, semuaArah, arahBerlaku, kocokArray, kunciItem, acakDari, begin, small, wordQuiz, text, button, vocab, bankOf, ui });
   const chatMenu = Kihongo.chat({ text, button, frame, node, save, openMode, fold, norm, small, ui });
   const diary = Kihongo.nikki({ muatJson, node, kunciTgl, jp, acakDari, button, small, row, silence, panel, simpanJson, localStorage, ui });
   const dictate = Kihongo.dikte({ small, listen, node, text, button, norm, jp, advance, ui });
@@ -228,7 +284,6 @@ Kihongo.latihan = function ({ simpanJson, muatJson, el, kocokArray, kalimat, mua
   const comprehension = Kihongo.pemahaman({ small, listen, panel, node, jp, choices, text, ui });
   function openMode(i){
     frame(i);
-    if([0,1,2,7,8].includes(i))Kihongo.audio("latihanAudio");
     if(i===0||i===3)byLevel(i===0?listening:reading,comprehension);
     if(i===1||i===2)setupOral();
     if(i===4||i===9)wordMenu();

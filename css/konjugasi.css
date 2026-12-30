@@ -46,3 +46,20 @@
 #konj .brs-belum{padding:8px 0;border-top:1px solid var(--garis);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 #konj .brs-belum b{font-size:15px;color:var(--teks);white-space:nowrap}
 #konj .brs-belum span{font-size:13px;color:var(--redup);text-align:right;overflow-wrap:anywhere}
+
+/* Pertahankan ruang keyboard setelah tombol, termasuk saat viewport tidak menyusut. */
+#konj #kj-main {flex:0 0 auto;gap:12px}
+#konj #kj-main .kotak-soal {margin:0;padding:12px;gap:4px}
+#konj #kj-main :is(#kj-jawab,#kj-cek,#kj-label,#kj-grup) {margin:0}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) {padding-block:6px}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) .kj-atas {flex-wrap:nowrap;gap:6px}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) #kj-bentuk-btn {flex:1;min-width:44px;margin:0}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) .kotak-soal {
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;padding:8px 12px
+}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) #kj-label {padding-inline:6px;letter-spacing:normal}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) #kj-grup {grid-area:1/2;padding-inline:8px}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) :is(#kj-soal,#kj-sub) {grid-column:1/-1;overflow-wrap:anywhere}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) #kj-soal {font-size:clamp(23px,8vw,32px)}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) #kj-grup {min-height:32px}
+#konj:has(#kj-jawab:focus,#kj-cek:focus) #kj-sub {line-height:1.25}

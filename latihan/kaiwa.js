@@ -107,69 +107,26 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     stream=null;
     if(url)URL.revokeObjectURL(url);url=null;
   }
-  const player=new Audio();
-  let generation=0, waitVoice;
   function silence(){
-    generation++;
-    clearTimeout(waitVoice);
-    player.onended=player.onerror=player.onplaying=null;
-    player.pause();
-    if(voice){voice.onerror=voice.onend=voice.onstart=null;voice=null;synth.cancel();}
+    if(!voice)return;
+    voice.onerror=voice.onend=voice.onstart=null;
+    voice=null;
+    synth.cancel();
   }
-  async function say(txt,slow=false){
-    if(!window.kaiAudio){
-      const id=screen;
-      notice.textContent='Memuat audio Jepang…';
-      await Kihongo.audio('kaiAudio');
-      if(id!==screen)return;
-      notice.textContent='';
-    }
+  function say(txt,slow=false){
     if(recognition||stream){notice.textContent='Hentikan mikrofon dulu.';return;}
     silence();
     ui.querySelector('audio')?.pause();
-    const id=generation, rate=slow?0.72:1;
-    const status=t=>{if(id===generation)notice.textContent=t};
-    const clip=window.kaiAudio?.[txt];
-    let triedPlayer=false,triedTts=false;
-    function failed(){
-      if(id!==generation)return;
-      if(!triedPlayer && clip)return play();
-      if(!triedTts && synth && window.SpeechSynthesisUtterance)return tts();
-      status('Suara gagal diputar. Coba Putar lagi atau muat ulang dengan internet. Untuk offline, gunakan HTML dengan audio bawaan.');
-    }
-    function play(){
-      triedPlayer=true;
-      if(voice){voice.onerror=voice.onend=voice.onstart=null;voice=null;synth.cancel();}
-      clearTimeout(waitVoice);
-      let handled=false;
-      function error(e){
-        if(handled||id!==generation)return;
-        handled=true;
-        if(e?.name==='NotAllowedError')status('Ketuk Putar untuk mengizinkan audio.');
-        else failed();
-      }
-      player.src='data:audio/mpeg;base64,'+clip;
-      player.playbackRate=rate;
-      player.onplaying=()=>status('Memutar audio Jepang · '+(slow?'0,72×':'1×'));
-      player.onended=()=>status('');
-      player.onerror=error;
-      player.play().catch(error);
-    }
-    function tts(){
-      triedTts=true;
-      const u=new SpeechSynthesisUtterance(txt);
-      voice=u;u.lang='ja-JP';u.rate=rate;
-      const v=voices().find(v=>v.name===state.voice)||voices()[0];
-      if(v)u.voice=v;
-      u.onstart=()=>{clearTimeout(waitVoice);status('Memutar suara perangkat…')};
-      u.onend=()=>{clearTimeout(waitVoice);status('')};
-      u.onerror=()=>{clearTimeout(waitVoice);failed()};
-      waitVoice=setTimeout(failed,3000);
-      try{synth.resume();synth.speak(u)}catch{clearTimeout(waitVoice);failed()}
-    }
-    if(state.voice && synth && window.SpeechSynthesisUtterance && voices().some(v=>v.name===state.voice))tts();
-    else if(clip)play();
-    else failed();
+    const failed=()=>{notice.textContent='Suara tidak tersedia. Aktifkan suara Jepang di perangkat lalu tekan Putar.'};
+    if(!synth||!window.SpeechSynthesisUtterance)return failed();
+    const u=voice=new SpeechSynthesisUtterance(txt);
+    u.lang='ja-JP';u.rate=slow?0.72:1;
+    const selected=voices().find(v=>v.name===state.voice)||voices()[0];
+    if(selected)u.voice=selected;
+    u.onstart=()=>{notice.textContent='Memutar suara perangkat…'};
+    u.onend=()=>{voice=null;notice.textContent=''};
+    u.onerror=()=>{voice=null;failed()};
+    try{synth.resume();synth.speak(u)}catch{voice=null;failed()}
   }
   const modes=['Balas','Dengar dulu','Shadowing'];
   function frame(title,back){
@@ -200,12 +157,10 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     add(box,'p',['Pilih, ketik, atau ucapkan balasan. Kedua pilihan bisa dipakai.','Dengarkan dulu, lalu balas. Teks bisa dibuka kapan saja.','Dengarkan ucapan lawan bicara, tirukan, lalu bandingkan dengan rekamanmu.'][state.mode]);
     const settings=add(box,'details');add(settings,'summary','Suara Jepang & privasi');
     const select=add(settings,'select');select.setAttribute('aria-label','Suara Jepang');
-    function isi(){select.replaceChildren();add(select,'option','Audio bawaan · Mei').value='';voices().forEach(v=>add(select,'option',v.name).value=v.name);select.value=state.voice||'';}
+    function isi(){select.replaceChildren();add(select,'option','Suara Jepang perangkat').value='';voices().forEach(v=>add(select,'option',v.name).value=v.name);select.value=state.voice||'';}
     isi();settings.ontoggle=isi;select.onchange=()=>{state.voice=select.value;save()};
     button(settings,'Coba suara',()=>say('ねえ、今ちょっといい？'));
-    add(settings,'p','Audio bawaan dibuat dengan Open JTalk dan HTS Voice Mei © 2009–2013 Nagoya Institute of Technology (CC BY 3.0). Pilihan lain memakai suara perangkat. Pengenalan ucapan bisa mengirim audio ke layanan browser. Rekaman shadowing hanya diputar di halaman ini dan dibuang saat pindah giliran. Riwayat hanya menyimpan hasil latihan.');
-    const credit=add(settings,'a','Lisensi suara Mei · CC BY 3.0');
-    credit.href='https://creativecommons.org/licenses/by/3.0/';credit.target='_blank';credit.rel='noopener';
+    add(settings,'p','Pengenalan ucapan bisa mengirim audio ke layanan browser. Rekaman shadowing hanya diputar di halaman ini dan dibuang saat pindah giliran. Riwayat hanya menyimpan hasil latihan.');
     const hist=add(box,'details');add(hist,'summary','Riwayat · '+state.history.length+' sesi terakhir');
     for(const h of state.history){
       const t=data[h.t];if(t&&t.variants[h.v])add(hist,'p',new Date(h.time).toLocaleDateString('id-ID')+' · '+t.title+' · '+t.variants[h.v][0]+' · '+modes[h.m]+' · '+(h.m===2?'selesai':h.score+'/5'));
@@ -351,6 +306,6 @@ N5|Aoi|Berkenalan|初めまして dipakai saat baru bertemu. 敬語、やめま�
     }
     say(q[0]);
   }
-  document.addEventListener('latihan-kaiwa',()=>{Kihongo.audio("kaiAudio");ui.showModal();home()});
+  document.addEventListener('latihan-kaiwa',()=>{ui.showModal();home()});
   ui.onclose=stop;
 })();

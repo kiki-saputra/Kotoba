@@ -14,7 +14,21 @@ def practice(page):
     assert page.locator('#lab .tile').count() == 14
     page.click('[data-mode=kaiwa]')
     page.wait_for_selector('#kai .kw-card')
-    page.wait_for_function('!!window.kaiAudio')
+    page.locator('.kw-card summary').first.click()
+    page.locator('.kw-card button').first.click()
+    for label, rate in [('Putar', 1), ('0,72×', 0.72)]:
+        page.evaluate('window.lastSpeech = null')
+        page.locator('#kai .kw-chat button').filter(has_text=label).click()
+        lang, speed = page.evaluate('window.lastSpeech')
+        assert lang == 'ja-JP' and abs(speed-rate) < 0.001
+    page.reload()
+    page.click("#lab-open")
+    page.click("#lab [data-mode=\"0\"]")
+    page.get_by_text("Mulai latihan", exact=True).last.click()
+    for label, rate in [("Dengarkan", 1), ("0,75×", 0.75)]:
+        page.evaluate("window.lastSpeech = null")
+        page.locator("#lab button").filter(has_text=label).first.click()
+        assert page.evaluate("window.lastSpeech") == ["ja-JP", rate]
 
 
 handler = partial(SimpleHTTPRequestHandler, directory=str(root))
@@ -26,6 +40,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
         page = browser.new_page(viewport={'width': 360, 'height': 740})
         page.set_default_timeout(10000)
         page.on('pageerror', lambda error: errors.append(error))
+        page.add_init_script('''speechSynthesis.speak = u => {
+            window.lastSpeech = [u.lang, u.rate]
+        }''')
         requests = []
         page.on('request', lambda req: requests.append(req.url))
         if portable:
@@ -38,7 +55,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
             page.wait_for_function('!!navigator.serviceWorker.controller')
             assert not any('/audio/' in url for url in requests)
             practice(page)
-            page.wait_for_function("async () => !!await caches.match('audio/kaiwa-mei.js')")
+            assert not any('/audio/' in url for url in requests)
             page.context.set_offline(True)
             page.reload()
         practice(page)

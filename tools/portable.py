@@ -36,8 +36,6 @@ def build(patterns=None):
     papers = {f.stem: json.loads(f.read_text(encoding='utf-8'))
               for f in sorted((ROOT / 'soal').glob('*.txt'))}
     scripts.insert(0, 'window.kihongoSoal = ' + encode(papers) + ';')
-    for name in ('kaiwa-mei.js', 'latihan-audio.js'):
-        scripts.append((ROOT / 'audio' / name).read_text(encoding='utf-8'))
     if any('</script' in code.lower() for code in scripts):
         raise ValueError('Penutup script di dalam kode JavaScript')
     bundle = '\n'.join('<script>\n' + code + '\n</script>' for code in scripts)

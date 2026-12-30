@@ -32,7 +32,7 @@
 #lab .chat p.mine{justify-self:end}
 #lab .notice{color:var(--a2);font-size:13px}
 #lab .notice:empty{display:none}
-#lab main>button.primary,#lab .chat+.panel,#lab main>textarea~.row:has(.primary){margin-top:auto}
+#lab main:not(:has(input[lang=ja]))>button.primary{margin-top:auto}
 #lab main>button.primary~button.primary{margin-top:0}
 :is(#lab,#rei,#konj,#kt,#tl,#cp) :is(.primary,.utama,.rei-main,.kj-simpan-btn){font-weight:700;border-radius:999px;min-height:48px}
 :is(#lab,#rei,#konj,#kt,#tl,#cp) :is(.ok,.benar,.pilih){color:var(--a2);box-shadow:inset 0 0 0 1px var(--a2);opacity:1}
@@ -55,14 +55,33 @@ body.ikon-warna :is(#lab,#kai,#rei,#konj,#kt,#tl,#cp,#gb .mk-menu) .ik::before{c
 #lab main>*{flex-shrink:0}
 #lab .lat-options button.ok,#lab .lat-options button.err{opacity:1}
 #lab .lat-options button.err{text-decoration:line-through}
-#konj #kj-jawab{margin-bottom:4px}
 #konj #kj-cek{margin-top:0}
 #konj #kj-hasil:empty{display:none}
-#konj #kj-main .kotak-soal{margin:auto 0}
 #lab main>h3,#lab main>.jp{text-align:center;padding:18px 16px}
 #lab main>p:is(.ok,.err){padding:12px 16px;border-radius:22px}
 #lab main>button.primary:disabled{margin-top:0}
-#lab main>button.primary:disabled~button.primary{margin-top:auto}
 #rei small.rei-grow{flex:1 0 100%}
 #rei .rei-wrap section .rei-row:has(.rei-main){margin-top:12px}
 #rei .rei-wrap section .rei-row .rei-main{flex:1}
+
+/* Jawaban ketik, Dikte dan Simulasi LINE */
+#lab main:has(input[lang=ja]) {justify-content:flex-start;gap:12px}
+#lab main:has(input[lang=ja]) :is(input[lang=ja],button.primary) {margin:0}
+#lab main:has(>input[lang=ja])>p:empty {display:none}
+#lab main:has(>input[lang=ja])>.notice {order:2}
+#lab .chat+.panel {gap:12px;padding:0;background:none;box-shadow:none}
+#lab .chat+.panel :is(details,small) {order:1}
+#lab main:has(input[lang=ja]:focus,.chat+.panel:focus-within) .chat {max-height:100px}
+#lab main:has(input[lang=ja]:focus,.chat+.panel:focus-within)>b {order:2}
+#lab main:has(textarea[lang=ja])>textarea {min-height:100px;height:14dvh}
+#lab main:has(textarea[lang=ja]:focus,textarea[lang=ja]~.row:focus-within) > :is(input[type=date],button,small) {order:2}
+#lab main:has(textarea[lang=ja]:focus,textarea[lang=ja]~.row:focus-within)>.jp {margin:0;padding:8px 12px;font-size:20px}
+#lab main:has(textarea[lang=ja]:focus,textarea[lang=ja]~.row:focus-within)>textarea {height:76px;min-height:76px}
+#lab main:has(textarea[lang=ja]:focus,textarea[lang=ja]~.row:focus-within)>.panel {order:3}
+
+/* Dialog hanya menyediakan viewport untuk .app-container asli. */
+#kuis-latihan {
+  width:100%;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;background:var(--bg);color:var(--teks);
+  font:inherit;overscroll-behavior:contain;
+}

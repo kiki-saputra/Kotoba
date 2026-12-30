@@ -97,7 +97,7 @@
 :is(#kt,#tl,#konj) .badge-bank{color:var(--redup);font-size:13px;background:none;margin-left:auto}
 :is(#kt,#tl,#konj) :is(#kt-main,#tl-main,#kj-main){display:flex;flex:1;flex-direction:column;gap:12px}
 :is(#kt,#tl,#konj) :is(.kt-soal,.kotak-soal){padding:18px 12px;border-radius:22px}
-:is(#kt,#tl) .kt-bawah,#konj #kj-cek{margin-top:auto;padding-bottom:14px}
+:is(#kt,#tl) .kt-bawah{margin-top:auto;padding-bottom:14px}
 :is(#kt,#tl) .kt-ubin{padding:0;font-size:clamp(22px,7vw,34px)}
 #konj #kj-bentuk-btn{margin-left:auto;max-width:100%;color:var(--a2);font-size:14px}
 #konj #kj-hasil:not(:empty){padding:14px;border-radius:22px}
@@ -106,5 +106,4 @@
 #konj .kj-item-bentuk{border:0;border-radius:22px;padding:12px 16px;margin-bottom:6px}
 :is(#kt,#tl)>.isi .kt-bawah button{min-height:50px}
 :is(#kt,#tl) .kt-bawah .utama{flex:1;min-width:0;width:auto}
-#konj #kj-main .kotak-soal{margin-block:auto}
 #konj .kj-sheet .kj-item-bentuk{background:color-mix(in srgb,var(--teks) 5%,var(--bg))}

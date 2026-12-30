@@ -3184,10 +3184,9 @@
     });
   });
 
-  // === SUARA: audioUrl (MP3 Edge-TTS) lalu cadangan Web Speech ja-JP ===
-  var audioAktif = null, elBunyi = null;
+  // Web Speech API untuk bacaan Jepang.
+  var elBunyi = null;
   function henti() {
-    if (audioAktif) { audioAktif.pause(); audioAktif = null; }
     if (window.speechSynthesis) speechSynthesis.cancel();
     if (elBunyi) elBunyi.classList.remove('gelombang');
     elBunyi = null;
@@ -3203,10 +3202,7 @@
       u.lang = 'ja-JP'; u.rate = 0.9; u.onend = u.onerror = usai;
       speechSynthesis.speak(u);
     }
-    if (!item.audioUrl) return tts();
-    var a = audioAktif = new Audio(item.audioUrl);
-    a.onended = usai;
-    a.play().catch(function() { if (audioAktif === a) tts(); });
+    tts();
   }
   function semuaKata() {
     var h = [];
