@@ -38,7 +38,7 @@ Jalankan `python3 -m http.server 8000` dari direktori repositori dan buka [Kihon
 
 ## Latihan
 
-Buka **Latihan** di sebelah Kaiwa. Hasil latihan tersimpan terpisah dari SRS.
+Buka **Latihan** di sebelah JLPT. Kalimat, Kaiwa, Konjugasi, dan Master Kanji ada di dua baris teratas dari 14 aktivitas. Hasil latihan tersimpan terpisah dari SRS.
 
 - **Choukai** dan **Dikte** memakai 12 dialog pendek. Dengarkan percakapan dan jawab pertanyaan, atau tulis ucapan yang diputar dalam kana atau tulisan aslinya.
 - **Shunkan Sakubun** menyediakan timer 5, 10, atau 15 detik. Pilih materi deck atau paket perbandingan kasual dan sopan.
