@@ -2487,7 +2487,7 @@
   }
 
   const kalimat = Kihongo.kalimat({ el, cari, muatJson, kunciItem, tampilToast, ucap, simpanStr, henti, muatBaca, kunci, simpanJson, kocokArray, wadahLanjut, acakDari, localStorage, daftarDeck:()=>decks });
-  Kihongo.latihan({ simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck:()=>decks });
+  Kihongo.latihan({ adalahBandel, toggleBandel, renderWadahBandelBeranda, simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck:()=>decks });
   var pratinjauAktif = null; // { tipe: 'deck', deck: d } atau { tipe: 'bandel' }
   var filterPratinjauAktif = 'semua';
 

@@ -13,11 +13,11 @@ Kihongo.kosakata = function ({ select, kalimat, node, muatBaca, kunci, semuaArah
         return {a,n,ok,ratio:n?ok/n:2};
       }).sort((a,b)=>a.ratio-b.ratio||b.n-a.n);
       function playWords(direction){
-        const bank=use.flatMap(bankOf);
+        const bank=use.flatMap(deck=>bankOf(deck).map(x=>({x,deckId:deck.id})));
         const pools=new Map();
         for(const dir of direction?[direction]:semuaArah){
           const map=new Map();
-          for(const x of bank){
+          for(const {x} of bank){
             if(!arahBerlaku(x).includes(dir))continue;
             const q=x[dir.soal],a=x[dir.jawab];
             if(!map.has(q))map.set(q,new Set());
@@ -27,7 +27,7 @@ Kihongo.kosakata = function ({ select, kalimat, node, muatBaca, kunci, semuaArah
           if(values.length>1)pools.set(dir,{map,values});
         }
         const questions=[],used=new Set();
-        for(const x of kocokArray(bank)){
+        for(const {x,deckId} of kocokArray(bank)){
           const key=kunciItem(x);
           if(used.has(key))continue;
           const dirs=arahBerlaku(x).filter(d=>pools.has(d));
@@ -35,7 +35,7 @@ Kihongo.kosakata = function ({ select, kalimat, node, muatBaca, kunci, semuaArah
           const d=acakDari(dirs),pool=pools.get(d),q=x[d.soal],correct=x[d.jawab];
           const decoys=kocokArray(pool.values.filter(v=>!pool.map.get(q).has(v))).slice(0,3);
           if(!decoys.length)continue;
-          questions.push({x,d,q,options:[correct,...decoys]});used.add(key);
+          questions.push({x,deckId,d,q,options:[correct,...decoys]});used.add(key);
           if(questions.length===(direction?20:100))break;
         }
         begin(questions,wordQuiz,100,false);
