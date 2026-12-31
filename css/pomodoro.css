@@ -1,0 +1,24 @@
+#beranda #pomo-open{padding:0;width:44px;height:44px;display:grid;place-items:center}
+@media(max-width:410px){
+ #beranda .kepala:has(#pomo-open) .tbl{padding:0;width:40px;height:42px}
+ #beranda .kepala:has(#pomo-open) h1{font-size:clamp(16px,5vw,21px)}
+}
+#pomo,#pomo-mini{font:500 15px var(--font);background:var(--kartu);color:var(--teks);border:0;border-radius:26px;box-shadow:inset 0 0 0 1px var(--garis);font-variant-numeric:tabular-nums}
+#pomo{margin:auto;padding:22px;width:min(390px,92vw);max-height:90dvh;box-sizing:border-box;text-align:center}
+#pomo::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent)}
+#pomo header,#pomo footer,#pomo section,#pomo form{display:flex;align-items:center;gap:8px}
+#pomo header{justify-content:space-between;font-size:20px}
+#pomo button,#pomo input{font:inherit;background:var(--kartu2);border:none;color:var(--teks);border-radius:16px;padding:12px;cursor:pointer}
+#pomo footer button,#pomo section span,#pomo label{flex:1}
+#pomo #pom-toggle{background:var(--a);color:var(--on-a);font-weight:700;flex:2}
+#pomo #pom-ring{margin:18px auto;width:min(210px,53vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--kartu) 94%,transparent 95%),conic-gradient(var(--a) var(--pct),var(--kartu2) 0)}
+#pomo strong{display:block;font-size:clamp(36px,11vw,48px);letter-spacing:-1px;margin:4px 0}
+#pomo small,#pomo label,#pomo section,#pomo summary{font-size:13px;color:var(--redup)}
+#pomo section{background:var(--bg);padding:16px 6px;border-radius:18px;margin:16px 0}
+#pomo b{display:block;color:var(--a2);font-size:18px}
+#pomo summary{cursor:pointer;padding:8px}
+#pomo form{flex-wrap:wrap;margin-top:12px}
+#pomo input{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px}
+#pomo form button{width:100%}
+#pomo-mini{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));right:10px;z-index:2147483646;padding:9px 13px;width:auto;height:auto;min-height:0;color:var(--a2);touch-action:none;cursor:pointer}
+#pomo-mini[hidden]{display:none!important}

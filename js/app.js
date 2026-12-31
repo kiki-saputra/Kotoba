@@ -845,6 +845,7 @@
         if (!modeHutang && modeAktif === 'target') simpanSesiTarget();
 
         totalTerjawab += 1;
+        document.dispatchEvent(new Event("kihongo-card"));
         catatBelajar(durasiAngka);
         tampilCatatan();
         simpanStr(sessionStorage, 'kuis_total_terjawab', String(totalTerjawab));

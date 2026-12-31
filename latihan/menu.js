@@ -324,6 +324,7 @@ Kihongo.latihan = function ({ adalahBandel, toggleBandel, renderWadahBandelBeran
         const seconds=((performance.now()-started)/1000).toFixed(1);
         const grade=!ok?'again':seconds<6?'easy':seconds<=15?'good':'hard';
         s.block.push({r,seconds,grade});
+        document.dispatchEvent(new Event("kihongo-card"));
         s.i++;
         if(ok){s.score++;s.streak++}
         else {s.streak=0;if(mode===9)s.hp--}

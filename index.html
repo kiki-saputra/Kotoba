@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/animasi.css">
 <link rel="stylesheet" href="css/jlpt.css">
 <link rel="stylesheet" href="css/tema.css">
+<link rel="stylesheet" href="css/pomodoro.css">
 <script defer src="js/pwa.js"></script>
 <script defer src="js/runtime.js"></script>
 <script defer src="js/storage.js"></script>
@@ -39,21 +40,22 @@
 <script defer src="latihan/lisan.js"></script>
 <script defer src="latihan/kosakata.js?v=rekap10-1"></script>
 <script defer src="latihan/materi.js"></script>
-<script defer src="latihan/menu.js?v=rekap10-1"></script>
-<script defer src="js/app.js?v=antrean3"></script>
+<script defer src="latihan/menu.js?v=pomo1"></script>
+<script defer src="js/app.js?v=pomo1"></script>
 <script defer src="latihan/konjugasi.js"></script>
 <script defer src="latihan/master-kanji.js"></script>
 <script defer src="latihan/jlpt.js"></script>
 <script defer src="js/animasi.js"></script>
 <script defer src="js/ikon.js"></script>
 <script defer src="latihan/kaiwa.js"></script>
+<script defer src="js/pomodoro.js"></script>
 </head>
 <body>
 
 <div class="app-container">
   <div id="beranda" class="beranda">
     <div class="kepala"><div><h1>🇯🇵 Kihongo</h1><p>Pilih deck untuk mulai latihan</p></div>
-      <div style="display:flex;gap:8px"><button id="btn-global" class="tbl" aria-label="Cari di semua deck">🔍</button><button id="btn-atur" class="tbl" aria-label="Pengaturan">⚙</button></div></div>
+      <div style="display:flex;gap:8px"><button id="pomo-open" class="tbl" aria-label="Pomodoro"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 8v4m6-6 2-2"/></svg></button><button id="btn-global" class="tbl" aria-label="Cari di semua deck">🔍</button><button id="btn-atur" class="tbl" aria-label="Pengaturan">⚙</button></div></div>
     <div id="panel-atur" hidden>
       <label style="display:block;margin-top:12px">Tingkat jawaban
         <select id="pilih-tingkat" style="margin-left:8px;padding:8px;border-radius:8px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:16px">
