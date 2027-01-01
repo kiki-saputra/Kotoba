@@ -1623,6 +1623,11 @@
     if (!q || q.tgl !== t) return q;
     // Versi 2 mengisi kembali slot fukushuu tanpa mengulang bagian yang selesai.
     if (!q.adaptif || q.adaptif < 2) susunUlang(q);
+    if (q.acak !== 2) {
+      q.ids = q.ids.slice(0, q.i).concat(kocokArray(q.ids.slice(q.i)));
+      q.acak = 2;
+      simpanJson(localStorage, "kotoba_antrean", q);
+    }
     var sudah = q.ids.slice(0, q.i), harian = hitunganHariIni();
     var sisa = q.ids.slice(q.i).filter(function(x) { return !(harian[idAntrean(x)] >= batasSalah); });
     var ada = sisa.map(idAntrean), tambah = [], adaSet = {};
@@ -1641,7 +1646,7 @@
     var ulang = sisa.filter(function(x) { return x[2] === 1 && !x[3]; }).concat(tambah, sisa.filter(function(x) { return !x[2] && !x[3]; }));
     var baru = sisa.filter(function(x) { return x[2] === 2; });
     var terjawab = sudah.filter(function(x) { return x[2] === 2; }).length;
-    q.ids = sudah.concat(ulang.slice(0, slot), jaga, baru.slice(0, Math.max(0, batasBaru(hitungHutang().total) - terjawab)));
+    q.ids = sudah.concat(kocokArray(ulang.slice(0, slot).concat(jaga, baru.slice(0, Math.max(0, batasBaru(hitungHutang().total) - terjawab)))));
     simpanJson(localStorage, 'kotoba_antrean', q);
     return q;
   }
@@ -1765,7 +1770,7 @@
     var sudah = q.ids.slice(0, q.i);
     q.ids = sudah.concat(bangunAntrean(sudah).ids);
     q.adaptif = 2;
-    q.acak = 1;
+    q.acak = 2;
     simpanJson(localStorage, 'kotoba_antrean', q);
   }
 
