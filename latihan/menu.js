@@ -1,4 +1,4 @@
-Kihongo.latihan = function ({ adalahBandel, toggleBandel, renderWadahBandelBeranda, simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck }) {
+Kihongo.latihan = function ({ catatJawabanKartu, adalahBandel, toggleBandel, renderWadahBandelBeranda, simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck }) {
   // Ambil mask Material Symbols yang sudah dimuat. Preferensi ikon berwarna
   // tetap berlaku di luar latihan, termasuk saat #gb menampilkan pemilih deck.
   const scope='body.ikon-warna :is(#lab,#kai,#rei,#konj,#kt,#tl,#cp,#gb .mk-menu)';
@@ -324,6 +324,7 @@ Kihongo.latihan = function ({ adalahBandel, toggleBandel, renderWadahBandelBeran
         const seconds=((performance.now()-started)/1000).toFixed(1);
         const grade=!ok?'again':seconds<6?'easy':seconds<=15?'good':'hard';
         s.block.push({r,seconds,grade});
+        catatJawabanKartu(r.deckId,r.x);
         document.dispatchEvent(new Event("kihongo-card"));
         s.i++;
         if(ok){s.score++;s.streak++}

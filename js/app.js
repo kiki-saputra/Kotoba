@@ -851,6 +851,7 @@
         simpanStr(sessionStorage, 'kuis_total_terjawab', String(totalTerjawab));
 
         var deckAsalId = itemIni._deckId || deckAktif;
+        catatJawabanKartu(deckAsalId, itemIni);
         var deckAsalObj = cari(deckAsalId);
         riwayat10.push({
           deckId: deckAsalId,
@@ -1251,12 +1252,29 @@
     document.getElementById('input-meaning').value = '';
   }
 
+  function catatJawabanKartu(id, item) {
+    if (!id || !item) return;
+    var key = kunci('jawab', id), kk = kunciItem(item);
+    var data = muatJson(localStorage, key, {});
+    data[kk] = (Number(data[kk]) || 0) + 1;
+    simpanJson(localStorage, key, data);
+  }
+
+  function pindahHitungan(lama, baru) {
+    var key = kunci('jawab'), data = muatJson(localStorage, key, {});
+    if (!data[lama]) return;
+    if (baru) data[baru] = data[lama];
+    delete data[lama];
+    simpanJson(localStorage, key, data);
+  }
+
   function hapusKata(idx) {
     var kk = kunciItem(bank[idx]);
     bank.splice(idx, 1);
     daftarSeringSalah = daftarSeringSalah.filter(function(x) { return kunciItem(x) !== kk; });
     delete srs[kk];
     delete catatan[kk];
+    pindahHitungan(kk);
     daftarBandel = daftarBandel.filter(function(x) { return !(x.d === deckAktif && x.k === kk); });
     simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
     simpanJson(localStorage, kunci('cat'), catatan);
@@ -1456,6 +1474,7 @@
     if (indeksEdit >= 0 && bank[indeksEdit]) {
       var kunciLama = kunciItem(bank[indeksEdit]), kunciBaru = kunciItem(itemBaru);
       if (kunciLama !== kunciBaru) {
+        pindahHitungan(kunciLama, kunciBaru);
         if (srs[kunciLama]) { srs[kunciBaru] = srs[kunciLama]; delete srs[kunciLama]; simpanJson(localStorage, kunci('srs'), srs); }
         if (catatan[kunciLama]) { catatan[kunciBaru] = catatan[kunciLama]; delete catatan[kunciLama]; simpanJson(localStorage, kunci('cat'), catatan); }
         daftarSeringSalah.forEach(function(x) {
@@ -2138,7 +2157,7 @@
   // === HAPUS: kumpulkan isi folder & bersihkan data satu deck ===
 
   function bersihkanDataDeck(d) {
-    ['bank', 'salah', 'stat', 'srs', 'cat', 'sesi', 'tamat6'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
+    ['bank', 'salah', 'stat', 'srs', 'jawab', 'cat', 'sesi', 'tamat6'].forEach(function(j) { localStorage.removeItem(kunci(j, d.id)); });
     daftarBandel = daftarBandel.filter(function(x) { return x.d !== d.id; });
     simpanJson(localStorage, 'kotoba_bandel', daftarBandel);
     simpanJson(localStorage, 'kotoba_lewati', deckLibur().filter(function(x) { return x !== d.id; }));
@@ -2163,21 +2182,24 @@
     if (!Array.isArray(bankAsal) || !bankAsal.length) return;
     if (!sr || typeof sr !== 'object' || Array.isArray(sr)) sr = {};
     if (!ct || typeof ct !== 'object' || Array.isArray(ct)) ct = {};
+    var hitungan = muatJson(localStorage, kunci('jawab', d.id), {});
     var cap = Date.now();
     var folder = { id: 'f' + cap, nama: d.nama + ' · per ' + n, folder: true, induk: d.induk || null };
     var baru = [folder];
     for (var i = 0, k = 0; i < bankAsal.length; i += n, k++) {
       var potong = JSON.parse(JSON.stringify(bankAsal.slice(i, i + n)));
       var id = 'd' + (cap + k + 1);
-      var s2 = {}, c2 = {};
+      var s2 = {}, c2 = {}, j2 = {};
       potong.forEach(function(x) {
         var kk = kunciItem(x);
         if (sr[kk]) s2[kk] = JSON.parse(JSON.stringify(sr[kk]));
         if (ct[kk]) c2[kk] = ct[kk];
+        if (hitungan[kk]) j2[kk] = hitungan[kk];
       });
       simpanJson(localStorage, kunci('bank', id), potong);
       simpanJson(localStorage, kunci('srs', id), s2);
       simpanJson(localStorage, kunci('cat', id), c2);
+      if (Object.keys(j2).length) simpanJson(localStorage, kunci('jawab', id), j2);
       baru.push({ id: id, nama: d.nama + ' · ' + (i + 1) + '–' + Math.min(i + n, bankAsal.length), induk: folder.id });
     }
     decks.splice.apply(decks, [decks.indexOf(d) + 1, 0].concat(baru));
@@ -2241,7 +2263,7 @@
           daftar = daftar.concat(salin(c, cp.id, c.nama));
         });
       } else {
-        ['bank', 'salah', 'stat', 'srs', 'cat'].forEach(function(j) {
+        ['bank', 'salah', 'stat', 'srs', 'jawab', 'cat'].forEach(function(j) {
           var mentah = localStorage.getItem(kunci(j, asal.id));
           if (mentah !== null && mentah !== undefined) simpanStr(localStorage, kunci(j, cp.id), mentah);
         });
@@ -2495,7 +2517,7 @@
   }
 
   const kalimat = Kihongo.kalimat({ el, cari, muatJson, kunciItem, tampilToast, ucap, simpanStr, henti, muatBaca, kunci, simpanJson, kocokArray, wadahLanjut, acakDari, localStorage, daftarDeck:()=>decks });
-  Kihongo.latihan({ adalahBandel, toggleBandel, renderWadahBandelBeranda, simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck:()=>decks });
+  Kihongo.latihan({ catatJawabanKartu, adalahBandel, toggleBandel, renderWadahBandelBeranda, simpanJson, muatJson, el, kocokArray, kalimat, muatBaca, kunci, cari, kunciItem, acakDari, semuaArah, arahBerlaku, kunciTgl, localStorage, daftarDeck:()=>decks });
   var pratinjauAktif = null; // { tipe: 'deck', deck: d } atau { tipe: 'bandel' }
   var filterPratinjauAktif = 'semua';
 
@@ -2590,6 +2612,7 @@
       return;
     }
 
+    var hitunganDeck = new Map();
     renderBertahap(wadah, tersaring, function(ent) {
       var it = ent.item;
       var kk = kunciItem(it);
@@ -2603,6 +2626,19 @@
       kolKanji.className = 'kolom-kanji' + (lenK >= 7 ? ' sangat-panjang' : (lenK >= 5 ? ' panjang' : ''));
       kolKanji.lang = 'ja';
       kolKanji.textContent = teksK;
+      if (!hitunganDeck.has(ent.deckId)) {
+        hitunganDeck.set(ent.deckId, muatBaca(kunci('jawab', ent.deckId), {}));
+      }
+      var jumlah = hitunganDeck.get(ent.deckId)[kk];
+      if (jumlah > 0) {
+        var angka = document.createElement('small');
+        angka.className = 'jumlah-jawaban';
+        angka.lang = 'id';
+        angka.textContent = jumlah + '×';
+        angka.title = 'Dijawab ' + jumlah + ' kali';
+        angka.setAttribute('aria-label', angka.title);
+        kolKanji.appendChild(angka);
+      }
 
       var kolKanan = document.createElement('div');
       kolKanan.className = 'kolom-kanan-baca';

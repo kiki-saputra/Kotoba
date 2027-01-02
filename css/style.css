@@ -950,3 +950,4 @@ html,body{touch-action:manipulation}
 .fc button{color:var(--a2);border-color:var(--a)}
 .fc .utama{background:var(--a);color:var(--on-a)}
 .fc .sisi small{position:absolute;bottom:16px;left:8px;right:8px;font-size:12px;color:var(--redup)}
+.kartu-baca .kolom-kanji .jumlah-jawaban{display:block;margin-top:4px;font:500 12px/1.25 var(--font);color:var(--redup);text-align:center}

@@ -1,6 +1,6 @@
 // Simpan HTML dan dependensi saat instalasi.
 const ROOT = self.registration.scope;
-const CACHE = 'kihongo-shell-acak2-' + ROOT;
+const CACHE = 'kihongo-shell-jumlah1-' + ROOT;
 const INDEX = new URL('index.html', ROOT).href;
 
 self.addEventListener('install', event => {

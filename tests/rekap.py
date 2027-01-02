@@ -16,7 +16,7 @@ bundle = Path(__file__).resolve().parents[1] / 'dist/Kihongo.html'
 
 def protected():
     return page.evaluate("""() => [
-      Object.entries(localStorage).filter(([k])=>!['kotoba_latihan_v1','kotoba_bandel'].includes(k)).sort(),
+      Object.entries(localStorage).filter(([k])=>!['kotoba_latihan_v1','kotoba_bandel','kotoba_deck_sample_jawab'].includes(k)).sort(),
       Object.entries(sessionStorage).sort()
     ]""")
 
@@ -63,6 +63,7 @@ with sync_playwright() as pw:
             if i<9:
                 assert not quiz.locator('.kotak-rekap').count()
         rows = quiz.locator('.bungkus-riwayat')
+        assert page.evaluate('Object.values(JSON.parse(localStorage.kotoba_deck_sample_jawab)).reduce((a,b)=>a+b,0)') == (10 if mode==9 else 21)
         assert rows.count()==10 and quiz.locator('.tag-nilai.again').count()==2
         assert quiz.locator('.nilai-stat').first.inner_text()=='80%'
         assert protected()==original
